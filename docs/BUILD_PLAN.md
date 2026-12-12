@@ -1,0 +1,183 @@
+# TrialAgents Fundraise: build plan
+
+Status: revision 1 (12 Dec 2026). Two phases, as Outsource and Feasibility were built:
+
+1. **Prototype** (steps P0–P3): a clickable, in-memory prototype of the team app and the viewer page, with every email previewed. **It ends with the user's review**; the scope documents are revised from it.
+2. **Production** (steps 0–14): written to run from start to finish in one session with no questions to the user, as Feasibility's plan was. Each step names what to build, what to copy from Feasibility, and the check that ends it.
+
+What to build is in [SCOPE.md](SCOPE.md), [NOTIFICATIONS.md](NOTIFICATIONS.md), [PRODUCTION.md](PRODUCTION.md) and [ASSISTANTS.md](ASSISTANTS.md). **Feasibility** (`tarous89/trialagents_feasibility` at `25a6d04` or later) is the source to copy for every file; its `docs/BUILD_PLAN.md` holds the lessons that are not repeated here.
+
+## Ground rules (both phases)
+
+- **Copy before writing.** Every Feasibility file named below is copied and renamed first, then changed. Comments that explain *why* are kept. Feasibility is the source of truth for behaviour these documents do not describe.
+- **Never stop to ask** in the production phase. Where a choice is open, take the default in *Decisions* below and record it in the progress log.
+- **Commits.** Commit and push to `main` in this repository after each step, the step in the message. In `intel_agent_app` and `intel_mcp`, one branch each, `claude/fundraise-production-<timestamp>`, with one pull request opened through the REST API.
+- **Never, without the user:** merge a pull request; change Render, DNS or environment variables; create a bucket or Stripe objects; submit a plugin; email anyone.
+- **Privacy.** No personal details in repository content; example data on `.example` addresses. No model names in repository content.
+- **Context can be compacted.** Work from the progress log: after each step record SHAs, check results and choices; on resuming, continue at the first unfinished step.
+- **When a check fails three times:** record the failure and its output, leave a committed state that does not break earlier checks, and go on with the next independent step.
+
+### What the sessions need
+
+| Repository | Access | Why |
+| --- | --- | --- |
+| `tarous89/trialagents_fundraise` | push to `main` | the build. **The Claude GitHub App must be installed on this repository before a session can push** (it could not on 12 Dec 2026) |
+| `tarous89/trialagents_feasibility` | read | the source to copy |
+| `tarous89/trialagents_outsource` | read | the shared prototype styles (`prototype/vendor/`) |
+| `tarous89/intel_agent_app` | push a branch, open a PR | staging, OAuth, Admin, email (production phase) |
+| `tarous89/intel_mcp` | push a branch, open a PR | the `mcp.trialagents.com` ingress (production phase) |
+
+Tools: Node 22 and npm; the preinstalled Playwright Chromium; Python 3; `claude plugin validate`. Everything is tested locally: PGlite for Postgres, stubs for Stripe, Resend and the S3 bucket.
+
+## Decisions
+
+Answered by the user on 12 Dec 2026 are the product decisions in [SCOPE.md](SCOPE.md#decisions-12-dec-2026). These are the build defaults; the user can change any before the production phase starts.
+
+| # | Question | Default |
+| --- | --- | --- |
+| D1 | Where documents are stored | Both backends of [PRODUCTION.md](PRODUCTION.md#documents-storage-and-the-viewer): a bucket when `FUNDRAISE_S3_*` is set (100 MB a file), Postgres otherwise (25 MB). The user creates a Cloudflare R2 bucket and sets the variables when ready; nothing blocks the merge |
+| D2 | Office files in the viewer | Not converted: PDF and images are viewed in the page; other files are downloaded, or shown as *View only: ask the sender for a PDF* |
+| D3 | Plan and price | **Answered:** Free and Premium at €249 a month, including the team. Stored `premium`; lookup key `trialagents_fundraise_premium_eur_249_monthly_v1` |
+| D4 | Host | `fundraise.trialagents.com`; DNS is a one-time step for the user. Sender `fundraise@trialagents.com` only when `AUTH_FROM_EMAIL` is unset |
+| D5 | Viewer identity | Email code by default, 6 digits, 10 minutes, 5 attempts; the browser remembered 30 days |
+| D6 | Example data | The fictional company Lumen Bio, as in PRODUCTION.md |
+| D7 | Listing developer and contact | As Feasibility's listing. The TrialAgents mark until Fundraise artwork exists |
+| D8 | Versions | Both plugins `0.1.0`, bumped together with the marketplace entry |
+| D9 | Other repositories | The session pushes branches and opens PRs in `intel_agent_app` and `intel_mcp`, and never merges |
+
+## Target layout
+
+```
+prototype/   README.md build.mjs capture.mjs src/{app/*.js,data.js,fundraise.css} vendor/ (Outsource's styles)
+app/
+  server/    schema.sql rules.mjs params.mjs store.mjs view.mjs storage.mjs files.mjs codes.mjs mail.mjs billing.mjs live.mjs example.mjs extract.mjs
+  shared/    emails.js access.js activity.js audience.js sanitize.js
+  web/       client.js app.js app.css viewer.js panel-host.js claude.js chatgpt.js listings.json
+mcp/         tools.mjs http.mjs chatgpt-operations.mjs
+integration/
+  intel-app/ adapter.ts worker.mjs types/*.d.mts app/** INTEL-EDITS.md
+  shared-mcp/ fundraise_ingress.py test_fundraise_ingress.py
+plugins/claude/ plugins/chatgpt/ .claude-plugin/marketplace.json
+scripts/     build.mjs dev-server.mjs stage-app.mjs package-plugins.py
+tests/       host-db.mjs server.test.mjs view.test.mjs files.test.mjs web.test.mjs mcp.test.mjs claude-widget.test.mjs chatgpt-widget.test.mjs oauth-endpoints.test.mjs naming.test.mjs
+```
+
+## Phase 1: prototype
+
+### P0. Shell
+
+**Do.** Copy Feasibility's `prototype/` (build, capture, vendor styles, the app shell, settings, dialogs, drawers, the name-and-date label, event colours). Rename to Fundraise; empty the model. Copy `app/shared/emails.js` with Feasibility's layout and greeting rule, and write the templates of NOTIFICATIONS.md.
+
+**Check.** `node prototype/build.mjs` builds; the shell opens with the six sidebar entries; every email renders to `prototype/dist/emails/`.
+
+### P1. Model and example data
+
+**Do.** `src/data.js`: Lumen Bio as in PRODUCTION.md, with today fixed (relative dates). `src/app/1-model.js`: organisations, contacts, segments with whole-organisation membership and exclusions, the two status lists, labels, updates, folders and versions, rooms, shares, CDAs, views, downloads and questions; `accessOf`, `latestOf` and `recipientsOf` written in `app/shared/` and imported by the prototype, so production uses the same files.
+
+**Check.** A small node test: `recipientsOf` for a segment with a whole organisation, an exclusion and a contact added later; `accessOf` for every status; `latestOf` for an organisation.
+
+### P2. Screens
+
+**Do.** Every screen and drawer of SCOPE.md:
+- Overview.
+- Investors: both views, the pipeline view, filters, the selection bar, *Add to segment* and *Edit segments* side panel, inline status creation and *Edit statuses*, organisation and contact panels.
+- Updates: list, editor (written, files, internal notes, comments), send drawer with the review step and *Put the full text in the email*, *Record as shared elsewhere*.
+- Documents: folders, upload, versions, *Used in*, the CDAs folder.
+- Data rooms: list, the five tabs, share drawer with the carried CDA, remind, extend, revoke, close, reopen, *Notify people*, *Mark CDA final* with the optional email, questions with the answer composer.
+- The viewer page: email code, the person's page, a room before and after the CDA, a locked card, the viewer with watermark, *View only*, an update, *Ask a question*, *Add a colleague*, access ended.
+- Settings: the seven sections; Free and Premium switchable in Billing.
+- Hand-off buttons to the assistants.
+
+Every action that would email shows the email preview and a status message saying what would go out; nothing is sent.
+
+**Check.** `node prototype/capture.mjs` screenshots every screen and drawer at 1440, 1100 and 390 px with no page errors and no horizontal overflow. The README lists deep links to every screen.
+
+### P3. Review
+
+**Do.** Publish the prototype for the user (as Feasibility's was, at a preview link or as a file), list what to look at, and record the review in this file. Revise SCOPE, NOTIFICATIONS, PRODUCTION and ASSISTANTS with the answers, and bump their revisions.
+
+**Check.** The user has approved the prototype. **The production phase does not start before this.**
+
+## Phase 2: production
+
+Steps 0–14 follow Feasibility's build plan one to one, copying from Feasibility instead of Outsource. Only what differs is written here; Feasibility's step text applies for the rest.
+
+### 0. Set up
+`package.json` from Feasibility with `pdfjs-dist` and `pdf-lib` added (both bundled, no CDN), `.gitignore`, `tests/host-db.mjs`, `app/server/params.mjs`. **Check:** `npm install`; `npm run prototype`; an empty `node --test`.
+
+### 1. Shared modules
+`access.js`, `activity.js`, `audience.js` (from the prototype), `sanitize.js` (the written-update and welcome-message allowlist). **Check:** unit tests for each, including a hostile HTML corpus for `sanitize.js` (scripts, event handlers, `javascript:` links, SVG, CSS expressions) and the prototype's fixture.
+
+### 2. Server core
+Copy Feasibility's `schema.sql`, `rules.mjs`, `store.mjs`, `billing.mjs`, `mail.mjs`, `live.mjs`, and change them to the tables, ops, plan and emails of PRODUCTION.md. `example.mjs` with Lumen Bio. **Check:** `tests/server.test.mjs`, adapting Feasibility's tests and adding:
+- **List:** import matching by email and organisation; archive and remove rules; 20,000-row lists paged in `bootstrap`.
+- **Segments:** whole organisation includes a contact added later; exclusions; merge; remove; `add` creating by name.
+- **Statuses:** create inline by name; bulk set; rename, reorder, merge; remove moving rows; both lists independent.
+- **Updates:** draft revisions; comments; record; send resolving a segment audience; revoke one and all; sent update refused for edit.
+- **Rooms and access:** share skipping open access; heads-ups queued at 3 and 1 days; extend reschedules; access ends on its date; `accessEnded` and `teamAccessEnded`; close and reopen; revoke with and without email; re-share issues a new token and drops old mail.
+- **CDA:** Sent, Downloaded, Returned by the records; Final and Undo only by explicit action; Final carried to another room and unticked for one share; the `roomCdaFinal` email only when something waited; copies in the CDAs folder; reminders rescheduled when the days change.
+- **Notify:** only contacts who can see a changed item, and a locked item only after their CDA is final.
+- **Example:** every path that emails is refused; the example workspace has zero mail rows.
+- **Plans:** Free gets 402 on each send path and on team invites.
+
+### 3. Viewer server (**new**, after Feasibility's site page server)
+`view.mjs`, `codes.mjs`. **Check:** `tests/view.test.mjs`:
+- a code for an email without a share sends nothing and answers the same; rate limits; expiry; attempts; the cookie;
+- a token alone, and a session alone, are refused; a colleague gets in;
+- the JSON from `open` and `room.open` holds only the name and folder of locked items, and the items once Final;
+- view-only refuses a download ticket; time grows only with heartbeats and stops after 30 minutes;
+- revoked, ended, closed and archived give 410;
+- the account mode requires the matching signed-in email.
+
+### 4. Files (**new**)
+`storage.mjs` (both backends), `files.mjs` (upload and ticketed serving, Range, headers, type sniffing), `extract.mjs` (text of PDFs and HTML for assistants), PDF stamping for watermarked downloads. **Check:** `tests/files.test.mjs`: a 25 MB upload on Postgres and a 100 MB upload on the stub bucket, round-tripped by range; SVG refused; a forged, expired or other-person ticket refused; a stamped PDF holds the viewer's email; a file stored on Postgres stays readable after the bucket is configured.
+
+### 5. Web app
+As Feasibility's step 4, with `viewer.js` (pdf.js, watermark layer, heartbeats). **Check:** `tests/web.test.mjs` in Playwright:
+1. The whole flow:
+   - example data first, then deleted;
+   - an import;
+   - segments and statuses made inline;
+   - an update drafted, commented on and sent to a segment;
+   - a room with a CDA (*Everything waits* except one document), shared after the Free gate;
+   - a contact gets in by email code, sees locked cards, downloads and uploads the CDA;
+   - the team marks it Final;
+   - the contact views a PDF with a watermark, downloads a stamped copy, asks a question and adds a colleague;
+   - the team answers, notifies of a new version, extends one share, revokes another and closes the room.
+2. A change made through the API appears in an open tab within 4 s.
+3. Access ending: the heads-up rows exist and move when extended.
+4. Logs filters and pages.
+
+At 1440, 1100 and 390 px: no console errors, no overflow, no native dialogs.
+
+### 6–14
+As Feasibility's steps 5–14 (Intel package, staging into Intel, MCP server and Claude tools, Claude panel, Intel wiring, ingress, ChatGPT, naming, plugins and pages, release documents), with the names, routes, tools and wording of PRODUCTION.md and ASSISTANTS.md. Additions:
+- **Staging:** the file routes, with streaming bodies (no JSON body parser on `upload`) and Range on `file`; the `FUNDRAISE_S3_*` variables read only when present.
+- **MCP:** tests for `import`, `add_to_segment`, `set_status` creating options, `read_fundraise document` text with `truncated`, and every access action without email through the edit tool and with email through the send tool.
+- **Panels:** documents over 8 MB offer *Open on the website*; *Preview as a contact* works in the panel.
+- **Release documents:** the one-time setup adds DNS for `fundraise.trialagents.com`, the R2 bucket and its five variables (optional), and the Stripe product.
+
+## Definition of done (production)
+
+1. `npm test` passes: server, viewer, files, web flows in a browser, MCP for both hosts, both panels, OAuth shims, naming, ingress.
+2. One pull request in `intel_agent_app` and one in `intel_mcp`, each passing its checks (`tsc`, `eslint` on changed files, `next build`, the repositories' own tests). **Not merged.**
+3. `dist/` holds the Claude plugin ZIP and the ChatGPT submission ZIP; `claude plugin validate` passes.
+4. `docs/RELEASE.md` covers what is where, the one-time setup, the merge order, the checks after deploy, the annotation table, the real-host test lists and the submission steps.
+5. The progress log is complete and every commit is pushed.
+
+## Lessons carried over
+
+Feasibility's checklist (Claude host, ChatGPT host, both hosts, Intel hosting, product) applies in full. New for Fundraise:
+- [ ] Files never go through the JSON API or into data URLs over 8 MB; every read is a short-lived signed ticket.
+- [ ] The viewer page never trusts the page to hide locked items: the server leaves them out.
+- [ ] An email code request answers the same for known and unknown emails.
+- [ ] Workspace lists are paged from the first day; nothing loads the whole workspace with activity.
+- [ ] Written content is sanitised on the server, not only in the editor.
+- [ ] "View only" and the watermark are described as deterrents everywhere they appear.
+
+## Progress log
+
+Each session appends one entry per step: date, step, commits (this repository, Intel, intel_mcp), check results, choices made, anything left open.
+
+### Scope · 12 Dec 2026 · done
+Scope agreed with the user in three rounds (SCOPE.md, decisions 1–17). Market research in [RESEARCH.md](RESEARCH.md). Project documents written: README, SCOPE, NOTIFICATIONS, PRODUCTION, ASSISTANTS, BUILD_PLAN, RESEARCH.
