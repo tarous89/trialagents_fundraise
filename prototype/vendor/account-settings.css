@@ -1,0 +1,59 @@
+/* Account cards from TrialAgents Pipeline settings (Personal and Support tabs), extracted with CSSOM
+   from the shared account page and scoped to .acct so they do not touch the rest of the shell. */
+.acct{background:transparent;font-size:16px}
+.acct p,.acct h2{margin-top:0}
+.acct a{color:inherit;text-decoration:none}
+.acct button,.acct input,.acct textarea{font:inherit}
+.ta-card { background: var(--ta-card); color: var(--ta-card-foreground); border: 1px solid var(--ta-card-border); border-radius: var(--ta-radius); box-shadow: var(--ta-shadow-card); }
+.ta-primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 42px; padding: 0.65rem 1.1rem; border: 1px solid rgba(108, 198, 150, 0.28); border-radius: var(--ta-radius-sm); background: var(--ta-primary); color: var(--ta-primary-foreground); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 160ms, transform 160ms; -webkit-font-smoothing: subpixel-antialiased; text-rendering: geometricprecision; }
+.ta-secondary-button { min-height: 40px; padding: 0.6rem 0.9rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--ta-border); border-radius: var(--ta-radius-sm); background: var(--ta-card); color: var(--ta-foreground); cursor: pointer; font-size: 15px; font-weight: 500; }
+.settings-content { width: min(960px, 100% - 64px); margin: 42px auto 100px; }
+.settings-column { display: flex; flex-direction: column; gap: 20px; }
+.settings-card { padding: 26px; }
+.settings-card-heading { margin-bottom: 24px; padding-bottom: 19px; display: flex; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--ta-border); }
+.settings-card-heading > span:first-child { width: 20px; height: 24px; display: grid; place-items: center; flex: 0 0 auto; color: rgb(149, 203, 179); }
+.settings-card-heading > div { min-width: 0px; }
+.settings-card-heading h2 { margin-bottom: 3px; font-size: 21px; }
+.settings-card-heading p { margin: 0px; color: var(--ta-muted-foreground); font-size: 15px; }
+.email-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.email-row strong { font-size: 15px; font-weight: 500; }
+.email-row span { padding: 4px 8px; border-radius: 999px; background: var(--ta-primary-soft); color: var(--ta-primary-soft-foreground); font-size: 12px; }
+.settings-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; margin-bottom: 19px; }
+.settings-form-grid label, .settings-message-label { display: flex; flex-direction: column; gap: 7px; font-size: 14px; font-weight: 500; }
+.settings-form-grid label.wide { grid-column: 1 / -1; }
+.settings-form-grid input, .settings-form-grid textarea, .settings-message-label textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ta-input); border-radius: var(--ta-radius-sm); outline: none; background: rgb(40, 47, 45); color: var(--ta-foreground); font-size: 16px; box-shadow: rgba(255, 255, 255, 0.024) 0px 1px 0px inset; }
+.account-access-card .settings-card-heading { margin-bottom: 18px; }
+@media (max-width: 980px){.settings-content { width: min(760px, 100% - 40px); margin-inline: auto; }}
+@media (max-width: 760px){.settings-content { width: calc(100% - 30px); margin-top: 22px; }}
+@media (max-width: 760px){.settings-card { padding: 20px 18px; }}
+@media (max-width: 760px){.settings-form-grid { grid-template-columns: 1fr; }}
+@media (max-width: 760px){.settings-form-grid label.wide { grid-column: auto; }}
+@media (max-width: 760px){.settings-card-heading { flex-wrap: wrap; }}
+.acct { color-scheme: light; --ta-background: hsl(150 10% 97%); --ta-foreground: hsl(168 22% 10%); --ta-border: hsl(210 13% 88%); --ta-card: hsl(0 0% 100%); --ta-card-foreground: hsl(168 22% 10%); --ta-card-border: hsl(210 13% 88%); --ta-sidebar: hsl(168 13% 6%); --ta-sidebar-foreground: hsl(0 0% 97%); --ta-sidebar-border: hsl(165 8% 18%); --ta-sidebar-accent: hsl(164 10% 13%); --ta-primary: hsl(151 50% 42%); --ta-primary-hover: hsl(151 51% 36%); --ta-primary-soft: hsl(151 43% 94%); --ta-primary-soft-foreground: hsl(151 51% 28%); --ta-secondary: hsl(150 10% 96%); --ta-secondary-foreground: hsl(168 22% 12%); --ta-muted: hsl(150 10% 96%); --ta-muted-foreground: hsl(210 7% 39%); --ta-input: hsl(210 12% 76%); --ta-radius: 0.75rem; --ta-radius-sm: 0.5rem; --ta-shadow-card: 0 1px 2px rgb(20 31 27 / 0.04), 0 8px 24px rgb(20 31 27 / 0.045); --ta-shadow-floating: 0 14px 34px rgb(20 31 27 / 0.16); color: var(--ta-foreground); }
+.acct .ta-primary-button { min-height: 44px; border-color: rgba(40, 134, 88, 0.2); background: var(--ta-primary); box-shadow: rgba(15, 91, 57, 0.15) 0px 1px 2px; font-size: 15px; font-weight: 600; }
+.acct .ta-secondary-button { min-height: 42px; border-color: rgb(209, 214, 219); background: white; box-shadow: rgba(20, 31, 27, 0.035) 0px 1px 2px; color: var(--ta-foreground); font-size: 15px; }
+.acct button svg, .acct a svg { flex: 0 0 auto; }
+.acct .analysis-card, .acct .cohort-card, .acct .report-outline, .acct .settings-card, .acct .project-row, .acct .report-options > button { background: white; }
+.acct .analysis-card, .acct .cohort-card, .acct .report-outline, .acct .settings-card, .acct .project-row, .acct .revision-card, .acct .report-confirmation, .acct .report-options > button { box-shadow: var(--ta-shadow-card); }
+.acct .analysis-card textarea, .acct .revision-chat textarea, .acct .settings-form-grid input, .acct .settings-form-grid textarea, .acct .settings-message-label textarea { border-color: rgb(195, 201, 208); background: rgb(251, 251, 251); box-shadow: rgba(20, 31, 27, 0.024) 0px 1px 1px inset; color: var(--ta-foreground); }
+.acct .analysis-card textarea::placeholder, .acct .revision-chat textarea::placeholder, .acct .settings-form-grid input::placeholder, .acct .settings-form-grid textarea::placeholder, .acct .settings-message-label textarea::placeholder { color: rgb(115, 122, 130); }
+.acct .settings-card-heading > span:first-child { width: 40px; height: 40px; border-radius: 10px; background: var(--ta-primary-soft); color: var(--ta-primary-soft-foreground); }
+.acct .settings-card-heading { gap: 15px; border-color: rgb(226, 230, 233); }
+.acct .settings-card-heading h2 { color: rgb(20, 31, 29); }
+.acct .email-row span, .acct .integration-status.live, .acct .integration-status.test { border-color: rgba(64, 156, 111, 0.2); background: var(--ta-primary-soft); color: var(--ta-primary-soft-foreground); }
+@media (max-width: 760px){.acct .settings-card-heading > span:first-child { width: 38px; height: 38px; }}
+.acct .settings-content { width: 100%; max-width: none; margin: 0px; padding: 0px; }
+.acct .settings-column { display: grid; grid-template-columns: minmax(0px, 1fr); gap: 24px; }
+.acct .settings-card { width: 100%; min-width: 0px; margin: 0px; padding: clamp(16px, 3vw, 24px); border: 1px solid rgb(212, 220, 228); border-radius: 12px; background: white; text-align: left; box-shadow: none; }
+.acct .settings-card-heading { margin: 0px 0px 20px; padding-bottom: 16px; }
+.acct .settings-card-heading h2 { margin: 0px 0px 4px; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.acct .settings-card-heading p { margin: 0px; line-height: 1.5; }
+.acct .settings-form-grid { display: grid; grid-template-columns: minmax(0px, 1fr); gap: 16px; width: 100%; max-width: 28rem; margin: 0px 0px 20px; }
+.acct .settings-form-grid label { min-width: 0px; }
+.settings-form-grid textarea, .settings-message-label textarea { min-height: 84px; resize: vertical; }
+.settings-message-label { margin-bottom: 16px; }
+.legal-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.acct .settings-message-label { width: 100%; max-width: 36rem; margin: 0px 0px 20px; gap: 8px; }
+.acct .settings-message-label textarea { width: 100%; box-sizing: border-box; }
+.acct .legal-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.acct .settings-message-label textarea { field-sizing: content; min-height: 7rem; }

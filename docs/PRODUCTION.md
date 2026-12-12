@@ -105,7 +105,7 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | `document_version` | `document_id`, `n`, `file_id`, `by`, `at` |
 | `update` | `title`, `date`, `labels[]`, `audience jsonb` (as chosen: contacts, organisations with exclusions, segments, everyone), `body jsonb` (written content, sanitised HTML), `files jsonb` (file ids), `notes jsonb` (internal), `shared jsonb` (`{how: 'app'|'meeting'|'call'|'email'|'other', at, by, team[], inEmail}`), `revision`, `comments jsonb` |
 | `update_recipient` | `update_id`, `contact_id`, `token` (digest), `sent_at`, `revoked_at` |
-| `room` | `name`, `welcome`, `owner`, `settings jsonb` (`identity, accessDays, downloads, watermark, colleagues, endedEmail`), `cda jsonb` (`{file_id}` or null), `closed_at`, `revision`, `notified_at` |
+| `room` | `name`, `welcome`, `settings jsonb` (`identity, accessDays, downloads, watermark, colleagues, endedEmail`), `cda jsonb` (`{file_id}` or null), `closed_at`, `revision`, `notified_at` |
 | `room_item` | `room_id`, `folder` (the room's own path), `document_id`, `position`, `wait_for_cda`, `view_only` |
 | `share` | `room_id`, `contact_id`, `colleague_of` (a share id, for colleagues), `token` (digest), `starts_at`, `ends_on date`, `revoked_at`, `closed_at`, `skip_cda` (a share for which the user unticked the carried CDA) |
 | `cda` | Keyed by `organisation_id` or `contact_id`: `sent_at`, `downloaded jsonb`, `returned jsonb` (`{at, by, side, document_id}`), `final jsonb` (`{at, by, source, note, document_id}`), `reminded jsonb` |
@@ -144,7 +144,7 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | `update.revoke` | editor | One recipient or all |
 | `update.todocuments` | editor | Copies its files into a folder as documents |
 | `folder.save`, `folder.remove`, `document.save`, `document.version`, `document.move`, `document.remove` | editor | Remove refused while the document is in a room; versions are never deleted |
-| `room.save`, `room.copy`, `room.remove` | editor | `save` with `revision`: name, welcome, owner, settings, CDA file, items with `wait_for_cda` and `view_only`. Remove only when never shared; otherwise close |
+| `room.save`, `room.copy`, `room.remove` | editor | `save` with `revision`: name, welcome, settings, CDA file, items with `wait_for_cda` and `view_only`. Remove only when never shared; otherwise close |
 | `room.share` | editor, Premium, not example | Contacts, organisations (with exclusions) or segments; `endsOn`; `message`; `carryCda` (default true). Skips contacts with open access. Queues `roomShared` and schedules heads-ups |
 | `room.remind`, `room.notify` | editor, Premium, not example | `notify` sends `roomUpdated` to those who can see a changed item, and sets `notified_at` |
 | `access.extend` | editor; Premium and not example when emailing | One share or every open share of a room; `email` (default true). Reschedules heads-ups |
@@ -153,7 +153,7 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | `cda.final`, `cda.undo`, `cda.upload` | editor | As Feasibility: Final only by an explicit action (a person, or an assistant when the user asks; the audit keeps the source). `email` sends `roomCdaFinal` (a send op) only when something waited. A signed copy goes to the CDAs folder |
 | `question.assign`, `question.answer`, `question.close` | editor; `answer` needs Premium, not example | One question at a time |
 | `settings.save` | owner | The App settings of SCOPE |
-| `preferences.save` | any member | `question, cda, colleague, firstOpen, accessEnded, nextStep, comment, weekly, owner` (all on except `firstOpen` and `weekly`) |
+| `preferences.save` | any member | `question, cda, colleague, firstOpen, accessEnded, nextStep, comment, weekly` (all on except `firstOpen` and `weekly`) |
 | `team.*`, `billing.*`, `logs`, `activity.latest`, `screen.save`, `screen.read`, `account.*`, `support.send` | as Feasibility | `logs` filters: member, source, action, organisation, room, dates, search; 10 a page |
 
 **What emails a contact is checked in one place**, as in Feasibility: `update.send`, `room.share`, `room.remind`, `room.notify`, `question.answer`, and `access.extend`, `access.revoke`, `room.close`, `room.reopen`, `cda.final` when asked to email. Each is refused with 409 on the example data and 402 on Free ("Sending email to contacts is not included in this workspace's plan."). Every path is tested.
@@ -164,15 +164,15 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | --- | --- |
 | `code.request`, `code.verify` | As in Viewer identity |
 | `open` | The person's page: open shares and updates for that email in this workspace. **Items waiting for the CDA are removed on the server**, not hidden in the page: only name and folder of a locked item are returned. Marks a share opened the first time |
-| `room.open` | One room: welcome, CDA panel, folders, items (locked or not, *new since last visit*), end date, owner's name, own questions |
+| `room.open` | One room: welcome, CDA panel, folders, items (locked or not, *new since last visit*), end date, the sharer's name, own questions |
 | `doc.view`, `doc.heartbeat`, `doc.download` | Check access, CDA and view-only; issue a ticket; record views, time and downloads |
 | `update.open` | The update's written content and files; records the open |
-| `cda.download`, `cda.upload` | Downloaded on first download; Returned on upload, which stores the copy in CDAs and notifies the room owners |
+| `cda.download`, `cda.upload` | Downloaded on first download; Returned on upload, which stores the copy in CDAs and notifies each team member who keeps *Signed CDA returned* on |
 | `ask` | A question with files, about the room or a document; `questionReceipt` and `teamQuestion` |
 | `colleague.add` | First and last name, email, title; only where the room allows. The colleague gets a share of their own with the same end date (`colleague_of`), and `colleagueAdded`; the team sees it |
 | `signout` | Ends the viewer session |
 
-A revoked, ended or closed share, or an archived contact, gives 410 with the owner's name.
+A revoked, ended or closed share, or an archived contact, gives 410 with the sharer's name.
 
 ## Email
 

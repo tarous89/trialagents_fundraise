@@ -181,3 +181,15 @@ Each session appends one entry per step: date, step, commits (this repository, I
 
 ### Scope · 12 Dec 2026 · done
 Scope agreed with the user in three rounds (SCOPE.md, decisions 1–17). Market research in [RESEARCH.md](RESEARCH.md). Project documents written: README, SCOPE, NOTIFICATIONS, PRODUCTION, ASSISTANTS, BUILD_PLAN, RESEARCH.
+
+### P0–P2 · Prototype · 12 Dec 2026 · done
+Built as one self-contained page (`prototype/dist/index.html`) and published as a private artifact for review. `node prototype/capture.cjs`: every screen at 1440, 1100 and 390 px with no page errors and no horizontal overflow; interactive flows (status creation, segments, send and record an update, share, extend, notify, CDA final, the viewer, Free plan limits, empty workspace) run without errors.
+Choices made while building, folded into SCOPE, NOTIFICATIONS and PRODUCTION:
+- **Rooms have no owners.** Team emails about rooms go to each team member by their own preferences; *New question* goes only to the assignee once one is set. Contacts see the name of the team member who shared with them.
+- **Investors table:** no Owner or Actions column; the organisation's owner shows under the next step, actions are in the record's panel and the selection bar.
+- **Documents:** four columns (Document, Used in, Version, Updated); the folder shows under the name in *All*.
+- New statuses take a colour not yet used in the list; renaming a status, label or segment to an existing name merges them.
+
+### P3 · Review · open
+Waiting for the user's review of the prototype.
+

@@ -49,7 +49,7 @@ Reused unchanged: the CDA statuses and the rule that only a person (or an assist
 | Status list | Two lists per workspace: organisation statuses and contact statuses. Each option has a name and a colour, in an order. Every organisation has at most one organisation status; every contact at most one contact status |
 | Update | Title, date, labels (the user's list), audience, content (written, or files), internal notes, and how it was shared: through the app, or recorded as shared elsewhere. Draft until sent or recorded; **a sent update is not edited** |
 | Document | A file in the library, in a folder, with versions |
-| Data room | A name, a welcome message, an owner, documents from the library arranged in the room's own folders, settings, the people it is shared with, their activity, and their questions |
+| Data room | A name, a welcome message, documents from the library arranged in the room's own folders, settings, the people it is shared with, their activity, and their questions |
 | Share | One contact's access to one room: who shared it, from when, until when (the **end date**), and its automatic status |
 | CDA | One per organisation (or per contact with no organisation): Sent, Downloaded, Returned or **Final** |
 | Question | Asked by a contact in a room, about the room or one document; private to that contact and their colleagues in the room |
@@ -69,8 +69,8 @@ Everything on Overview is calculated from the records; no assistant writes it.
 
 Two views with a toggle: **Organisations** and **Contacts**. The tab holds everyone: investors, board members, advisors, experts and KOLs, grant bodies.
 
-**Columns (Organisations):** Name · Type · Status · Segments · Latest activity · Access · Next step · Owner · Actions.
-**Columns (Contacts):** Name · Organisation · Title · Status · Segments · Latest activity · Access · Actions.
+**Columns (Organisations):** Name · Type · Status · Segments · Latest activity · Access · Next step (with the organisation's owner under it).
+**Columns (Contacts):** Name · Organisation · Title · Status · Segments · Latest activity · Access. Actions are in the record's panel and in the selection bar, not in a column.
 
 - **Latest activity** is calculated: the newest event (room opened, update opened, question asked, update sent or recorded, CDA returned) with when.
 - **Access** is calculated, one chip per room shared: *Invited*, *CDA pending*, *Opened*, *Ending soon* (7 days or less), *Ended*, *Revoked*. For an organisation, the best status among its contacts, with the count.
@@ -126,7 +126,9 @@ An update is anything shared. A meeting is an update recorded as shared in a mee
 
 ### Data rooms
 
-The list shows each room with its owner, documents, people with access (opened / invited), CDA (on or off), questions open, and last activity. *New room* and *Copy room* (documents, folders and settings; not people).
+Rooms have no owners. Any team member who can edit works in any room, and team emails about a room go to each member who keeps that email on in their own preferences.
+
+The list shows each room with its documents, people with access (opened / invited), CDA (on or off), questions open, and last activity. *New room* and *Copy room* (documents, folders and settings; not people).
 
 Each room has five tabs: **Documents · Settings · People · Activity · Questions**. *Preview as a contact* shows the viewer page read-only, before or after the CDA.
 
@@ -144,7 +146,6 @@ Each room has five tabs: **Documents · Settings · People · Activity · Questi
 | Watermark | On or off: the viewer's email and the date over every page, on screen and on downloaded PDFs | Off (Settings › App) |
 | Colleagues | Contacts may add a colleague, or not | May add |
 | Welcome message | Text shown at the top of the room | Empty |
-| Owner | A team member; gets the room's team notifications | The creator |
 
 **People.** One row per contact with access: organisation, status (*Invited*, *CDA pending*, *Opened*, *Ending soon*, *Ended*, *Revoked*), first and last visit, visits, end date, and actions.
 
@@ -156,7 +157,7 @@ Each room has five tabs: **Documents · Settings · People · Activity · Questi
 - ***Re-share*** gives a revoked or ended contact access again with a new end date.
 - **Colleagues** added by a contact show here with *Added by …*; the team can revoke them like anyone else.
 
-**Access period.** Every share has an end date. On that date (end of day, UTC) access ends by itself: the contact can no longer open the room, and is emailed that it ended (ticked by default in the room's settings), and the room owner is notified. **3 days and 1 day before**, the contact is emailed a heads-up with the date and who to contact. Extending moves the heads-up emails. A heads-up whose date has passed is not sent. Every extension, end, close and reopen is in the log.
+**Access period.** Every share has an end date. On that date (end of day, UTC) access ends by itself: the contact can no longer open the room, and is emailed that it ended (ticked by default in the room's settings), and the team is notified (each member who keeps *Access ended* on). **3 days and 1 day before**, the contact is emailed a heads-up with the date and who to contact. Extending moves the heads-up emails. A heads-up whose date has passed is not sent. Every extension, end, close and reopen is in the log.
 
 **The CDA.** As in Feasibility; there is no e-signature in the app.
 - The user attaches the CDA file to the room. The contact sees the room's name, the welcome message, the CDA panel (*Download CDA*, *Upload signed CDA*) and every document that does not wait, as normal; documents that wait show as locked cards, *Available once the CDA is final*.
@@ -183,7 +184,7 @@ What a contact sees, at fundraise.trialagents.com/r/&lt;token&gt;:
 4. **A document:** opens in the page's viewer (PDF and images; other formats download, or show *View only: ask for a PDF* when downloads are off). A watermark when the room has one.
 5. **An update:** the written text and the files, viewed in the same viewer.
 
-They never see other contacts, the team's notes, statuses, segments, or anything not shared with them. A revoked, ended or closed share shows *Your access to this room has ended* and the owner's name.
+They never see other contacts, the team's notes, statuses, segments, or anything not shared with them. A revoked, ended or closed share shows *Your access to this room has ended* and the name of the team member who shared it.
 
 ### Settings
 

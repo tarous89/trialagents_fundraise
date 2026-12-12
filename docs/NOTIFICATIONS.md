@@ -11,7 +11,7 @@ From: "Lumen Bio via TrialAgents" <fundraise@trialagents.com>
 ```
 
 - The organization name is set in Settings › App › Sender name. When it is empty, the acting user's name is used.
-- Emails to contacts carry `Reply-To` set to the person who acted (for automatic emails: the room owner, or the update's sender), so a reply reaches a person.
+- Emails to contacts carry `Reply-To` set to the person who acted (for automatic emails: the team member who shared the room, or the update's sender), so a reply reaches a person.
 - Team notifications carry no Reply-To; they link back into the app.
 
 ## Layout
@@ -49,11 +49,11 @@ Sent only when someone acts, except those marked *automatic*. For the others, th
 | Template | Sent when | To | Preference |
 | --- | --- | --- | --- |
 | `teamInvite` | An owner invites someone (Premium) | The invitee | Always sent |
-| `teamQuestion` | A contact asks a question | The room owner, and the assignee once assigned | New question |
-| `teamCdaReturned` | A contact uploads a signed CDA | The owners of the rooms involved | Signed CDA returned |
-| `teamColleague` | A contact adds a colleague | The room owner | Colleague added |
-| `teamFirstOpen` | A contact opens a room for the first time | The room owner | First open (off by default) |
-| `teamAccessEnded` | On the day after shares end (one email per room per day) | The room owner | Access ended |
+| `teamQuestion` | A contact asks a question | Each team member who keeps it on; once assigned, only the assignee | New question |
+| `teamCdaReturned` | A contact uploads a signed CDA | Each team member who keeps it on | Signed CDA returned |
+| `teamColleague` | A contact adds a colleague | Each team member who keeps it on | Colleague added |
+| `teamFirstOpen` | A contact opens a room for the first time | Each team member who keeps it on | First open (off by default) |
+| `teamAccessEnded` | On the day after shares end (one email per room per day) | Each team member who keeps it on | Access ended |
 | `teamNextStep` | 08:00 UTC on a next step's date | The organisation's owner | Next step due |
 | `teamComment` | Someone comments on an update draft | The draft's author | Draft comment |
 | `teamWeekly` | Mondays: questions open, CDAs to confirm, access ending this week, most engaged | Each member who turned it on | Weekly summary (off by default) |
