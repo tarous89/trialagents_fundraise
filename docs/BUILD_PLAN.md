@@ -21,7 +21,7 @@ What to build is in [SCOPE.md](SCOPE.md), [NOTIFICATIONS.md](NOTIFICATIONS.md), 
 
 | Repository | Access | Why |
 | --- | --- | --- |
-| `tarous89/trialagents_fundraise` | push to `main` | the build. **The Claude GitHub App must be installed on this repository before a session can push** (it could not on 12 Dec 2026) |
+| `tarous89/trialagents_fundraise` | push to `main` | the build |
 | `tarous89/trialagents_feasibility` | read | the source to copy |
 | `tarous89/trialagents_outsource` | read | the shared prototype styles (`prototype/vendor/`) |
 | `tarous89/intel_agent_app` | push a branch, open a PR | staging, OAuth, Admin, email (production phase) |
