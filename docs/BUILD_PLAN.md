@@ -467,3 +467,11 @@ Asked after the first look at the live app:
   - ChatGPT's OAuth shims answer (302, 400);
   - the ChatGPT panel is served.
 - Still to do by hand: the public pages on `fundraise.trialagents.com` (not reachable from the build environment), the real-account tests in RELEASE.md, then the directory submissions.
+
+### Plugin review cases checked · 13 Dec 2026
+- The review cases were checked against the example data. Four did not match, and were changed in `plugins/chatgpt/plugin.json` and `docs/CLAUDE-SUBMISSION.md`:
+  - "Prospect" already exists, so case 1 creates "First call";
+  - a Q4 board pack draft already exists, so case 2 drafts a new update for Existing shareholders;
+  - the example PDFs hold placeholder pages only, so case 5 answers the CDMO question with what the user says;
+  - Northpeak's partner is already a contact, so negative case 1 names Harbour Life Sciences.
+- Each case's tool calls ran against the real handlers on fresh example data, for both hosts: imports into a new segment and status, a new draft, the CDA marked final without email, the activity read and a share extended without email, and the answer drawer opened (sending refused on the example).
