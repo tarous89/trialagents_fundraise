@@ -102,6 +102,11 @@ Every action that would email shows the email preview and a status message sayin
 
 Steps 0–14 follow Feasibility's build plan one to one, copying from Feasibility instead of Outsource. Only what differs is written here; Feasibility's step text applies for the rest.
 
+**Two parts (the user's order, 13 Dec 2026).**
+- **Part A, the web app:** steps 0–6 and the billing setup (Feasibility's *Stripe set up by code*): server, viewer, files, web app, Intel package, staging into Intel with every hosting edit (host rewrite for `fundraise.trialagents.com`, worker thread, Admin, email, Stripe webhook branch, auth page). It ends with one pull request in `intel_agent_app`, not merged, and `docs/RELEASE.md` holding the merge, DNS and checks-after-deploy sections. The web app must not depend on anything from part B: hand-off buttons to Claude and ChatGPT open the assistants with a prompt, as in the prototype, and the *Assistants* card in Settings says the connection is coming.
+- **The user** merges, adds DNS for `fundraise.trialagents.com`, and reviews the deployed app.
+- **Part B, the assistants:** steps 7–14 (MCP server and tools, Claude panel, Intel OAuth wiring, the `mcp.trialagents.com` ingress, ChatGPT, naming, plugins, release documents), after that review.
+
 ### 0. Set up
 `package.json` from Feasibility with `pdfjs-dist` and `pdf-lib` added (both bundled, no CDN), `.gitignore`, `tests/host-db.mjs`, `app/server/params.mjs`. **Check:** `npm install`; `npm run prototype`; an empty `node --test`.
 
@@ -221,6 +226,6 @@ Changes, in the prototype and in SCOPE (revision 5, decisions 26–32), PRODUCTI
 - *Open in Claude* and *Open in ChatGPT* in the header use regular weight.
 Checks: `node prototype/capture.cjs` with no errors and no overflow at 1440, 1100 and 390 px; a flow for the column pencils, the contact panel edits and errors, the prefilled messages, the CDA wording and picker (search, keyboard, list, errors), *New data room*, the viewer sign-in both ways, billing, and Documents at 1035 px, with no page errors; round 1's flow still passes.
 
-### P3 · Review, round 3 · open
-Waiting for the user's review of the revised prototype.
+### P3 · Review, round 3 · 13 Dec 2026 · approved
+The user confirmed the removal of the contact's *Access ended* email and asked for the production web app. **Production starts, in two parts** (see *Phase 2: production* below): part A, the web app hosted in Intel, ends with the Intel pull request and the user's review of the deployed app; part B, the assistants and plugins, starts after that review.
 
