@@ -9,12 +9,15 @@ const ACCESS_COLOR = {Invited: '#8b97a3', 'CDA pending': '#8a5a2b', Opened: '#2f
 const cdaKey = contact => contact.org ? {org: contact.org} : {contact: contact.id};
 const cdaFor = (D, contact) => D.cdas.find(c => contact.org ? c.org === contact.org : c.contact === contact.id) || null;
 const cdaStatus = c => !c ? '' : c.final ? 'Final' : c.returned ? 'Returned' : c.downloaded ? 'Downloaded' : 'Sent';
+// A final CDA opens every room shared with its organisation, unless the user unticked it for one share (freshCda): then
+// only a CDA marked final on or after that share's start opens it.
+const cdaOpens = (c, share) => cdaStatus(c) === 'Final' && !(share && share.freshCda && (c.final.at || c.final.date) < (share.fromAt || share.from));
 function accessOf(D, share) {
   const room = D.rooms.find(r => r.id === share.room), contact = D.contacts.find(c => c.id === share.contact);
   if (share.revoked) return 'Revoked';
   if (room.closed) return 'Closed';
   if (share.ends < D.today) return 'Ended';
-  const waits = room.cda && room.items.some(i => i.wait) && cdaStatus(cdaFor(D, contact)) !== 'Final' && !share.skipCda;
+  const waits = room.cda && room.items.some(i => i.wait) && !cdaOpens(cdaFor(D, contact), share) && !share.skipCda;
   if (waits) return 'CDA pending';
   if (daysBetween(D.today, share.ends) <= 7) return 'Ending soon';
   return share.opened ? 'Opened' : 'Invited';
@@ -28,7 +31,7 @@ function bestAccess(D, shares) {
   const best = BEST.find(a => list.includes(a));
   return {access: best, count: list.length, opened: shares.filter(s => s.opened).length};
 }
-const api = {ACCESS, ACCESS_COLOR, accessOf, isOpenAccess, bestAccess, cdaFor, cdaKey, cdaStatus, addDays, daysBetween};
+const api = {ACCESS, ACCESS_COLOR, accessOf, isOpenAccess, bestAccess, cdaOpens, cdaFor, cdaKey, cdaStatus, addDays, daysBetween};
 if (typeof window !== 'undefined') window.FUNDRAISE_ACCESS = api;
 if (typeof globalThis !== 'undefined') globalThis.FUNDRAISE_ACCESS = api;
 })();
