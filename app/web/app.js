@@ -33,7 +33,7 @@ const I = {
   back: 'M19 12H5 M11 6l-6 6 6 6', check: 'M5 12l5 5L20 7', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
   tag: 'M3 12V4h8l10 10-8 8z M7.5 7.5h.01', flag: 'M5 21V4 M5 4h12l-2 4 2 4H5', share: 'M4 12v8h16v-8 M12 3v12 M7 8l5-5 5 5', grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   list: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01', building: 'M3 21h18 M5 21V5h9v16 M14 9h5v12 M8 9h3 M8 13h3 M8 17h3',
-  edit: 'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4',
+  edit: 'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4', trash: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3',
   person: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0', spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
 };
 // One colour and icon per kind of event, used on Overview, Investors and the panels.
@@ -44,7 +44,7 @@ const PAGES = [['overview', 'Overview'], ['investors', 'Investors'], ['updates',
 const CDA_STEPS = ['Sent', 'Downloaded', 'Returned', 'Final'];
 const S = {
   surface: 'team', view: 'overview', inv: 'orgs', layout: 'table', f: {q: '', status: '', segment: '', type: '', owner: ''}, sel: [],
-  updateId: null, uf: {label: '', state: ''}, roomId: null, roomTab: 'documents', act: 'person', folder: 'all', settingsTab: 'App', logF: {q: '', source: '', action: ''}, logPage: 1,
+  updateId: null, uf: {label: '', state: '', status: ''}, roomId: null, roomTab: 'documents', act: 'person', folder: 'all', settingsTab: 'App', logF: {q: '', source: '', action: ''}, logPage: 1,
   viewer: {contact: null, step: 'code', roomId: null, docId: null, updateId: null, codeSent: false, back: null},
   aud: null, editing: null, sort: {}, addTab: 'org', busy: false, logs: null,
 };
@@ -128,8 +128,12 @@ function notify(msg, error) {
 // The assistants are offered in the header, and as a note in each panel that adds something.
 const aiNote = (what, prompt) => '<p class="ai-note">' + i15(I.spark) + '<span>You can also ask ' + ['Claude', 'ChatGPT'].map(n => '<button type="button" class="text-link" data-handoff="' + n + '" data-prompt="' + E(prompt) + '">' + n + '</button>').join(' or ') + ' to ' + E(what) + '.</span></p>';
 // Status and segment cells open their picker; each record can have several of each.
-const statusCell = (kind, id, sids, small) => { const ss = (kind === 'org' ? D.orgStatuses : D.contactStatuses).filter(s => (sids || []).includes(s.id));
-  return '<button type="button" class="pick-cell' + (small ? ' small' : '') + '" data-status-pick="' + kind + '|' + id + '" aria-label="Status: ' + E(ss.map(s => s.name).join(', ') || 'none') + '. Change">' + (ss.map(s => '<span class="status-chip' + (small ? ' small' : '') + '" style="--s:' + s.colour + '">' + E(s.name) + '</span>').join('') || '<span class="status-chip none' + (small ? ' small' : '') + '" style="--s:#a3b1bf">Set status</span>') + '</button>'; };
+// Lists of options a record can tick: organisation and contact statuses, update statuses, and an update's tags (labels).
+const statusList = kind => ({org: D.orgStatuses, contact: D.contactStatuses, update: D.updateStatuses, label: D.labels})[kind];
+const statusRec = (kind, id) => kind === 'org' ? org(id) : kind === 'contact' ? contact(id) : upd(id);
+const statusField = kind => kind === 'label' ? 'labels' : 'statuses';
+const statusCell = (kind, id, sids, small) => { const ss = statusList(kind).filter(s => (sids || []).includes(s.id)), what = kind === 'label' ? 'Tags' : 'Status';
+  return '<button type="button" class="pick-cell' + (small ? ' small' : '') + '" data-status-pick="' + kind + '|' + id + '" aria-label="' + what + ': ' + E(ss.map(s => s.name).join(', ') || 'none') + '. Change">' + (ss.map(s => '<span class="' + (kind === 'label' ? 'label-chip' : 'status-chip' + (small ? ' small' : '')) + '" style="--s:' + s.colour + '">' + E(s.name) + '</span>').join('') || '<span class="status-chip none' + (small ? ' small' : '') + '" style="--s:#a3b1bf">' + (kind === 'label' ? '＋ Tag' : 'Set status') + '</span>') + '</button>'; };
 const segCell = (kind, id) => { const whole = kind === 'org' ? segOfOrg(id) : segOfContact(contact(id)), part = kind === 'org' ? [...new Map(contactsOf(id).flatMap(segOfContact).filter(g => !whole.includes(g)).map(g => [g.id, g])).values()] : [];
   return '<button type="button" class="pick-cell" data-seg-cell="' + kind + '|' + id + '" aria-label="Segments: ' + E([...whole, ...part].map(g => g.name).join(', ') || 'none') + '. Change">' + (whole.map(g => '<span class="seg-chip">' + E(g.name) + '</span>').join('') + part.map(g => '<span class="seg-chip part" title="Some of its contacts">' + E(g.name) + '</span>').join('') || '<span class="seg-chip none">＋ Segment</span>') + '</button>'; };
 // Sortable tables: S.sort[table] = [key, 1 | -1]. A heading sorts up, then down. Empty values always go last.
@@ -163,7 +167,7 @@ function renderHeader() {
 function renderRail() {
   const on = k => S.view === k || (k === 'updates' && S.view === 'update') || (k === 'rooms' && S.view === 'room');
   const btn = (k, t) => '<button data-tab="' + t + '" data-nav="' + k + '" class="' + (on(k) ? 'active' : '') + '" aria-label="' + t + '" title="' + t + '">' + icon(I[k]) + '<span>' + t + '</span></button>';
-  $('#rail').innerHTML = '<nav class="rail-nav" aria-label="Workspace tabs"><div class="rail-company"><strong>' + E(D.company) + '</strong><small>' + (paid() ? 'Premium' : 'Free') + '</small></div><div class="rail-sep"></div>' + PAGES.map(([k, t]) => btn(k, t)).join('') + '</nav>' +
+  $('#rail').innerHTML = '<nav class="rail-nav" aria-label="Workspace tabs">' + PAGES.map(([k, t]) => btn(k, t)).join('') + '</nav>' +
     btn('settings', 'Settings') + '<div class="sidebar-identity" title="' + E(D.user.email) + '"><span class="account-initials" aria-hidden="true">' + D.user.initials + '</span><small>' + E(D.user.email) + '</small></div>';
 }
 
@@ -261,13 +265,14 @@ function pickPopover(anchor, o) {
   pop.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pick) toggle(b.dataset.pick); else if (b.dataset.pickCreate != null) create(input.value.trim()); };
 }
 function statusPopover(anchor, kind, ids) {
-  const list = () => kind === 'org' ? D.orgStatuses : D.contactStatuses, rec = id => kind === 'org' ? org(id) : contact(id), noun = kind === 'org' ? 'organisation' : 'contact';
-  pickPopover(anchor, {label: 'Status', placeholder: 'Find or create a status',
-    items: () => list().map(s => { const n = ids.filter(id => rec(id)?.statuses.includes(s.id)).length; return {id: s.id, name: s.name, colour: s.colour, state: n === ids.length ? 'on' : n ? 'part' : 'off'}; }),
-    toggle: sid => W('status.set', {kind, ids, [ids.every(id => rec(id).statuses.includes(sid)) ? 'remove' : 'add']: [sid]}),
+  const list = () => statusList(kind), rec = id => statusRec(kind, id), f = statusField(kind), has = (id, sid) => (rec(id)?.[f] || []).includes(sid);
+  const noun = {org: 'organisation', contact: 'contact', update: 'update', label: 'update'}[kind], tags = kind === 'label';
+  pickPopover(anchor, {label: tags ? 'Tags' : 'Status', placeholder: tags ? 'Find or create a tag' : 'Find or create a status',
+    items: () => list().map(s => { const n = ids.filter(id => has(id, s.id)).length; return {id: s.id, name: s.name, colour: s.colour, state: n === ids.length ? 'on' : n ? 'part' : 'off'}; }),
+    toggle: sid => W('status.set', {kind, ids, [ids.every(id => has(id, sid)) ? 'remove' : 'add']: [sid]}),
     create: name => W('status.set', {kind, ids, add: [name]}),
-    cell: ids.length === 1 ? () => statusCell(kind, ids[0], rec(ids[0]).statuses, anchor.classList.contains('small')) : null,
-    foot: '<small>' + (ids.length > 1 ? plural(ids.length, noun) : 'Shared by every ' + noun) + '</small>' + (isEditor() ? link('Edit statuses', 'data-edit-statuses="' + kind + '"') : '')});
+    cell: ids.length === 1 ? () => statusCell(kind, ids[0], rec(ids[0])[f], anchor.classList.contains('small')) : null,
+    foot: '<small>' + (ids.length > 1 ? plural(ids.length, noun) : 'Shared by every ' + noun) + '</small>' + (isEditor() ? link(tags ? 'Edit tags' : 'Edit statuses', 'data-edit-statuses="' + kind + '"') : '')});
 }
 // An organisation is in a segment as a whole (contacts added later included), or some of its contacts are ("part").
 const segState = (kind, id, g) => kind === 'org' ? (g.members.some(m => m.org === id) ? 'on' : contactsOf(id).some(c => segOfContact(c).includes(g)) ? 'part' : 'off') : (segOfContact(contact(id)).includes(g) ? 'on' : 'off');
@@ -288,6 +293,40 @@ function segPopover(anchor, kind, id) {
 const PALETTE = ['#5b7bd0', '#2f8a64', '#8a5a2b', '#1f7a8c', '#8538a4', '#cd6835', '#c8553f', '#536478', '#e0a72e', '#7fb89c'];
 const freeColour = list => PALETTE.find(c => !list.some(s => s.colour.toLowerCase() === c)) || PALETTE[list.length % PALETTE.length];
 const closePop = () => $('#popover')?.remove();
+// A short menu under a button (move a document to a folder): items [[value, label, icon?]]; pick(value) runs on click.
+function menuPopover(anchor, label, items, pick) {
+  closePop();
+  const pop = document.createElement('div'); pop.className = 'popover menu'; pop.id = 'popover'; pop.setAttribute('role', 'menu'); pop.setAttribute('aria-label', label);
+  pop.innerHTML = '<p class="pop-title">' + E(label) + '</p><div class="pop-list">' + items.map(([v, t, ic, on]) => '<button type="button" role="menuitem" data-menu="' + E(v) + '"' + (on ? ' aria-current="true"' : '') + '>' + (ic ? i15(ic) : '') + '<span>' + E(t) + '</span>' + (on ? '<small>here</small>' : '') + '</button>').join('') + '</div>';
+  document.body.append(pop);
+  const r = anchor.getBoundingClientRect(); pop.style.top = Math.max(8, Math.min(window.innerHeight - pop.offsetHeight - 8, r.bottom + 6)) + 'px'; pop.style.left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, r.right - pop.offsetWidth)) + 'px';
+  pop.onclick = e => { const b = e.target.closest('[data-menu]'); if (!b || b.getAttribute('aria-current')) return; closePop(); pick(b.dataset.menu); };
+  pop.onkeydown = e => { if (e.key === 'Escape') { closePop(); anchor.focus(); } };
+  pop.querySelector('button:not([aria-current])')?.focus();
+}
+// Text edited where it is shown: the pen appears on hover; a click (or Enter) turns it into a field. Enter or leaving the
+// field saves; Escape cancels. data-inline="<kind>|<ids>"; inlineSave runs the change.
+const inlineText = (attr, value, placeholder, max) => '<span class="inline-edit' + (value ? '' : ' empty') + '" ' + attr + ' data-max="' + max + '" data-value="' + E(value || '') + '" data-placeholder="' + E(placeholder) + '" tabindex="0" role="button" title="Click to edit" aria-label="' + E((value || placeholder) + '. Edit') + '"><span class="ie-text">' + E(value || placeholder) + '</span>' + i15(I.edit) + '</span>';
+function inlineStart(el) {
+  if (!isEditor()) return notify('Read-only workspace access', true);
+  const input = document.createElement('input'); input.className = 'inline-input'; input.value = el.dataset.value; input.maxLength = +el.dataset.max || 120; input.placeholder = el.dataset.placeholder; input.setAttribute('aria-label', el.getAttribute('aria-label').replace(/\. Edit$/, ''));
+  let done = false;
+  const finish = async save => { if (done) return; done = true; const v = input.value.trim();
+    if (save && v !== el.dataset.value) await inlineSave(el.dataset.inline, v);
+    render(); };
+  input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); } };
+  input.onblur = () => finish(true);
+  el.replaceWith(input); input.focus(); input.select();
+}
+async function inlineSave(spec, v) {
+  const [kind, a, b] = spec.split('|');
+  if (kind === 'room-desc') return run(null, 'room.save', {room: a, description: v}, null, room(a).revision);
+  if (!v) return notify('A folder needs a name.', true);
+  if (kind === 'room-folder') return run(null, 'room.save', {room: a, renameFolder: {id: b, name: v}}, null, room(a).revision);
+  if (kind === 'lib-folder') return run(null, 'folder.save', {folder: a, name: v});
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-inline]'); if (el && D) { e.preventDefault(); e.stopPropagation(); inlineStart(el); } }, true);
+document.addEventListener('keydown', e => { const el = e.target.closest?.('[data-inline]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); inlineStart(el); } });
 document.addEventListener('mousedown', e => { if ($('#popover') && !e.target.closest('#popover') && !e.target.closest('[data-status-pick],[data-seg-cell],[data-bulk]')) closePop(); });
 
 /* ---------- Segments: add many at once (selection bar), and edit the list ---------- */
@@ -330,16 +369,17 @@ async function saveSegmentEdits(btn) {
 /* ---------- Statuses, labels and types: one list editor ---------- */
 const LISTS = {org: ['Organisation statuses', () => D.orgStatuses, 'os', id => D.orgs.filter(o => o.statuses.includes(id))],
   contact: ['Contact statuses', () => D.contactStatuses, 'cs', id => D.contacts.filter(c => c.statuses.includes(id))],
-  label: ['Update labels', () => D.labels, 'l', id => D.updates.filter(u => u.labels.includes(id))]};
+  update: ['Update statuses', () => D.updateStatuses, 'us', id => D.updates.filter(u => (u.statuses || []).includes(id))],
+  label: ['Update tags', () => D.labels, 'l', id => D.updates.filter(u => u.labels.includes(id))]};
 // Saves a list in its new order, with options merged into others or removed (their records moved).
 const saveList = (kind, list, change = {}) => act(null, () => W(kind === 'label' ? 'label.lists' : 'status.lists', {kind, list: list.map(({id, name, colour}) => ({id, name, colour})), ...change})).then(() => refreshList(kind));
 function listEditor(kind) {
   const [name, items, , usedBy] = LISTS[kind];
   return '<div class="list-editor" data-list="' + kind + '">' + items().map((s, i) => '<div class="list-edit"><input type="color" value="' + s.colour + '" data-li-colour="' + kind + '|' + s.id + '" aria-label="Colour"><input data-li-name="' + kind + '|' + s.id + '" value="' + E(s.name) + '" aria-label="Name"><small class="muted">' + usedBy(s.id).length + '</small>' +
     '<button type="button" class="icon-btn" data-li-move="' + kind + '|' + s.id + '|-1"' + (i ? '' : ' disabled') + ' aria-label="Move up">↑</button><button type="button" class="icon-btn" data-li-move="' + kind + '|' + s.id + '|1"' + (i < items().length - 1 ? '' : ' disabled') + ' aria-label="Move down">↓</button><button type="button" class="icon-btn" data-li-delete="' + kind + '|' + s.id + '" aria-label="Delete ' + E(s.name) + '">' + i15(I.x) + '</button></div>').join('') +
-    '<div class="list-edit add"><input data-li-add="' + kind + '" placeholder="Add ' + (kind === 'label' ? 'a label' : 'a status') + ' and press Enter" aria-label="Add"></div></div>';
+    '<div class="list-edit add"><input data-li-add="' + kind + '" placeholder="Add ' + (kind === 'label' ? 'a tag' : 'a status') + ' and press Enter" aria-label="Add"></div></div>';
 }
-function listDrawer(kind) { drawer(LISTS[kind][0], '<p class="drawer-lead">' + (kind === 'label' ? 'Labels are yours; every update can have any of them.' : 'One list for every ' + (kind === 'org' ? 'organisation' : 'contact') + ' in the workspace; each can have several. Rename to an existing name to merge. You can also tick or type a new status straight in any Status cell.') + '</p>' + listEditor(kind) + '<div class="btn-row"><button type="button" class="primary" data-close>Done</button></div>'); }
+function listDrawer(kind) { drawer(LISTS[kind][0], '<p class="drawer-lead">' + (kind === 'label' ? 'Tags are yours; every update can have any of them. Rename to an existing name to merge. You can also tick or type a new tag straight in any Tags cell.' : 'One list for every ' + ({org: 'organisation', contact: 'contact', update: 'update'})[kind] + ' in the workspace; each can have several. Rename to an existing name to merge. You can also tick or type a new status straight in any Status cell.') + '</p>' + listEditor(kind) + '<div class="btn-row"><button type="button" class="primary" data-close>Done</button></div>'); }
 function listChange(kind, id, field, value) {
   const [, items] = LISTS[kind], list = items().map(x => ({...x})), s = list.find(x => x.id === id); if (!s) return;
   if (field === 'colour') { s.colour = value; return saveList(kind, list); }
@@ -354,7 +394,7 @@ function listChange(kind, id, field, value) {
 function listDelete(kind, id) {
   const [, items, , usedBy] = LISTS[kind], list = items(), s = list.find(x => x.id === id), used = usedBy(id), rest = list.filter(x => x !== s);
   if (!used.length) return saveList(kind, rest, {remove: {[id]: null}});
-  ask('Delete ' + E(s.name) + '?', '<p>' + plural(used.length, kind === 'label' ? 'update' : kind === 'org' ? 'organisation' : 'contact') + ' ' + (used.length === 1 ? 'has' : 'have') + ' it. Move them to:</p><select id="move-to"><option value="">' + (kind === 'label' ? 'No label' : 'No status') + '</option>' + rest.map(x => '<option value="' + x.id + '">' + E(x.name) + '</option>').join('') + '</select>', 'Delete', () => saveList(kind, rest, {remove: {[id]: $('#move-to').value || null}}));
+  ask('Delete ' + E(s.name) + '?', '<p>' + plural(used.length, ({label: 'update', update: 'update', org: 'organisation', contact: 'contact'})[kind]) + ' ' + (used.length === 1 ? 'has' : 'have') + ' it. Move them to:</p><select id="move-to"><option value="">' + (kind === 'label' ? 'No tag' : 'No status') + '</option>' + rest.map(x => '<option value="' + x.id + '">' + E(x.name) + '</option>').join('') + '</select>', 'Delete', () => saveList(kind, rest, {remove: {[id]: $('#move-to').value || null}}));
 }
 function refreshList(kind) { const el = $('[data-list="' + kind + '"]'); if (el) el.outerHTML = listEditor(kind); if (!$('#drawer').open || S.view === 'settings') render(); }
 
@@ -460,28 +500,29 @@ const draftSender = () => D.settings.sender || D.company;
 const previewLink = (key, label) => '<button type="button" class="text-link mail-link" data-email-preview="' + key + '">' + i15(I.eye) + (label || 'Preview the email') + '</button>';
 
 /* ---------- Updates list ---------- */
-const UCOLS = 'grid-template-columns: minmax(260px, 2.2fr) 120px minmax(200px, 1.5fr) 110px 130px 140px;';
+const UCOLS = 'grid-template-columns: minmax(190px, 1.7fr) minmax(120px, 1fr) minmax(120px, 1fr) 96px minmax(140px, 1.2fr) 82px 82px 120px;';
+const optRank = kind => x => { const f = statusField(kind), i = statusList(kind).findIndex(s => (x[f] || []).includes(s.id)); return i < 0 ? null : i; };
 const updDate = u => u.state === 'draft' ? u.date : u.shared.date;
-const UPD_KEYS = {title: u => u.title, state: u => ['draft', 'sent', 'recorded'].indexOf(u.state), aud: u => audienceText(u.audience), date: updDate, opened: u => u.state === 'sent' ? u.recipients.filter(x => x[1]).length : u.state === 'recorded' ? (u.shared.attended || []).length : null, by: u => u.drafted || u.shared?.by || D.user.name};
+const UPD_KEYS = {title: u => u.title, status: optRank('update'), tags: optRank('label'), state: u => ['draft', 'sent', 'recorded'].indexOf(u.state), aud: u => audienceText(u.audience), date: updDate, opened: u => u.state === 'sent' ? u.recipients.filter(x => x[1]).length : u.state === 'recorded' ? (u.shared.attended || []).length : null, by: u => u.drafted || u.shared?.by || D.user.name};
 const stateTag = u => u.state === 'draft' ? tag('Draft', 'warn') : u.state === 'sent' ? tag('Sent', 'good') : tag(u.shared.how, 'info');
 function renderUpdates() {
-  const f = S.uf, rows = sortRows('updates', D.updates.filter(u => (!f.state || u.state === f.state) && (!f.label || u.labels.includes(f.label))).sort((a, b) => updDate(b).localeCompare(updDate(a))), UPD_KEYS);
+  const f = S.uf, rows = sortRows('updates', D.updates.filter(u => (!f.state || u.state === f.state) && (!f.label || u.labels.includes(f.label)) && (!f.status || (f.status === '-' ? !(u.statuses || []).length : (u.statuses || []).includes(f.status)))).sort((a, b) => updDate(b).localeCompare(updDate(a))), UPD_KEYS);
   return title('Updates', '<button type="button" class="primary" data-new-update>＋ New update</button>', 'Everything you share outside a data room: written updates, decks and files, sent via TrialAgents or shared in a meeting.') +
     '<div class="inv-bar">' + seg([['', 'All'], ['draft', 'Drafts'], ['sent', 'Sent'], ['recorded', 'Shared elsewhere']], f.state, 'data-uf-state', 'Show') +
-    '<label class="inline-select">Label <select data-uf-label><option value="">All labels</option>' + D.labels.map(l => '<option value="' + l.id + '"' + (f.label === l.id ? ' selected' : '') + '>' + E(l.name) + '</option>').join('') + '</select></label>' +
-    '<span class="inv-tools">' + link('Edit labels', 'data-edit-labels') + '</span></div>' +
-    list(UCOLS, [sortHead('updates', 'title', 'Update'), sortHead('updates', 'state', 'State'), sortHead('updates', 'aud', 'Shared with'), sortHead('updates', 'date', 'Date'), sortHead('updates', 'opened', 'Opened'), sortHead('updates', 'by', 'By')], rows.map(u => {
+    '<label class="inline-select">Status <select data-uf-status><option value="">All statuses</option>' + D.updateStatuses.map(l => '<option value="' + l.id + '"' + (f.status === l.id ? ' selected' : '') + '>' + E(l.name) + '</option>').join('') + '<option value="-"' + (f.status === '-' ? ' selected' : '') + '>No status</option></select></label>' +
+    '<label class="inline-select">Tag <select data-uf-label><option value="">All tags</option>' + D.labels.map(l => '<option value="' + l.id + '"' + (f.label === l.id ? ' selected' : '') + '>' + E(l.name) + '</option>').join('') + '</select></label></div>' +
+    list(UCOLS, [sortHead('updates', 'title', 'Update'), sortHead('updates', 'status', 'Status') + headEdit('data-edit-statuses="update"', 'statuses'), sortHead('updates', 'tags', 'Tags') + headEdit('data-edit-statuses="label"', 'tags'), sortHead('updates', 'state', 'State'), sortHead('updates', 'aud', 'Shared with'), sortHead('updates', 'date', 'Date'), sortHead('updates', 'opened', 'Opened'), sortHead('updates', 'by', 'By')], rows.map(u => {
       const r = u.state === 'sent' ? u.recipients : [];
-      return row(UCOLS, ['<button type="button" class="item-link" data-update="' + u.id + '">' + E(u.title) + '</button><span class="row-sub">' + u.labels.map(l => labelChip(labelOf(l))).join('') + (u.files.length ? ' <small class="muted">' + i15(I.file) + ' ' + u.files.length + '</small>' : '') + '</span>',
-        stateTag(u), E(audienceText(u.audience)) || '<span class="muted">Not chosen yet</span>', when(updDate(u)),
+      return row(UCOLS, ['<button type="button" class="item-link" data-update="' + u.id + '">' + E(u.title || 'Untitled') + '</button>' + (u.files.length ? '<small class="row-sub">' + i15(I.file) + ' ' + plural(u.files.length, 'file') + '</small>' : ''),
+        statusCell('update', u.id, u.statuses || [], true), statusCell('label', u.id, u.labels, true), stateTag(u), E(audienceText(u.audience)) || '<span class="muted">Not chosen yet</span>', when(updDate(u)),
         u.state === 'sent' ? r.filter(x => x[1]).length + ' of ' + r.length : u.state === 'recorded' ? plural((u.shared.attended || []).length, 'person', 'people') : '<span class="muted">—</span>',
         u.drafted ? meta(u.drafted) : meta(u.shared?.by || D.user.name)], '', ' data-row-update="' + u.id + '"');
-    }), 900, '', D.updates.length ? '' : 'No updates yet. Write your first one.');
+    }), 1060, '', D.updates.length ? '' : 'No updates yet. Write your first one.');
 }
 const labelChip = l => l ? '<span class="label-chip" style="--s:' + l.colour + '">' + E(l.name) + '</span>' : '';
 // New update: a title, then the editor. The assistants can draft it instead.
 function newUpdateDrawer() {
-  drawer('New update', '<label class="field">Title<input id="nu-title" placeholder="e.g. Q4 2026 investor update"></label><div class="field"><span>Labels <small class="muted">(optional)</small></span><div class="label-picks">' + D.labels.map(l => '<label class="label-pick"><input type="checkbox" data-nu-label="' + l.id + '"> ' + E(l.name) + '</label>').join('') + '</div></div>' +
+  drawer('New update', '<label class="field">Title<input id="nu-title" placeholder="e.g. Q4 2026 investor update"></label><div class="field"><span>Tags <small class="muted">(optional)</small></span><div class="label-picks">' + D.labels.map(l => '<label class="label-pick"><input type="checkbox" data-nu-label="' + l.id + '"> ' + E(l.name) + '</label>').join('') + '</div></div>' +
     '<small class="muted field-hint">You choose who gets it, and whether to send it or record it as shared in a meeting, when it is ready.</small>' +
     aiNote('draft it from your notes and what changed in your data rooms. They save a draft here and never send it', 'Draft an investor update for ' + D.company + ' in TrialAgents Fundraise from my notes and what changed in the data rooms since the last one. Save it as a draft; do not send it.'),
     '<button type="button" class="primary" data-new-update-save>Start writing</button>');
@@ -504,7 +545,7 @@ function renderUpdate(u) {
   let main, side;
   if (u.state === 'draft') {
     main = '<section class="panel upd-edit"><div class="pad"><input class="upd-title" data-upd-title="' + u.id + '" value="' + E(u.title) + '" placeholder="Title, e.g. Q4 2026 investor update" aria-label="Title">' +
-      '<div class="upd-labels">' + D.labels.map(l => '<button type="button" class="label-toggle" style="--s:' + l.colour + '" data-label-toggle="' + u.id + '|' + l.id + '" aria-pressed="' + u.labels.includes(l.id) + '">' + E(l.name) + '</button>').join('') + link('Edit labels', 'data-edit-labels') + '</div>' +
+      '<div class="upd-labels">' + D.labels.map(l => '<button type="button" class="label-toggle" style="--s:' + l.colour + '" data-label-toggle="' + u.id + '|' + l.id + '" aria-pressed="' + u.labels.includes(l.id) + '">' + E(l.name) + '</button>').join('') + link('Edit tags', 'data-edit-labels') + '</div>' +
       '<div class="rt-bar" role="toolbar" aria-label="Formatting"><button type="button" data-rt="formatBlock|h3">Heading</button><button type="button" data-rt="bold"><b>B</b></button><button type="button" data-rt="italic"><i>I</i></button><button type="button" data-rt="insertUnorderedList">• List</button><button type="button" data-rt="createLink">Link</button></div>' +
       '<div class="upd-body" contenteditable="true" data-upd-body="' + u.id + '" data-placeholder="Write the update, or leave it empty and share files only.">' + SAFE(u.body) + '</div>' +
       '<h3 class="sub-h">Files</h3><div class="files">' + files + '<button type="button" class="file-btn" data-upd-files="' + u.id + '">' + i15(I.plus) + ' Add files</button></div><small class="muted">PDF, slides, Word, Excel or HTML, from Documents or your computer.</small></div></section>' +
@@ -575,7 +616,7 @@ async function doRecord(btn) {
 function filesDrawer(uid) {
   const u = upd(uid), has = new Set(u.files.map(f => f.doc).filter(Boolean));
   drawer('Add files · ' + E(u.title || 'update'), '<label class="file-btn big">' + i15(I.upload) + ' Upload from your computer<input type="file" multiple data-upd-upload="' + uid + '" hidden></label><small class="muted field-hint">Uploads are kept in Documents › Updates.</small>' +
-    '<h3 class="sub-h">From Documents</h3>' + D.folders.filter(f => !f.system).map(f => { const ds = D.documents.filter(d => d.folder === f.id); return ds.length ? '<div class="pick-group"><small class="muted">' + E(f.name) + '</small>' + ds.map(d => '<label class="toggle doc-pick"><input type="checkbox" data-pick-doc="' + d.id + '"' + (has.has(d.id) ? ' checked' : '') + '> ' + docIcon(d) + ' ' + E(d.name) + ' <small class="muted">v' + ver(d).n + ' · ' + ver(d).size + '</small></label>').join('') + '</div>' : ''; }).join(''),
+    '<h3 class="sub-h">From Documents</h3>' + libGroups().map(([f, ds]) => { return ds.length ? '<div class="pick-group"><small class="muted">' + E(f.name) + '</small>' + ds.map(d => '<label class="toggle doc-pick"><input type="checkbox" data-pick-doc="' + d.id + '"' + (has.has(d.id) ? ' checked' : '') + '> ' + docIcon(d) + ' ' + E(d.name) + ' <small class="muted">v' + ver(d).n + ' · ' + ver(d).size + '</small></label>').join('') + '</div>' : ''; }).join(''),
     '<button type="button" class="primary" data-upd-files-save="' + uid + '">Done</button>');
 }
 // Send an update to a selection (Investors bulk bar, panels): pick a draft or start a new one.
@@ -589,28 +630,32 @@ function chooseUpdateDrawer(audience) {
 }
 
 /* ---------- Documents: one library, in folders. Rooms and updates use documents from here. ---------- */
+// The library by folder for the pickers: its folders (not CDAs), then documents in no folder.
+const libGroups = () => [...D.folders.filter(f => !f.system).map(f => [f, D.documents.filter(d => d.folder === f.id)]), [{id: '', name: 'Not in a folder'}, D.documents.filter(d => !folderOf(d.folder))]];
 const usedIn = id => [...D.rooms.filter(r => r.items.some(i => i.doc === id)).map(r => ['room', r]), ...D.updates.filter(u => u.files.some(f => f.doc === id)).map(u => ['update', u])];
-const DCOLS = 'grid-template-columns: minmax(260px, 2.2fr) minmax(200px, 1.8fr) 90px 130px;';
+const DCOLS = 'grid-template-columns: minmax(260px, 2.2fr) minmax(200px, 1.8fr) 90px 130px 44px;';
 const DOC_KEYS = {name: d => d.name, used: d => usedIn(d.id).length || null, version: d => ver(d).n, updated: d => ver(d).at};
 // Shown wherever a file that cannot be viewed online appears.
 const offlineTag = d => viewable(d) ? '' : ' <span class="tag warn" title="' + E(d.type) + ' files cannot be shown in the browser. In a data room, people can only download them.">Can’t be viewed online</span>';
 function renderDocuments() {
-  const f = S.folder, fs = D.folders, docs = sortRows('documents', D.documents.filter(d => f === 'all' || d.folder === f).sort((a, b) => ver(b).at.localeCompare(ver(a).at)), DOC_KEYS);
+  const loose = D.documents.filter(d => !folderOf(d.folder)), f = S.folder === 'none' && !loose.length ? 'all' : S.folder, fs = D.folders;
+  const docs = sortRows('documents', D.documents.filter(d => f === 'all' || (f === 'none' ? !folderOf(d.folder) : d.folder === f)).sort((a, b) => ver(b).at.localeCompare(ver(a).at)), DOC_KEYS);
   const nav = '<nav class="folder-nav" aria-label="Folders"><button type="button" data-folder="all"' + (f === 'all' ? ' aria-current="page"' : '') + '>' + i15(I.documents) + '<span>All documents</span><small>' + D.documents.length + '</small></button>' +
     fs.map(x => '<button type="button" data-folder="' + x.id + '"' + (f === x.id ? ' aria-current="page"' : '') + '>' + i15(x.system ? I.sign : I.folder) + '<span>' + E(x.name) + '</span><small>' + D.documents.filter(d => d.folder === x.id).length + '</small></button>').join('') +
+    (loose.length ? '<button type="button" data-folder="none"' + (f === 'none' ? ' aria-current="page"' : '') + '>' + i15(I.file) + '<span>Not in a folder</span><small>' + loose.length + '</small></button>' : '') +
     '<button type="button" class="text-link add-folder" data-new-folder>＋ New folder</button></nav>';
   const cur = folderOf(f);
   return title('Documents', '<button type="button" class="primary" data-upload-docs>' + i15(I.upload) + ' Upload</button>', 'Your library. Data rooms and updates show documents from here, so a new version reaches every room at once.') +
     '<div class="docs-grid">' + nav + '<div>' + (cur?.system ? '<div class="banner info"><span>Signed CDAs land here when a contact uploads one, or when you upload one while marking a CDA final.</span></div>' : '') +
-    '<div class="docs-bar">' + (cur && !cur.system ? '<strong>' + E(cur.name) + '</strong> ' + link('Rename', 'data-rename-folder="' + cur.id + '"') : '') + '</div>' +
-    list(DCOLS, [sortHead('documents', 'name', 'Document'), sortHead('documents', 'used', 'Used in'), sortHead('documents', 'version', 'Version'), sortHead('documents', 'updated', 'Updated')], docs.map(d => { const u = usedIn(d.id);
+    (cur && !cur.system ? '<div class="docs-bar folder-head">' + i15(I.folder) + '<h2>' + (isEditor() ? inlineText('data-inline="lib-folder|' + cur.id + '"', cur.name, 'Folder name', 120) : E(cur.name)) + '</h2>' + (isEditor() ? '<button type="button" class="icon-btn folder-del" data-delete-folder="' + cur.id + '" aria-label="Delete folder ' + E(cur.name) + '" title="Delete folder">' + i15(I.trash) + '</button>' : '') + '</div>' : f === 'none' ? '<div class="docs-bar folder-head">' + i15(I.file) + '<h2>Not in a folder</h2></div>' : '') +
+    list(DCOLS, [sortHead('documents', 'name', 'Document'), sortHead('documents', 'used', 'Used in'), sortHead('documents', 'version', 'Version'), sortHead('documents', 'updated', 'Updated'), ''], docs.map(d => { const u = usedIn(d.id);
       return row(DCOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button><small class="row-sub">' + (f === 'all' && folderOf(d.folder) ? E(folderOf(d.folder).name) + ' · ' : '') + E(d.type) + ' · ' + ver(d).size + '</small>' + offlineTag(d) + '</div></div>',
-        u.map(([k, x]) => k === 'room' ? '<button type="button" class="used-chip" data-room="' + x.id + '">' + i15(I.rooms) + E(x.name) + '</button>' : '<button type="button" class="used-chip" data-update="' + x.id + '">' + i15(I.updates) + E(x.title) + '</button>').join('') || '<span class="muted">—</span>', 'v' + ver(d).n, when(ver(d).date) + '<small class="row-sub">' + E(ver(d).by) + '</small>']); }), 760, '', D.documents.length ? '' : 'No documents yet. Upload your deck, financials and the rest; rooms and updates use them from here.') + '</div></div>';
+        u.map(([k, x]) => k === 'room' ? '<button type="button" class="used-chip" data-room="' + x.id + '">' + i15(I.rooms) + E(x.name) + '</button>' : '<button type="button" class="used-chip" data-update="' + x.id + '">' + i15(I.updates) + E(x.title) + '</button>').join('') || '<span class="muted">—</span>', 'v' + ver(d).n, when(ver(d).date) + '<small class="row-sub">' + E(ver(d).by) + '</small>', folderOf(d.folder)?.system || !isEditor() ? '' : '<button type="button" class="icon-btn" data-doc-move="' + d.id + '" aria-label="Move ' + E(d.name) + ' to another folder" title="Move to folder">' + i15(I.folder) + '</button>']); }), 800, '', D.documents.length ? '' : 'No documents yet. Upload your deck, financials and the rest; rooms and updates use them from here.') + '</div></div>';
 }
 function docDrawer(id) {
   const d = doc(id), u = usedIn(id), rooms = u.filter(x => x[0] === 'room');
   drawer(E(d.name), '<div class="doc-head">' + docIcon(d) + '<span>' + E(d.type) + ' · v' + ver(d).n + ' · ' + ver(d).size + '</span>' + offlineTag(d) + '</div>' + (viewable(d) ? '' : '<p class="small-note">' + E(d.type) + ' files cannot be viewed online, so in a data room people can only download it. For view only, upload a PDF version.</p>') +
-    '<label class="field">Name<input id="doc-name" value="' + E(d.name) + '"></label><label class="field">Folder<select id="doc-folder">' + D.folders.map(f => '<option value="' + f.id + '"' + (d.folder === f.id ? ' selected' : '') + '>' + E(f.name) + '</option>').join('') + '</select></label>' +
+    '<label class="field">Name<input id="doc-name" value="' + E(d.name) + '"></label><label class="field">Folder<select id="doc-folder">' + D.folders.map(f => '<option value="' + f.id + '"' + (d.folder === f.id ? ' selected' : '') + '>' + E(f.name) + '</option>').join('') + '<option value=""' + (folderOf(d.folder) ? '' : ' selected') + '>Not in a folder</option></select></label>' +
     '<h3 class="sub-h">Versions</h3><div class="versions">' + [...d.versions].reverse().map((v, i) => '<div class="ver-row"><strong>v' + v.n + '</strong>' + meta(v.by, v.date) + '<small class="muted">' + v.size + (i ? '' : ' · current') + '</small><span class="ver-acts">' + (viewable(d) ? link('View', 'data-doc-get="' + id + '|' + v.n + '|view"') : '') + link('Download', 'data-doc-get="' + id + '|' + v.n + '|download"') + '</span></div>').join('') + '</div>' +
     '<label class="file-btn">' + i15(I.upload) + ' Upload a new version<input type="file" data-new-version="' + id + '" hidden></label>' + (rooms.length ? '<small class="muted field-hint">People in ' + rooms.map(x => E(x[1].name)).join(', ') + ' see the new version at once. You choose whether to email them.</small>' : '') +
     '<h3 class="sub-h">Used in</h3>' + (u.length ? u.map(([k, x]) => '<div class="ver-row">' + i15(k === 'room' ? I.rooms : I.updates) + (k === 'room' ? '<button type="button" class="item-link" data-room="' + x.id + '">' + E(x.name) + '</button>' : '<button type="button" class="item-link" data-update="' + x.id + '">' + E(x.title) + '</button>') + '</div>').join('') : '<p class="muted">Not in any room or update.</p>') +
@@ -636,17 +681,18 @@ async function addDocs(files, folder) {
   return ids.map(doc).filter(Boolean);
 }
 /* ---------- Data rooms ---------- */
-const RCOLS = 'grid-template-columns: minmax(240px, 2fr) 110px 150px 150px minmax(160px, 1.2fr) 110px;';
+const RCOLS = 'grid-template-columns: minmax(180px, 1.3fr) minmax(220px, 2fr) 96px 150px 90px minmax(110px, .9fr) 96px;';
 const roomShares = r => D.shares.filter(s => s.room === r.id);
 const roomQs = r => D.questions.filter(q => q.room === r.id);
 // What changed in a room since people were last told: documents added or with a new version.
 const roomChanges = r => r.items.map(i => { const d = doc(i.doc); if (!d) return null; return (i.added || '') > r.notifiedAt ? ['Added', d] : ver(d).at > r.notifiedAt && d.versions.length > 1 ? ['New version', d] : null; }).filter(Boolean);
-const ROOM_KEYS = {name: r => r.name, docs: r => r.items.length, people: r => roomShares(r).filter(isOpen).length, opened: r => roomShares(r).filter(s => s.opened).length, last: r => roomShares(r).map(s => s.last).filter(Boolean).sort().pop(), questions: r => roomQs(r).filter(x => !x.answer).length || null};
+const ROOM_KEYS = {name: r => r.name, description: r => r.description, docs: r => r.items.length, people: r => roomShares(r).filter(isOpen).length, opened: r => roomShares(r).filter(s => s.opened).length, last: r => roomShares(r).map(s => s.last).filter(Boolean).sort().pop(), questions: r => roomQs(r).filter(x => !x.answer).length || null};
 function renderRooms() {
   return title('Data rooms', '<button type="button" class="primary" data-new-room>＋ New room</button>', 'Each room is a set of documents from your library, shared with people for a limited time.') +
-    list(RCOLS, [sortHead('rooms', 'name', 'Room'), sortHead('rooms', 'docs', 'Documents'), sortHead('rooms', 'people', 'People with access'), sortHead('rooms', 'opened', 'Opened'), sortHead('rooms', 'last', 'Last activity'), sortHead('rooms', 'questions', 'Questions')], sortRows('rooms', D.rooms, ROOM_KEYS).map(r => { const sh = roomShares(r), open = sh.filter(isOpen), last = sh.map(s => s.last).filter(Boolean).sort().pop(), q = roomQs(r).filter(x => !x.answer).length;
+    list(RCOLS, [sortHead('rooms', 'name', 'Room'), sortHead('rooms', 'description', 'Description'), sortHead('rooms', 'docs', 'Documents'), sortHead('rooms', 'people', 'People with access'), sortHead('rooms', 'opened', 'Opened'), sortHead('rooms', 'last', 'Last activity'), sortHead('rooms', 'questions', 'Questions')], sortRows('rooms', D.rooms, ROOM_KEYS).map(r => { const sh = roomShares(r), open = sh.filter(isOpen), last = sh.map(s => s.last).filter(Boolean).sort().pop(), q = roomQs(r).filter(x => !x.answer).length;
       return row(RCOLS, ['<button type="button" class="item-link" data-room="' + r.id + '">' + E(r.name) + '</button><small class="row-sub">' + [r.closed ? 'Closed' : '', r.cda ? 'CDA required' : '', r.settings.watermark ? 'Watermark' : ''].filter(Boolean).join(' · ') + '</small>',
-        String(r.items.length), String(open.length), sh.filter(s => s.opened).length + ' of ' + sh.length, last ? when(last) : '<span class="muted">—</span>', q ? tag(q + ' open', 'warn') : '<span class="muted">—</span>'], r.closed ? 'is-closed' : ''); }), 900, '', 'No data rooms yet. Create one from documents in your library.');
+        isEditor() ? inlineText('data-inline="room-desc|' + r.id + '" data-wrap', r.description, 'Add a description', 200) : E(r.description) || '<span class="muted">—</span>',
+        String(r.items.length), String(open.length), sh.filter(s => s.opened).length + ' of ' + sh.length, last ? when(last) : '<span class="muted">—</span>', q ? tag(q + ' open', 'warn') : '<span class="muted">—</span>'], r.closed ? 'is-closed' : ''); }), 1040, '', 'No data rooms yet. Create one from documents in your library.');
 }
 function renderRoom(r) {
   const sh = roomShares(r), qOpen = roomQs(r).filter(q => !q.answer).length, tab = S.roomTab, ch = roomChanges(r), open = sh.filter(isOpen);
@@ -657,25 +703,38 @@ function renderRoom(r) {
   return title(E(r.name), '<button type="button" data-preview-room="' + r.id + '">' + i15(I.eye) + ' Preview as a contact</button><button type="button" class="primary" data-share-room="' + r.id + '"' + (r.closed ? ' disabled' : '') + '>' + i15(I.share) + ' Share</button>', E(r.welcome), '<button type="button" class="text-link" data-nav="rooms">Data rooms</button>') + banner + tabs + body;
 }
 const RD_KEYS = {name: i => doc(i.doc).name, wait: i => i.wait ? 1 : 0, download: i => i.download ? 1 : 0, version: i => ver(doc(i.doc)).date};
+// The room's own folders, in order, then documents in no folder. Renaming or deleting a room folder never touches the library.
+const roomGroups = r => [...r.folders.map(f => [f, r.items.filter(i => doc(i.doc) && i.folder === f.id)]), [{id: '', name: 'Not in a folder'}, r.items.filter(i => doc(i.doc) && !r.folders.some(f => f.id === i.folder))]];
+function roomCdaSection(r) {
+  const cdaDoc = r.cda && doc(r.cda), waits = r.items.filter(i => i.wait).length;
+  return r.cda
+    ? '<section class="cda-section on" aria-label="CDA"><span class="kind" style="--k:' + KIND.cda[0] + '">' + icon(I.sign, 1.9) + '</span><div class="cda-main"><h2>CDA required</h2><p><strong>' + E(cdaDoc?.name || 'A document no longer in your library') + '</strong>' + (cdaDoc ? ' <small class="muted">' + E(cdaDoc.type) + ' · v' + ver(cdaDoc).n + '</small>' : '') + '</p>' +
+      '<small class="muted">People download it, sign it and upload the signed copy. ' + plural(waits, 'document') + ' ' + (waits === 1 ? 'opens' : 'open') + ' only once you confirm the signed CDA; the others open at once.</small></div>' +
+      '<div class="cda-acts"><button type="button" data-room-tab="setup">Change CDA</button></div></section>'
+    : '<section class="cda-section off" aria-label="CDA"><span class="kind" style="--k:#8a9aa8">' + icon(I.sign, 1.9) + '</span><div class="cda-main"><h2>No CDA required</h2><small class="muted">Everyone you share this room with opens every document at once. Require a CDA to keep chosen documents locked until a signed copy is confirmed.</small></div>' +
+      '<div class="cda-acts"><button type="button" class="primary" data-require-cda="' + r.id + '">' + i15(I.sign) + ' Require a CDA</button></div></section>';
+}
 function roomDocs(r) {
-  const cdaDoc = r.cda && doc(r.cda);
-  const cda = r.cda ? '<section class="panel cda-card"><div class="pad"><span class="kind" style="--k:' + KIND.cda[0] + '">' + icon(I.sign, 1.9) + '</span><div><strong>CDA: ' + E(cdaDoc?.name || 'a document no longer in your library') + '</strong><small class="row-sub">Documents marked “Only after CDA signature” open once you confirm the signed CDA.</small></div></div></section>'
-    : '<p class="small-note">No CDA for this room. ' + link('Require a CDA', 'data-room-tab="setup"') + '</p>';
-  const groups = [...D.folders, {id: '', name: 'Not in a folder'}].map(f => [f, r.items.filter(i => doc(i.doc) && (doc(i.doc).folder || '') === f.id)]).filter(([, is]) => is.length);
-  const ICOLS = 'grid-template-columns: minmax(260px, 2.4fr) ' + (r.cda ? '180px ' : '') + '120px 110px 44px;';
-  return cda + groups.map(([f, is]) => { const w = is.filter(i => i.wait).length;
-    return '<h3 class="group-h">' + i15(I.folder) + E(f.name) + ' <small class="muted">' + is.length + '</small>' + (r.cda ? '<span class="group-acts"><small class="muted">' + w + ' of ' + is.length + ' only after CDA signature ·</small>' + link('All', 'data-wait-folder="' + r.id + '|' + f.id + '|1" aria-label="Every document in ' + E(f.name) + ' only after CDA signature"') + link('None', 'data-wait-folder="' + r.id + '|' + f.id + '|0" aria-label="No document in ' + E(f.name) + ' waits for CDA signature"') + '</span>' : '') + '</h3>' +
-    list(ICOLS, [sortHead('roomdocs', 'name', 'Document'), ...(r.cda ? [sortHead('roomdocs', 'wait', 'After CDA signature')] : []), sortHead('roomdocs', 'download', 'Download'), sortHead('roomdocs', 'version', 'Version'), ''], sortRows('roomdocs', is, RD_KEYS).map(i => { const d = doc(i.doc);
+  const ICOLS = 'grid-template-columns: minmax(260px, 2.4fr) ' + (r.cda ? '180px ' : '') + '120px 110px 84px;';
+  const groups = roomGroups(r).filter(([f, is]) => f.id || is.length);
+  return roomCdaSection(r) + groups.map(([f, is]) => { const w = is.filter(i => i.wait).length;
+    const name = f.id ? (isEditor() ? inlineText('data-inline="room-folder|' + r.id + '|' + f.id + '"', f.name, 'Folder name', 120) : E(f.name)) : '<span>' + E(f.name) + '</span>';
+    return '<div class="group-h room-folder">' + i15(I.folder) + '<h3>' + name + '</h3><small class="muted">' + is.length + '</small>' +
+      (f.id && isEditor() ? '<button type="button" class="icon-btn folder-del" data-room-folder-delete="' + r.id + '|' + f.id + '" aria-label="Delete folder ' + E(f.name) + '" title="Delete folder">' + i15(I.trash) + '</button>' : '') +
+      (r.cda && is.length ? '<span class="group-acts"><small class="muted">' + w + ' of ' + is.length + ' only after CDA signature ·</small>' + link('All', 'data-wait-folder="' + r.id + '|' + f.id + '|1" aria-label="Every document in ' + E(f.name) + ' only after CDA signature"') + link('None', 'data-wait-folder="' + r.id + '|' + f.id + '|0" aria-label="No document in ' + E(f.name) + ' waits for CDA signature"') + '</span>' : '') + '</div>' +
+    (is.length ? list(ICOLS, [sortHead('roomdocs', 'name', 'Document'), ...(r.cda ? [sortHead('roomdocs', 'wait', 'After CDA signature')] : []), sortHead('roomdocs', 'download', 'Download'), sortHead('roomdocs', 'version', 'Version'), ''], sortRows('roomdocs', is, RD_KEYS).map(i => { const d = doc(i.doc);
       return row(ICOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button><small class="row-sub">' + E(d.type) + ' · ' + ver(d).size + '</small>' + offlineTag(d) + '</div></div>',
         ...(r.cda ? [sw('data-item-wait="' + r.id + '|' + d.id + '"', i.wait, '<span class="sr">Only available after CDA signature</span>')] : []), sw('data-item-download="' + r.id + '|' + d.id + '"', i.download, '<span class="sr">Download</span>'),
-        'v' + ver(d).n + (ver(d).at > r.notifiedAt && d.versions.length > 1 ? ' ' + tag('New', 'info') : ''), '<button type="button" class="icon-btn" data-item-remove="' + r.id + '|' + d.id + '" aria-label="Remove ' + E(d.name) + ' from the room">' + i15(I.x) + '</button>']); }), 640); }).join('') +
-    '<p class="small-note">Download off means view only, in the browser. Files that can’t be viewed online must stay downloadable.</p>' +
-    '<div class="btn-row"><button type="button" data-add-docs="' + r.id + '">＋ Add documents</button></div>';
+        'v' + ver(d).n + (ver(d).at > r.notifiedAt && d.versions.length > 1 ? ' ' + tag('New', 'info') : ''),
+        '<div class="row-icons"><button type="button" class="icon-btn" data-item-move="' + r.id + '|' + d.id + '" aria-label="Move ' + E(d.name) + ' to another folder" title="Move to folder">' + i15(I.folder) + '</button><button type="button" class="icon-btn" data-item-remove="' + r.id + '|' + d.id + '" aria-label="Remove ' + E(d.name) + ' from the room" title="Remove from room">' + i15(I.x) + '</button></div>']); }), 680)
+      : '<p class="folder-empty">Empty. Move documents here with ' + i15(I.folder) + ' on a row.</p>'); }).join('') +
+    '<p class="small-note">Download off means view only, in the browser. Files that can’t be viewed online must stay downloadable. Room folders are this room’s own: renaming one here does not change your library.</p>' +
+    '<div class="btn-row"><button type="button" data-add-docs="' + r.id + '">＋ Add documents</button><button type="button" data-room-folder-new="' + r.id + '">' + i15(I.folder) + ' New folder</button></div>';
 }
 function addDocsDrawer(rid) {
   const r = room(rid), has = new Set(r.items.map(i => i.doc));
   drawer('Add documents · ' + E(r.name), '<label class="file-btn big">' + i15(I.upload) + ' Upload from your computer<input type="file" multiple data-room-upload="' + rid + '" hidden></label><small class="muted field-hint">Uploads go to your library too.</small>' +
-    D.folders.filter(f => !f.system).map(f => { const ds = D.documents.filter(d => d.folder === f.id && !has.has(d.id)); return ds.length ? '<div class="pick-group"><small class="muted">' + E(f.name) + '</small>' + ds.map(d => '<label class="toggle doc-pick"><input type="checkbox" data-pick-doc="' + d.id + '"> ' + docIcon(d) + ' ' + E(d.name) + ' <small class="muted">v' + ver(d).n + '</small>' + offlineTag(d) + '</label>').join('') + '</div>' : ''; }).join('') +
+    libGroups().map(([f, all]) => { const ds = all.filter(d => !has.has(d.id)); return ds.length ? '<div class="pick-group"><small class="muted">' + E(f.name) + '</small>' + ds.map(d => '<label class="toggle doc-pick"><input type="checkbox" data-pick-doc="' + d.id + '"> ' + docIcon(d) + ' ' + E(d.name) + ' <small class="muted">v' + ver(d).n + '</small>' + offlineTag(d) + '</label>').join('') + '</div>' : ''; }).join('') +
     (r.cda ? '<label class="toggle outcome-opt"><input type="checkbox" id="add-wait" checked> New documents are only available after CDA signature</label>' : '') +
     '<label class="toggle outcome-opt"><input type="checkbox" id="add-offline"> Let people download files that can’t be viewed online</label><small class="muted field-hint">Needed for Word, Excel, PowerPoint and HTML files: people cannot open them any other way. Other documents follow the room’s setting: ' + (r.settings.downloads ? 'downloadable' : 'view only') + '.</small>' +
     aiNote('choose the documents for this room and which are only available after CDA signature', 'Suggest which documents from my library belong in the data room “' + r.name + '”, and which should only be available after CDA signature. Change it once I approve.'), '<button type="button" class="primary" data-add-docs-save="' + rid + '">Add to room</button>');
@@ -714,13 +773,20 @@ function roomQuestions(r) {
 }
 function roomSetup(r) {
   const s = r.settings, f = (label, ctl, hint) => '<label class="field">' + label + ctl + '</label>' + (hint ? '<small class="muted field-hint">' + hint + '</small>' : '');
-  return '<form class="setup-form" data-room-settings="' + r.id + '">' + panel('Room', '<div class="pad">' + f('Name', '<input name="name" value="' + E(r.name) + '">') + f('Welcome message', '<textarea name="welcome" rows="3">' + E(r.welcome) + '</textarea>', 'Shown at the top of the room.') + '</div>') +
+  return '<form class="setup-form" data-room-settings="' + r.id + '">' + panel('Room', '<div class="pad">' + f('Name', '<input name="name" value="' + E(r.name) + '">') + f('Short description <small class="muted">optional</small>', '<input name="description" maxlength="200" value="' + E(r.description) + '" placeholder="e.g. Full diligence for Series A leads">', 'For your team, in the Data rooms list. Contacts do not see it.') + f('Welcome message', '<textarea name="welcome" rows="3">' + E(r.welcome) + '</textarea>', 'Shown to contacts at the top of the room.') + '</div>') +
     panel('Access', '<div class="pad">' +
       f('Default access', '<select name="days">' + [7, 14, 30, 60, 90, 180].map(n => '<option value="' + n + '"' + (s.accessDays === n ? ' selected' : '') + '>' + n + ' days</option>').join('') + '</select>', 'You can pick another end date for each share, and extend it. People sign in with a code sent to their email, or a TrialAgents account under that email.') +
       f('CDA', cdaPicker('name="cda"', r.cda), 'The CDA people download, sign and upload. Leave empty for no CDA. Mark the documents that are only available after CDA signature on the Documents tab.') + '</div>') +
     panel('Protection', '<div class="pad">' + sw('name="downloads"', s.downloads, 'New documents can be downloaded <small class="muted">(each document has its own Download switch)</small>') + sw('name="watermark"', s.watermark, 'Watermark pages with the viewer’s name, email and date') + sw('name="colleagues"', s.colleagues, 'Let people add colleagues from their organisation') +
       '<p class="small-note">View only and the watermark discourage sharing; they cannot stop a screenshot. Downloaded PDFs carry the watermark; other files download as they are.</p></div>') +
-    '<div class="btn-row"><button type="submit" class="primary">Save settings</button></div></form><p class="small-note">' + link('Delete room', 'data-delete-room="' + r.id + '"') + '</p>';
+    '<div class="btn-row"><button type="submit" class="primary">Save settings</button></div></form>' + roomDeleteSection(r);
+}
+// Contacts who can open the room now: deleting it ends their access at once.
+const roomOpenContacts = r => [...new Set(roomShares(r).filter(isOpen).map(s => s.contact))];
+function roomDeleteSection(r) {
+  const n = roomOpenContacts(r).length;
+  return '<section class="panel danger-zone" aria-labelledby="del-' + r.id + '"><div class="pad"><div><h2 id="del-' + r.id + '">Delete this room</h2><p class="muted">' + (n ? plural(n, 'contact') + ' can open it now. Deleting it ends their access at once: their links stop working and nothing in it can be viewed or downloaded any more. Nobody is emailed.' : 'Nobody can open it now. ') + ' Its documents stay in your library.</p></div>' +
+    '<button type="button" class="danger" data-delete-room="' + r.id + '">' + i15(I.trash) + ' Delete room</button></div></section>';
 }
 // The CDA: type to search your documents, or open the list. Signed CDAs (Documents › CDAs) are not offered.
 const cdaChoices = () => D.documents.filter(d => !folderOf(d.folder)?.system);
@@ -848,7 +914,7 @@ function renderViewer() {
 }
 function viewerRoom(v, c, s, r) {
   const sender = D.settings.sender || D.company, cda = cdaFor(c), final = AX.cdaOpens(cda, s) || s.skipCda, locked = i => r.cda && i.wait && !final, isNew = d => s.last && ver(d).date > s.last;
-  const groups = [...D.folders, {id: '', name: 'Documents'}].map(f => [f, r.items.filter(i => doc(i.doc) && (doc(i.doc).folder || '') === f.id)]).filter(([, is]) => is.length);
+  const groups = roomGroups(r).map(([f, is]) => [f.id ? f : {id: '', name: 'Documents'}, is]).filter(([, is]) => is.length);
   const step = (n, label, body, done) => '<li class="' + (done ? 'done' : '') + '"><i>' + (done ? icon(I.check, 2.4) : n) + '</i><div><strong>' + label + '</strong>' + body + '</div></li>';
   const returned = v.uploaded || (cda && cda.returned);
   const cdaPanel = r.cda && roomWaits(r) && !final ? '<section class="v-panel cda-panel"><h2>' + icon(I.sign) + ' Confidentiality agreement</h2><p class="muted">' + plural(r.items.filter(i => i.wait).length, 'document') + ' open once the CDA is signed and ' + E(sender) + ' confirms it' + (c.org ? '. It covers everyone at ' + E(orgName(c)) : '') + '.</p><ol class="site-steps">' +
@@ -910,7 +976,8 @@ function renderSettings() {
     body = panel('Sender', '<form class="pad gearform" data-save-sender>' + field('Company name', '<input name="org" value="' + E(st.sender) + '" placeholder="' + E(D.company) + '">') + '<p class="muted mail-from">Emails come from <strong>' + E(MAIL().senderName(st.sender, D.user.name)) + '</strong> &lt;' + MAIL().ADDRESS + '&gt;. Replies go to the team member who sent them.</p><button class="primary">Save</button></form>') +
       panel('Organisation statuses', '<div class="pad"><p class="muted panel-lead">One list for every organisation. Type a new status straight into any Status cell, or ask an assistant.</p>' + listEditor('org') + '</div>') +
       panel('Contact statuses', '<div class="pad"><p class="muted panel-lead">One list for every contact, separate from the organisation’s.</p>' + listEditor('contact') + '</div>') +
-      panel('Update labels', '<div class="pad">' + listEditor('label') + '</div>') +
+      panel('Update statuses', '<div class="pad"><p class="muted panel-lead">Your own statuses for updates, such as To review or Approved. Set them straight in the Status cell of the Updates list.</p>' + listEditor('update') + '</div>') +
+      panel('Update tags', '<div class="pad">' + listEditor('label') + '</div>') +
       panel('Organisation types', '<div class="pad"><div class="type-chips">' + st.orgTypes.map(t => '<span class="seg-chip">' + E(t) + '<button type="button" data-type-remove="' + E(t) + '" aria-label="Remove ' + E(t) + '">×</button></span>').join('') + '</div><div class="inline-add"><input id="type-add" placeholder="Add a type"><button type="button" data-type-add>Add</button></div></div>') +
       panel('Defaults for new rooms', '<form class="pad gearform" data-save-settings>' + field('Access lasts', '<select name="days">' + [7, 14, 30, 60, 90].map(n => '<option value="' + n + '"' + (st.accessDays === n ? ' selected' : '') + '>' + n + ' days</option>').join('') + '</select>', 'Everyone gets a heads-up 3 days and 1 day before it ends.') +
         sw('name="downloads"', st.downloads, 'Allow downloads') + sw('name="watermark"', st.watermark, 'Watermark pages') +
@@ -1175,8 +1242,15 @@ async function onClick(b, d) {
   // Documents
   if (d.folder) return go({folder: d.folder});
   if (d.newFolder != null) return inputDrawer('New folder', 'Name', '', 'Create', v => run(null, 'folder.save', {name: v}).then(r => r !== FAIL && go({folder: r.id})));
+  if (d.deleteFolder) { const f = folderOf(d.deleteFolder), n = D.documents.filter(x => x.folder === f.id).length;
+    const go_ = () => run(null, 'folder.remove', {folder: f.id}).then(r => { if (r !== FAIL) { notify('Folder ' + f.name + ' deleted' + (n ? '; its ' + plural(n, 'document') + ' are now in Not in a folder.' : '.')); go({folder: n ? 'none' : 'all'}); } });
+    return n ? ask('Delete the folder ' + E(f.name) + '?', '<p>Its ' + plural(n, 'document') + ' stay in your library, under Not in a folder. Data rooms and updates do not change.</p>', 'Delete folder', go_) : go_(); }
+  if (d.docMove) { const x = doc(d.docMove), fs = D.folders.filter(f => !f.system);
+    return menuPopover(b, 'Move ' + x.name + ' to', [...fs.map(f => [f.id, f.name, I.folder, f.id === x.folder]), ['', 'Not in a folder', I.file, !folderOf(x.folder)], ['+', 'New folder…', I.plus]], v => {
+      if (v === '+') return inputDrawer('New folder', 'Name', '', 'Create and move', async n => { const r = await run(null, 'folder.save', {name: n}); if (r !== FAIL) await run(null, 'document.move', {document: x.id, folder: r.id}, 'Moved to ' + n + '.'); });
+      return run(null, 'document.move', {document: x.id, folder: v || null}, 'Moved to ' + (v ? folderOf(v).name : 'Not in a folder') + '.'); }); }
   if (d.renameFolder) { const f = folderOf(d.renameFolder); return inputDrawer('Rename folder', 'Name', f.name, 'Rename', v => run(null, 'folder.save', {folder: f.id, name: v})); }
-  if (d.saveDoc) { const r = await run(b, 'document.save', {document: d.saveDoc, name: $('#doc-name').value.trim() || doc(d.saveDoc).name, folder: $('#doc-folder').value || undefined}, 'Saved.'); if (r !== FAIL) closeDrawer(); return; }
+  if (d.saveDoc) { const x = doc(d.saveDoc), to = $('#doc-folder').value || null, r = await run(b, 'document.save', {document: x.id, name: $('#doc-name').value.trim() || x.name, folder: to || undefined}, to === (folderOf(x.folder) ? x.folder : null) ? 'Saved.' : null); if (r !== FAIL && !to && folderOf(x.folder)) await run(null, 'document.move', {document: x.id, folder: null}, 'Saved.'); if (r !== FAIL) closeDrawer(); return; }
   if (d.deleteDoc) return ask('Delete this document?', '<p>It leaves your library and draft updates. Updates already shared keep their history.</p>', 'Delete', () => run(null, 'document.remove', {document: d.deleteDoc}).then(r => r !== FAIL && closeDrawer()));
   // Rooms
   if (d.newRoom != null) return newRoomDrawer();
@@ -1232,7 +1306,18 @@ async function onClick(b, d) {
     if (email && !paid()) return planGate('The reopening email needs Premium.');
     const res = await run(b, 'room.reopen', {room: r.id, endsOn: $('#reopen-date').value, email, message: $('#aud-msg')?.value || ''}, 'Reopened.'); if (res !== FAIL) closeDrawer(); return;
   }
-  if (d.deleteRoom) { const r = room(d.deleteRoom); return ask('Delete ' + E(r.name) + '?', '<p>Documents stay in your library. A room that was shared stays in everyone’s history: close it instead.</p>', 'Delete room', async () => { const res = await run(null, 'room.remove', {room: r.id}); if (res !== FAIL) go({view: 'rooms'}); }); }
+  if (d.deleteRoom) { const r = room(d.deleteRoom), who = roomOpenContacts(r), shared = roomShares(r).length;
+    return ask('Delete ' + E(r.name) + '?', (who.length ? '<p><strong>' + plural(who.length, 'contact') + ' will lose access at once.</strong> Their links stop working, and nobody can view or download anything from this room any more. Nobody is emailed.</p><ul class="affected">' + who.slice(0, 8).map(id => '<li>' + E(nameOf(contact(id))) + (contact(id).org ? ' <small class="muted">' + E(orgName(contact(id))) + '</small>' : '') + '</li>').join('') + (who.length > 8 ? '<li class="muted">and ' + (who.length - 8) + ' more</li>' : '') + '</ul>' : '<p>Nobody can open this room now.</p>') +
+      '<p class="muted">Its documents stay in your library. ' + (shared ? 'Its activity, questions and emails still waiting to go are deleted; the log keeps its entries.' : '') + ' This cannot be undone.</p>', who.length ? 'Delete and end ' + plural(who.length, 'access', 'accesses') : 'Delete room', async () => { const res = await run(null, 'room.remove', {room: r.id}, null); if (res !== FAIL) { notify(r.name + ' deleted' + (res.contacts ? '. ' + plural(res.contacts, 'contact') + ' lost access.' : '.')); go({view: 'rooms'}); } }); }
+  if (d.requireCda) { go({roomTab: 'setup'}); const x = $('[data-room-settings] [name=cda]'); x?.scrollIntoView({block: 'center'}); x?.focus(); return; }
+  if (d.roomFolderNew) { const r = room(d.roomFolderNew); return inputDrawer('New folder in ' + E(r.name), 'Name', '', 'Create', v => run(null, 'room.save', {room: r.id, addFolder: v}, 'Folder created. Move documents into it with the folder button on a row.', r.revision)); }
+  if (d.roomFolderDelete) { const [rid, fid] = d.roomFolderDelete.split('|'), r = room(rid), f = r.folders.find(x => x.id === fid), n = r.items.filter(i => i.folder === fid).length;
+    const go_ = () => run(null, 'room.save', {room: rid, removeFolder: fid}, 'Folder ' + f.name + ' deleted' + (n ? '; its documents are now in Not in a folder.' : '.'), r.revision);
+    return n ? ask('Delete the folder ' + E(f.name) + '?', '<p>Its ' + plural(n, 'document') + ' stay in the room, under Not in a folder. Your library does not change.</p>', 'Delete folder', go_) : go_(); }
+  if (d.itemMove) { const [rid, did] = d.itemMove.split('|'), r = room(rid), cur = r.items.find(i => i.doc === did)?.folder || '';
+    return menuPopover(b, 'Move ' + doc(did).name + ' to', [...r.folders.map(f => [f.id, f.name, I.folder, f.id === cur]), ['', 'Not in a folder', null, !r.folders.some(f => f.id === cur)], ['+', 'New folder…', I.plus]], v => {
+      if (v === '+') return inputDrawer('New folder in ' + E(r.name), 'Name', '', 'Create and move', async n => { const res = await run(null, 'room.save', {room: rid, addFolder: n}, null, room(rid).revision); if (res !== FAIL) await run(null, 'room.save', {room: rid, moveItems: {docs: [did], folder: res.folder}}, 'Moved to ' + n + '.', room(rid).revision); });
+      return run(null, 'room.save', {room: rid, moveItems: {docs: [did], folder: v || null}}, 'Moved to ' + (v ? r.folders.find(f => f.id === v).name : 'Not in a folder') + '.', r.revision); }); }
   if (d.act) return go({act: d.act});
   if (d.answer) {
     const q = D.questions.find(x => x.id === d.answer), t = $('#ans-' + q.id).value.trim(); if (!t) return notify('Write the answer first.', true);
@@ -1324,6 +1409,7 @@ async function onChange(t, d) {
   if (d.nextText || d.nextDate) { const id = d.nextText || d.nextDate, text = $('[data-next-text="' + id + '"]').value.trim(), date = $('[data-next-date="' + id + '"]').value; return run(null, 'nextstep.set', {organisation: id, text, date: date || undefined}, text ? 'Next step saved.' : 'Next step cleared.'); }
   if (d.orgFile) { const f = t.files[0]; if (!f) return; return act(null, async () => { const up = await C.upload(f, {workspace: D.workspace}); await W('orgfile.add', {organisation: d.orgFile, file: up.id}); render(); refreshPanel(); }, 'File added. Only your team sees it.'); }
   if (d.ufLabel != null) return go({uf: {...S.uf, label: t.value}});
+  if (d.ufStatus != null) return go({uf: {...S.uf, status: t.value}});
   if (d.audExclude) { const ex = S.aud.excluded; S.aud.excluded = t.checked ? ex.filter(x => x !== d.audExclude) : [...ex, d.audExclude]; return redrawAudience(false); }
   if (d.audInemail != null) { S.aud.inEmail = t.checked; S.aud.message = $('#aud-msg')?.value ?? S.aud.message; return sendUpdateDrawer(S.aud.id); }
   if (d.sharePick) return shareDrawer(t.value);
@@ -1371,7 +1457,7 @@ async function onSubmit(f) {
   if (f.matches('[data-room-settings]')) {
     const r = room(f.dataset.roomSettings), x = f.elements, cda = cdaFromName(x.cda.value);
     if (cda === undefined) { x.cda.focus(); return notify('“' + x.cda.value.trim() + '” is not in your documents. Choose the CDA from the list, or leave it empty for no CDA.', true); }
-    return run(f.querySelector('[type=submit]'), 'room.save', {room: r.id, name: x.name.value.trim() || r.name, welcome: x.welcome.value, cda, settings: {accessDays: +x.days.value, downloads: x.downloads.checked, watermark: x.watermark.checked, colleagues: x.colleagues.checked}}, 'Room settings saved.', r.revision);
+    return run(f.querySelector('[type=submit]'), 'room.save', {room: r.id, name: x.name.value.trim() || r.name, welcome: x.welcome.value, description: x.description.value, cda, settings: {accessDays: +x.days.value, downloads: x.downloads.checked, watermark: x.watermark.checked, colleagues: x.colleagues.checked}}, 'Room settings saved.', r.revision);
   }
   if (f.matches('[data-save-sender]')) return run(f.querySelector('button'), 'settings.save', {orgName: f.org.value.trim()}, 'Saved.');
   if (f.matches('[data-save-settings]')) { const x = f.elements; return run(f.querySelector('button'), 'settings.save', {settings: {accessDays: +x.days.value, downloads: x.downloads.checked, watermark: x.watermark.checked, cdaRemindDays: +x.cda.value, updateLinkOpens: x.updateLinkOpens.checked}}, 'Saved. New rooms use these.'); }

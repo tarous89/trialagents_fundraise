@@ -217,7 +217,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
       const resolve = async aud => AU.recipientsOf(await audienceModel(), aud)
 
       // Status options: created by name when they do not exist (status.set, the add panel, imports).
-      const listKey = kind => ({org: 'orgStatuses', contact: 'contactStatuses', label: 'labels'})[kind]
+      const listKey = kind => ({org: 'orgStatuses', contact: 'contactStatuses', label: 'labels', update: 'updateStatuses'})[kind]
       const ensureOptions = async (kind, names) => {
         const k = listKey(kind), list = [...settings[k]], idsOut = []
         for (const v of names) {
@@ -226,7 +226,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
           if (hit) { idsOut.push(hit.id); continue }
           check(list.length < (kind === 'label' ? R.LIMITS.labels : R.LIMITS.statuses), 'A list has up to ' + (kind === 'label' ? R.LIMITS.labels : R.LIMITS.statuses) + ' options')
           check(v.trim().length <= 60, 'A name has up to 60 characters')
-          const o = {id: (kind === 'label' ? 'l' : kind === 'org' ? 'os' : 'cs') + shortId(), name: v.trim(), colour: R.freeColour(list)}
+          const o = {id: ({label: 'l', org: 'os', contact: 'cs', update: 'us'})[kind] + shortId(), name: v.trim(), colour: R.freeColour(list)}
           list.push(o); idsOut.push(o.id)
           await A(kind === 'label' ? 'label.created' : 'status.created', o.id, {kind, name: o.name})
         }
@@ -428,9 +428,9 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
           const orgName = String(input.orgName ?? m.org_name).trim()
           check(orgName.length <= 120 && !/[<>"]/.test(orgName), 'Invalid company name')
           const value = R.settings({...settings, ...(input.settings ?? {})})
-          check(['orgStatuses', 'contactStatuses', 'labels'].every(k => json(value[k]) === json(settings[k])), 'Change statuses and labels with their list editors')
+          check(['orgStatuses', 'contactStatuses', 'labels', 'updateStatuses'].every(k => json(value[k]) === json(settings[k])), 'Change statuses and labels with their list editors')
           await q('UPDATE fundraise.workspace SET org_name=$2,settings=$3 WHERE id=$1', [w, orgName, json(value)])
-          await A(op, w, {before: {orgName: m.org_name, ...settings, orgStatuses: undefined, contactStatuses: undefined, labels: undefined}, after: {orgName, ...value, orgStatuses: undefined, contactStatuses: undefined, labels: undefined}})
+          await A(op, w, {before: {orgName: m.org_name, ...settings, orgStatuses: undefined, contactStatuses: undefined, labels: undefined, updateStatuses: undefined}, after: {orgName, ...value, orgStatuses: undefined, contactStatuses: undefined, labels: undefined, updateStatuses: undefined}})
           // A changed CDA reminder delay reschedules the CDA reminders already queued.
           if (value.cdaRemindDays !== settings.cdaRemindDays) {
             settings.cdaRemindDays = value.cdaRemindDays
@@ -445,7 +445,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
         // {kind, list, merge: {id: intoId}, remove: {id: moveToId | null}}. Rows move in the same transaction.
         case 'status.lists': case 'label.lists': {
           const kind = op === 'label.lists' ? 'label' : input.kind
-          check(['org', 'contact', 'label'].includes(kind), 'Choose the organisation or the contact statuses')
+          check(['org', 'contact', 'label', 'update'].includes(kind), 'Choose the organisation, contact or update statuses')
           const k = listKey(kind), before = settings[k], next = R.options(input.list ?? [], kind === 'label' ? 'label' : 'status', kind === 'label' ? R.LIMITS.labels : R.LIMITS.statuses)
           const merge = input.merge ?? {}, remove = input.remove ?? {}
           check(R.plain(merge) && R.plain(remove), 'Invalid list change')
@@ -454,7 +454,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
             const to = merge[o.id] !== undefined ? merge[o.id] : remove[o.id]
             check(merge[o.id] !== undefined || remove[o.id] !== undefined, 'Say what happens to ' + o.name + ': merge it into another option, or remove it')
             check(to === null || next.some(x => x.id === to), 'Unknown option for ' + o.name)
-            const [table, col] = kind === 'label' ? ['investor_update', 'labels'] : kind === 'org' ? ['organisation', 'statuses'] : ['contact', 'statuses']
+            const [table, col] = ({label: ['investor_update', 'labels'], update: ['investor_update', 'statuses'], org: ['organisation', 'statuses'], contact: ['contact', 'statuses']})[kind]
             // Swap the option for its replacement (or drop it), keeping each record's options distinct.
             await q(`UPDATE fundraise.${table} SET ${col}=(SELECT coalesce(array_agg(DISTINCT x),'{}') FROM unnest(array_replace(${col},$2,$3)) x WHERE x IS NOT NULL) WHERE workspace_id=$1 AND $2=ANY(${col})`, [w, o.id, to])
           }
@@ -471,11 +471,27 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
         // Several statuses per record. add/remove: option ids or names (a name that does not exist is created); replace:
         // {from, to} swaps one option for another (a board drag; to null clears every status, the No status column).
         case 'status.set': {
+          // kind update: an update's statuses; kind label: an update's labels (the Updates table edits both in place).
           const kind = input.kind
-          check(['org', 'contact'].includes(kind), 'Set statuses on organisations or contacts')
+          check(['org', 'contact', 'update', 'label'].includes(kind), 'Set statuses on organisations, contacts or updates')
           check(R.ids(input.ids, R.LIMITS.recipients) && input.ids.length, 'Choose the records')
           const add = await ensureOptions(kind, input.add ?? []), opts = settings[listKey(kind)]
           const remove = (input.remove ?? []).map(v => opts.find(o => o.id === v || o.name.toLowerCase() === String(v).toLowerCase())?.id).filter(Boolean)
+          if (kind === 'update' || kind === 'label') {
+            check(!input.replace, 'Invalid change')
+            const col = kind === 'label' ? 'labels' : 'statuses'
+            for (const id of input.ids) {
+              const u = await one(q, 'SELECT id,title,labels,statuses,example FROM fundraise.investor_update WHERE workspace_id=$1 AND id=$2', [w, id])
+              check(u, 'That update no longer exists', 404)
+              const before = u[col] || [], s = [...new Set([...before.filter(v => !remove.includes(v)), ...add])].filter(v => opts.some(o => o.id === v))
+              s.sort((a, b) => opts.findIndex(o => o.id === a) - opts.findIndex(o => o.id === b))
+              if (json(s) === json(before)) continue
+              await q(`UPDATE fundraise.investor_update SET ${col}=$3 WHERE workspace_id=$1 AND id=$2`, [w, id, s])
+              const names = v => v.map(i => opts.find(o => o.id === i)?.name).filter(Boolean)
+              await A(op, id, {kind, record: u.title, before: names(before), after: names(s)}, {example: u.example})
+            }
+            result = {added: add}; break
+          }
           const table = kind === 'org' ? 'organisation' : 'contact'
           const replace = input.replace
           if (replace) check(R.plain(replace) && (replace.to === null || opts.some(o => o.id === replace.to)) && (!replace.from || opts.some(o => o.id === replace.from)), 'Unknown status')
@@ -816,9 +832,11 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
         case 'folder.remove': {
           const f = await load('folder', input.folder, 'folder')
           check(!f.system, 'The CDAs folder stays', 409)
-          check(!(await one(q, 'SELECT 1 FROM fundraise.document WHERE workspace_id=$1 AND folder_id=$2 AND removed_at IS NULL', [w, f.id])) && !(await one(q, 'SELECT 1 FROM fundraise.folder WHERE workspace_id=$1 AND parent_id=$2', [w, f.id])), 'Move or delete what is in ' + f.name + ' first', 409)
+          check(!(await one(q, 'SELECT 1 FROM fundraise.folder WHERE workspace_id=$1 AND parent_id=$2', [w, f.id])), 'Move or delete the folders inside ' + f.name + ' first', 409)
+          // Its documents stay in the library, in no folder (removed ones too, so nothing points at a missing folder).
+          const moved = (await q('UPDATE fundraise.document SET folder_id=NULL WHERE workspace_id=$1 AND folder_id=$2 RETURNING removed_at', [w, f.id])).filter(d => !d.removed_at).length
           await q('DELETE FROM fundraise.folder WHERE workspace_id=$1 AND id=$2', [w, f.id])
-          await A(op, f.id, {name: f.name}, {example: f.example}); break
+          await A(op, f.id, {name: f.name, moved: moved || undefined}, {example: f.example}); result = {moved}; break
         }
         // A new document from an uploaded file, or a rename and move.
         case 'document.save': {
@@ -873,6 +891,19 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
           const name = input.name !== undefined ? input.name : was?.name
           check(title(name, 200), 'Give the room a name')
           const welcome = input.welcome !== undefined ? R.written(String(input.welcome), 4000) : was?.welcome ?? ''
+          // A short description for the team (the Data rooms list); contacts do not see it.
+          const description = input.description !== undefined ? String(input.description).replace(/\s+/g, ' ').trim() : was?.description ?? ''
+          check(description.length <= 200 && !/[<>]/.test(description), 'A description has up to 200 characters')
+          // The room's own folders: [{id, name}] in order. Renaming or deleting one never touches the library.
+          const folders = (was?.folders ?? []).map(f => ({...f}))
+          const folderName = (n, except) => { const v = String(n ?? '').trim(); check(title(v, 120), 'Name the folder'); check(!folders.some(f => f !== except && f.name.toLowerCase() === v.toLowerCase()), 'This room already has a folder called ' + v, 409); return v }
+          const roomFolder = fid => { const f = folders.find(x => x.id === fid); check(f, 'That folder is no longer in the room', 404); return f }
+          let newFolder = null
+          if (input.addFolder !== undefined) { check(folders.length < 100, 'A room has up to 100 folders'); newFolder = {id: 'rf' + shortId(), name: folderName(input.addFolder)}; folders.push(newFolder) }
+          if (input.renameFolder) { check(R.plain(input.renameFolder), 'Invalid folder'); const f = roomFolder(input.renameFolder.id); f.name = folderName(input.renameFolder.name, f) }
+          let removedFolder = null
+          if (input.removeFolder) { removedFolder = roomFolder(input.removeFolder); folders.splice(folders.indexOf(removedFolder), 1) }
+          if (input.moveFolder) { check(R.plain(input.moveFolder) && [-1, 1].includes(input.moveFolder.by), 'Invalid folder'); const f = roomFolder(input.moveFolder.id), i = folders.indexOf(f), j = i + input.moveFolder.by; if (j >= 0 && j < folders.length) [folders[i], folders[j]] = [folders[j], folders[i]] }
           const rs = R.roomSettings({...(was?.settings ?? {}), ...(input.settings ?? {})}, settings)
           let cdaDoc = was?.cda_document ?? null
           if (input.cda !== undefined) {
@@ -883,20 +914,38 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
             }
           }
           const id = was?.id ?? randomUUID()
-          if (was) await q('UPDATE fundraise.room SET name=$3,welcome=$4,settings=$5,cda_document=$6,revision=revision+1 WHERE workspace_id=$1 AND id=$2', [w, id, name.trim(), welcome, json(rs), cdaDoc])
-          else await q('INSERT INTO fundraise.room(workspace_id,id,name,welcome,settings,cda_document) VALUES($1,$2,$3,$4,$5,$6)', [w, id, name.trim(), welcome, json(rs), cdaDoc])
+          // Added documents go to the folder asked for, else to the room folder named like their library folder (made when
+          // missing), else to no folder.
+          const add0 = input.add ?? []
+          check(R.ids(add0, R.LIMITS.items), 'Invalid documents')
+          const target = input.folder ? roomFolder(input.folder).id : null, placeOf = new Map()
+          for (const d of add0) {
+            if (target) { placeOf.set(d, target); continue }
+            const lib = (await doc(d)).folder_id, lf = lib && await one(q, 'SELECT name FROM fundraise.folder WHERE workspace_id=$1 AND id=$2', [w, lib])
+            if (!lf) { placeOf.set(d, null); continue }
+            let f = folders.find(x => x.name.toLowerCase() === lf.name.toLowerCase())
+            if (!f) { f = {id: 'rf' + shortId(), name: lf.name}; folders.push(f) }
+            placeOf.set(d, f.id)
+          }
+          if (was) await q('UPDATE fundraise.room SET name=$3,welcome=$4,settings=$5,cda_document=$6,description=$7,folders=$8,revision=revision+1 WHERE workspace_id=$1 AND id=$2', [w, id, name.trim(), welcome, json(rs), cdaDoc, description, json(folders)])
+          else await q('INSERT INTO fundraise.room(workspace_id,id,name,welcome,settings,cda_document,description,folders) VALUES($1,$2,$3,$4,$5,$6,$7,$8)', [w, id, name.trim(), welcome, json(rs), cdaDoc, description, json(folders)])
+          if (removedFolder) await q('UPDATE fundraise.room_item SET folder=NULL WHERE workspace_id=$1 AND room_id=$2 AND folder=$3', [w, id, removedFolder.id])
+          if (input.moveItems) {
+            const mv = input.moveItems
+            check(R.plain(mv) && R.ids(mv.docs, R.LIMITS.items) && mv.docs.length, 'Choose the documents to move')
+            const to = mv.folder ? roomFolder(mv.folder).id : null
+            await q('UPDATE fundraise.room_item SET folder=$4 WHERE workspace_id=$1 AND room_id=$2 AND document_id=ANY($3::uuid[])', [w, id, mv.docs, to])
+          }
           const current = was ? await items(was) : []
           // Items: add (with allowOffline and wait), remove, one item's switches, all of a folder's waits.
-          const add = input.add ?? []
-          check(R.ids(add, R.LIMITS.items), 'Invalid documents')
-          const fresh = add.filter(d => !current.some(i => i.document_id === d))
+          const fresh = add0.filter(d => !current.some(i => i.document_id === d))
           for (const d of fresh) await doc(d)
           await offlineCheck(fresh, input.allowOffline === true)
           check(current.length + fresh.length <= R.LIMITS.items, 'A room holds up to 1,000 documents')
           let pos = Math.max(0, ...current.map(i => i.position)) + 1
           for (const d of fresh) {
             const t = await docType(d)
-            await q('INSERT INTO fundraise.room_item(workspace_id,room_id,document_id,position,wait_for_cda,download) VALUES($1,$2,$3,$4,$5,$6)', [w, id, d, pos++, Boolean(input.wait) && Boolean(cdaDoc), viewableType(t) ? rs.downloads : true])
+            await q('INSERT INTO fundraise.room_item(workspace_id,room_id,document_id,position,wait_for_cda,download,folder) VALUES($1,$2,$3,$4,$5,$6,$7)', [w, id, d, pos++, Boolean(input.wait) && Boolean(cdaDoc), viewableType(t) ? rs.downloads : true, placeOf.get(d) ?? null])
           }
           for (const d of input.remove ?? []) { check(uuid(d), 'Invalid document'); await q('DELETE FROM fundraise.room_item WHERE workspace_id=$1 AND room_id=$2 AND document_id=$3', [w, id, d]) }
           if (input.item) {
@@ -911,28 +960,40 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
           if (input.waitFolder) {
             const wf = input.waitFolder
             check(R.plain(wf) && typeof wf.value === 'boolean', 'Invalid folder')
-            await q('UPDATE fundraise.room_item i SET wait_for_cda=$4 FROM fundraise.document d WHERE i.workspace_id=$1 AND i.room_id=$2 AND d.workspace_id=i.workspace_id AND d.id=i.document_id AND d.folder_id IS NOT DISTINCT FROM $3::uuid', [w, id, wf.folder || null, wf.value])
+            await q('UPDATE fundraise.room_item SET wait_for_cda=$4 WHERE workspace_id=$1 AND room_id=$2 AND folder IS NOT DISTINCT FROM $3', [w, id, wf.folder || null, wf.value])
           }
           if (input.cda !== undefined && !cdaDoc) await q('UPDATE fundraise.room_item SET wait_for_cda=false WHERE workspace_id=$1 AND room_id=$2', [w, id])
-          await A(was ? 'room.updated' : 'room.created', id, {name: name.trim(), added: fresh.length || undefined, removed: (input.remove ?? []).length || undefined, cda: input.cda !== undefined ? Boolean(cdaDoc) : undefined}, {room: id, example: was?.example})
+          await A(was ? 'room.updated' : 'room.created', id, {name: name.trim(), added: fresh.length || undefined, removed: (input.remove ?? []).length || undefined, cda: input.cda !== undefined ? Boolean(cdaDoc) : undefined,
+            description: input.description !== undefined && description !== (was?.description ?? '') ? description : undefined, folderAdded: newFolder?.name, folderRenamed: input.renameFolder ? input.renameFolder.name : undefined,
+            folderRemoved: removedFolder?.name, moved: input.moveItems ? input.moveItems.docs.length : undefined}, {room: id, example: was?.example})
           // Changing what waits changes access: reschedule the CDA reminders of the holders with shares here.
           if (was && (input.waitFolder || input.item || input.cda !== undefined)) for (const h of await roomHolders(q, w, id)) await scheduleCda(h)
-          result = {id, revision: was ? was.revision + 1 : 0, added: fresh.length}; break
+          result = {id, revision: was ? was.revision + 1 : 0, added: fresh.length, folder: newFolder?.id}; break
         }
         // A copy: documents, settings and CDA; not people.
         case 'room.copy': {
           const r = await room(input.room), id = randomUUID()
           const name = String(input.name || 'Copy of ' + r.name).trim()
           check(title(name, 200), 'Give the room a name')
-          await q('INSERT INTO fundraise.room(workspace_id,id,name,welcome,settings,cda_document) VALUES($1,$2,$3,$4,$5,$6)', [w, id, name, r.welcome, json(r.settings), r.cda_document])
+          await q('INSERT INTO fundraise.room(workspace_id,id,name,welcome,settings,cda_document,description,folders) VALUES($1,$2,$3,$4,$5,$6,$7,$8)', [w, id, name, r.welcome, json(r.settings), r.cda_document, r.description || '', json(r.folders || [])])
           await q('INSERT INTO fundraise.room_item(workspace_id,room_id,document_id,folder,position,wait_for_cda,download) SELECT workspace_id,$3,document_id,folder,position,wait_for_cda,download FROM fundraise.room_item WHERE workspace_id=$1 AND room_id=$2', [w, r.id, id])
           await A('room.created', id, {name, copiedFrom: r.name}, {room: id}); result = {id, revision: 0}; break
         }
         case 'room.remove': {
+          // Deleting a shared room ends everyone's access at once: their links and sessions stop opening it and nothing
+          // can be viewed or downloaded from it. Nobody is emailed, and emails still queued for it are dropped. Its
+          // documents stay in the library; the log keeps its entries.
           const r = await room(input.room)
-          check(!(await one(q, 'SELECT 1 FROM fundraise.share WHERE workspace_id=$1 AND room_id=$2', [w, r.id])), r.name + ' was shared, so it stays in everyone’s history. Close it instead.', 409)
+          const shares = await q('SELECT id,contact_id,revoked_at,closed_at,ends_on FROM fundraise.share WHERE workspace_id=$1 AND room_id=$2', [w, r.id])
+          const open = new Set(shares.filter(s => !s.revoked_at && !s.closed_at && !r.closed_at && R.dayOf(s.ends_on) >= today).map(s => s.contact_id))
+          if (shares.length) {
+            const ids = shares.map(s => s.id)
+            await q('DELETE FROM fundraise.mail WHERE workspace_id=$1 AND sent_at IS NULL AND (room_id=$2 OR share_id=ANY($3::uuid[]))', [w, r.id, ids])
+            await q('DELETE FROM fundraise.view WHERE workspace_id=$1 AND share_id=ANY($2::uuid[])', [w, ids])
+            await q('DELETE FROM fundraise.download WHERE workspace_id=$1 AND share_id=ANY($2::uuid[])', [w, ids])
+          }
           await q('DELETE FROM fundraise.room WHERE workspace_id=$1 AND id=$2', [w, r.id])
-          await A(op, r.id, {name: r.name}, {room: r.id, example: r.example}); break
+          await A(op, r.id, {name: r.name, contacts: open.size || undefined, shared: shares.length || undefined}, {room: r.id, example: r.example}); result = {contacts: open.size}; break
         }
         // Share: contacts, organisations (with exclusions) or segments; endsOn; the message; carryCda (default true).
         // Contacts with open access are skipped. A holder whose CDA is final sees everything at once, unless carryCda is false.
@@ -1179,7 +1240,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
           await q('DELETE FROM fundraise.blob WHERE workspace_id=$1 AND file_id=ANY($2::uuid[])', [w, exampleFiles])
           await q('DELETE FROM fundraise.file ' + ex, [w])
           // Statuses and labels came with the example; the list starts empty.
-          const clean = {...settings, orgStatuses: [], contactStatuses: [], labels: []}
+          const clean = {...settings, orgStatuses: [], contactStatuses: [], labels: [], updateStatuses: []}
           await q("UPDATE fundraise.workspace SET example=false,settings=$2,org_name=CASE WHEN org_name='Lumen Bio' THEN '' ELSE org_name END WHERE id=$1", [w, json(clean)])
           await A(op, w, {}); break
         }

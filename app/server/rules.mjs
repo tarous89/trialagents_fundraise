@@ -41,7 +41,7 @@ export const NOTICE_KEYS = ['question', 'cda', 'colleague', 'firstOpen', 'access
 export const DEFAULT_PREFERENCES = {question: true, cda: true, colleague: true, firstOpen: false, accessEnded: true, nextStep: true, comment: true, weekly: false}
 // Nothing about statuses, labels or segments comes predefined; only the organisation types start with a list.
 export const DEFAULT_SETTINGS = {currency: 'EUR', dateFormat: 'short', accessDays: 30, downloads: true, watermark: false, cdaRemindDays: 7, updateLinkOpens: false,
-  orgTypes: ORG_TYPES, orgStatuses: [], contactStatuses: [], labels: []}
+  orgTypes: ORG_TYPES, orgStatuses: [], contactStatuses: [], labels: [], updateStatuses: []}
 export const HEADS_UP_DAYS = [3, 1]
 export const RECORD_HOW = ['Meeting', 'Call', 'Video call', 'Conference', 'Own email', 'Other']
 
@@ -73,6 +73,7 @@ export function settings(input) {
   value.orgStatuses = options(value.orgStatuses, 'status', LIMITS.statuses)
   value.contactStatuses = options(value.contactStatuses, 'status', LIMITS.statuses)
   value.labels = options(value.labels, 'label', LIMITS.labels)
+  value.updateStatuses = options(value.updateStatuses, 'status', LIMITS.statuses)
   return value
 }
 export function preferences(input) {

@@ -204,6 +204,8 @@ async function files() {
 
 // Seeds the example data into workspace w for its owner u. today: the seed day. assistant: the host the workspace is first
 // opened from, which the example's assistant-made draft names.
+// The example's own update statuses (a workspace starts with none).
+const UPDATE_STATUSES = [{id: 'us1', name: 'To review', colour: '#e0a72e'}, {id: 'us2', name: 'Approved', colour: '#2f8a64'}, {id: 'us3', name: 'Done', colour: '#536478'}]
 export async function seedExample(q, w, u, {today, assistant = 'Claude'}) {
   const D = EXAMPLE, delta = Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(FIXTURE_TODAY + 'T00:00:00Z')) / 864e5)
   const S = d => shift(d, delta), owner = [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email
@@ -212,7 +214,7 @@ export async function seedExample(q, w, u, {today, assistant = 'Claude'}) {
   const F = await files()
   await q("UPDATE fundraise.workspace SET example=true,org_name='Lumen Bio',settings=settings||$2::jsonb WHERE id=$1", [w, json({
     accessDays: D.settings.accessDays, downloads: D.settings.downloads, watermark: D.settings.watermark, cdaRemindDays: D.settings.cdaRemindDays, updateLinkOpens: D.settings.updateLinkOpens,
-    orgTypes: D.settings.orgTypes, orgStatuses: D.orgStatuses, contactStatuses: D.contactStatuses, labels: D.labels})])
+    orgTypes: D.settings.orgTypes, orgStatuses: D.orgStatuses, contactStatuses: D.contactStatuses, labels: D.labels, updateStatuses: UPDATE_STATUSES})])
   for (const o of D.orgs)
     await q('INSERT INTO fundraise.organisation(workspace_id,id,body,statuses,owner,next_step,notes,example,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,true,$8)', [w, I(o.id),
       json({name: o.name, type: o.type, website: o.website, location: o.location, focus: o.focus}), o.statuses, u.id, o.next ? json({text: o.next.text, date: S(o.next.date), by: owner}) : null,
@@ -244,10 +246,14 @@ export async function seedExample(q, w, u, {today, assistant = 'Claude'}) {
       await q('INSERT INTO fundraise.document_version(workspace_id,document_id,n,file_id,by_user,by_name,at) VALUES($1,$2,$3,$4,$5,$6,$7)', [w, I(d.id), v.n, fid, u.id, person(v.by), when])
     }
   }
+  const DESCRIPTIONS = {r1: 'Non-confidential first look for new investors', r2: 'Full diligence for Series A leads, after CDA', r3: 'Board pack and minutes for directors'}
   for (const r of D.rooms) {
-    await q('INSERT INTO fundraise.room(workspace_id,id,name,welcome,settings,cda_document,notified_at,example,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,true,$8)', [w, I(r.id), r.name, r.welcome, json(r.settings), I(r.cda), at(S(r.notifiedAt), 18), at(S(r.created))])
+    // The room's folders: its documents' library folders, in the library's order.
+    const libOf = i => D.documents.find(d => d.id === i.doc)?.folder, used = D.folders.filter(f => r.items.some(i => libOf(i) === f.id))
+    const rf = new Map(used.map(f => [f.id, 'rf' + I('rf' + r.id + f.id).slice(0, 10)]))
+    await q('INSERT INTO fundraise.room(workspace_id,id,name,welcome,settings,cda_document,notified_at,example,created_at,description,folders) VALUES($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10)', [w, I(r.id), r.name, r.welcome, json(r.settings), I(r.cda), at(S(r.notifiedAt), 18), at(S(r.created)), DESCRIPTIONS[r.id] || '', json(used.map(f => ({id: rf.get(f.id), name: f.name})))])
     let n = 0
-    for (const i of r.items) await q('INSERT INTO fundraise.room_item(workspace_id,room_id,document_id,position,wait_for_cda,download,added_at) VALUES($1,$2,$3,$4,$5,$6,$7)', [w, I(r.id), I(i.doc), ++n, i.wait, i.download, at(S(r.created))])
+    for (const i of r.items) await q('INSERT INTO fundraise.room_item(workspace_id,room_id,document_id,position,wait_for_cda,download,added_at,folder) VALUES($1,$2,$3,$4,$5,$6,$7,$8)', [w, I(r.id), I(i.doc), ++n, i.wait, i.download, at(S(r.created)), rf.get(libOf(i)) ?? null])
   }
   for (const s of D.shares) {
     const token = randomBytes(24).toString('base64url')
@@ -277,9 +283,9 @@ export async function seedExample(q, w, u, {today, assistant = 'Claude'}) {
   for (const x of D.updates) {
     const shared = x.shared ? {...x.shared, how: x.shared.how, at: at(S(x.shared.date), 12), by: person(x.shared.by), byId: u.id, team: (x.shared.team || []).map(person), attended: (x.shared.attended || []).map(I)} : null
     if (shared) delete shared.date
-    await q('INSERT INTO fundraise.investor_update(workspace_id,id,title,date,labels,audience,body,files,notes,state,shared,comments,drafted_by,author,example,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,true,$15)', [w, I(x.id), x.title, S(x.date), x.labels,
+    await q('INSERT INTO fundraise.investor_update(workspace_id,id,title,date,labels,audience,body,files,notes,state,shared,comments,drafted_by,author,example,created_at,statuses) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,true,$15,$16)', [w, I(x.id), x.title, S(x.date), x.labels,
       json({segments: (x.audience.segments || []).map(I), orgs: (x.audience.orgs || []).map(I), contacts: (x.audience.contacts || []).map(I), excluded: []}), x.body, json(x.files.map(f => ({doc: I(f.doc)}))), x.notes, x.state, shared && json(shared),
-      json(x.comments.map(c => ({id: randomUUID(), by: person(c.by), byId: null, at: at(S(c.date), 17), text: c.text, resolved: c.resolved}))), x.drafted ? assistant : null, u.id, at(S(x.date), 8)])
+      json(x.comments.map(c => ({id: randomUUID(), by: person(c.by), byId: null, at: at(S(c.date), 17), text: c.text, resolved: c.resolved}))), x.drafted ? assistant : null, u.id, at(S(x.date), 8), [x.state === 'draft' ? (x.drafted ? 'us1' : 'us2') : 'us3']])
     for (const [cid, opened] of x.recipients) {
       const c = D.contacts.find(c => c.id === cid)
       await q('INSERT INTO fundraise.update_recipient(workspace_id,update_id,contact_id,email,token,nonce,sent_at,sent_by,sent_by_name,opened_at,last_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10)', [w, I(x.id), I(cid), c.email,

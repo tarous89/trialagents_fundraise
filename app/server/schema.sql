@@ -240,3 +240,15 @@ CREATE OR REPLACE FUNCTION fundraise.notify_activity() RETURNS trigger LANGUAGE 
 BEGIN PERFORM pg_notify('fundraise_activity', NEW.workspace_id::text || ':' || NEW.id::text); RETURN NULL; END $$;
 DROP TRIGGER IF EXISTS fundraise_audit_notify ON fundraise.audit;
 CREATE TRIGGER fundraise_audit_notify AFTER INSERT ON fundraise.audit FOR EACH ROW EXECUTE FUNCTION fundraise.notify_activity();
+
+-- Later additions (applied on every start; each is idempotent).
+-- Updates have statuses of the team's own (settings.updateStatuses), beside their labels.
+ALTER TABLE fundraise.investor_update ADD COLUMN IF NOT EXISTS statuses text[] NOT NULL DEFAULT '{}';
+-- A room's optional short description (the Data rooms list), and its own folders: [{id, name}] in order, which
+-- room_item.folder points to (NULL: not in a folder). Rooms made before room folders get their library folders once.
+ALTER TABLE fundraise.room ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '';
+ALTER TABLE fundraise.room ADD COLUMN IF NOT EXISTS folders jsonb;
+UPDATE fundraise.room_item i SET folder=d.folder_id::text FROM fundraise.document d, fundraise.room r
+ WHERE d.workspace_id=i.workspace_id AND d.id=i.document_id AND r.workspace_id=i.workspace_id AND r.id=i.room_id AND r.folders IS NULL AND i.folder IS NULL AND d.folder_id IS NOT NULL;
+UPDATE fundraise.room r SET folders=coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id::text,'name',f.name) ORDER BY f.position,f.name) FROM fundraise.folder f
+ WHERE f.workspace_id=r.workspace_id AND EXISTS (SELECT 1 FROM fundraise.room_item i WHERE i.workspace_id=r.workspace_id AND i.room_id=r.id AND i.folder=f.id::text)),'[]'::jsonb) WHERE r.folders IS NULL;

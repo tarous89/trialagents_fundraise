@@ -310,3 +310,24 @@ The user confirmed the removal of the contact's *Access ended* email and asked f
 
 ### Release · 13 Dec 2026 · merged
 - Intel pull request #417 merged by the user's go-ahead (merge commit `86ff2a1`). Before merging, the only failing check was `presentation` (Workspace redesign gates): the Python report-export memory assertion, which already failed the same way on #416 and the Feasibility pull requests and does not measure the Fundraise thread.
+
+### After release · review changes · 13 Dec 2026 · done
+Asked after the first look at the live app:
+1. The sidebar no longer shows the company name and plan (the plan is in Settings › Billing).
+2. Updates:
+   - Status and Tags are separate columns, each set in its cell.
+   - Pens in the column headings open the list editors, as on Investors.
+   - Update statuses are a new list of the team's own (`settings.updateStatuses`, `investor_update.statuses`; nothing predefined, the example has To review, Approved, Done).
+   - Labels are called tags on screen.
+   - `status.set` and `status.lists` take the kinds `update` and `label`.
+3. Data rooms have an optional short description (`room.description`, up to 200 characters, team only). It is shown and edited in place in the list, and in room Settings.
+4. Room Settings ends with a *Delete this room* section, which says how many contacts can open the room now.
+   - Deleting a shared room is now allowed (`room.remove`). It ends their access at once, drops the room's unsent email, views and downloads, and emails nobody.
+   - The confirmation names the contacts, and the result returns the count.
+5. Folders:
+   - A data room has folders of its own (`room.folders`; `room_item.folder` points to one). They are added, renamed in place (a pen on hover), deleted (documents go to *Not in a folder*) and given documents from each row's folder button. None of this changes the library.
+   - Added documents go to the room folder named like their library folder.
+   - Rooms made before this get their library folders once, when the schema is applied.
+   - The library's current folder is renamed in place and deleted, with its documents kept in *Not in a folder*, which now has its own entry. A row's folder button moves a document.
+6. The room's CDA is a fixed section above the folders. Without a CDA, the same section says so and offers *Require a CDA*.
+- Checks: `npm test`, 32 pass. New are a server test for update statuses and tags, room folders, the library folder removal and the schema's one-time folders for older rooms, and a browser test of every change above. The screens at 1440, 1100 and 390 px show no console errors and no overflow.

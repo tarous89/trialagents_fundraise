@@ -142,11 +142,12 @@ export function viewer(db, {origin = 'https://fundraise.trialagents.com', secret
           }
           const versions = new Map((await q('SELECT v.document_id,v.n,v.at,f.type,f.size FROM fundraise.document_version v JOIN fundraise.file f ON f.workspace_id=v.workspace_id AND f.id=v.file_id WHERE v.workspace_id=$1 AND v.document_id=ANY($2::uuid[])', [w, its.map(i => i.document_id)]))
             .map(v => [v.document_id + ':' + v.n, v]))
-          const folders = await q('SELECT id,name,position FROM fundraise.folder WHERE workspace_id=$1 ORDER BY position', [w])
+          // The room's own folders, in their order; documents in no folder come last.
+          const folders = r.folders || [], rank = i => { const n = folders.findIndex(f => f.id === i.folder); return n < 0 ? folders.length : n }
           const out = [], lockedOut = []
-          for (const i of its) {
+          for (const i of [...its].sort((a, b) => rank(a) - rank(b) || a.position - b.position)) {
             if (i.removed_at) continue
-            const folder = folders.find(f => f.id === i.folder_id)?.name || ''
+            const folder = folders.find(f => f.id === i.folder)?.name || ''
             if (locked(x, i)) { lockedOut.push({name: i.name, folder}); continue }
             const v = versions.get(i.document_id + ':' + i.current_version)
             // New since your last visit: added, or given a new version, after it.

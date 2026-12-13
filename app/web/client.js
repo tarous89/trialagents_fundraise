@@ -33,7 +33,7 @@ function toModel(b) {
     user: {id: b.user.id, name: b.user.name, email: b.user.email, initials: initials(b.user.name)},
     team: b.members.map(m => ({id: m.id, name: m.name, email: m.email, role: ROLE[m.role], key: m.role, title: ''})),
     settings: {sender: b.orgName || '', accessDays: s.accessDays, downloads: s.downloads, watermark: s.watermark, cdaRemindDays: s.cdaRemindDays, updateLinkOpens: s.updateLinkOpens, orgTypes: s.orgTypes, raw: s},
-    orgStatuses: s.orgStatuses, contactStatuses: s.contactStatuses, labels: s.labels, prefs: b.preferences,
+    orgStatuses: s.orgStatuses, contactStatuses: s.contactStatuses, labels: s.labels, updateStatuses: s.updateStatuses || [], prefs: b.preferences,
     orgs: b.orgs, contacts: b.contacts, segments: b.segments, folders: b.folders, documents: b.documents, rooms: b.rooms, shares: b.shares, cdas: b.cdas,
     views: b.views, downloads: b.downloads, questions: b.questions, updates: b.updates, more: b.more, log: [], invitations: [],
   }

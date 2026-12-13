@@ -22,12 +22,12 @@ export const cdaOf = x => ({...holderKey(x.holder), sent: day(x.sent_at), downlo
   final: x.final ? {date: day(x.final.at), at: iso(x.final.at), by: x.final.by, note: x.final.note || undefined, source: x.final.source, doc: x.final.document || null} : null})
 export const shareOf = s => ({id: s.id, room: s.room_id, contact: s.contact_id, by: s.by_name, byId: s.by_user, from: day(s.starts_at), fromAt: iso(s.starts_at), ends: day(s.ends_on), opened: day(s.opened_at), last: day(s.last_at), visits: s.visits,
   revoked: day(s.revoked_at), closedAt: day(s.closed_at), extended: day(s.extended_at), colleagueOf: s.colleague_of || undefined, skipCda: s.skip_cda || undefined, freshCda: s.fresh_cda || undefined})
-export const roomOf = (r, items) => ({id: r.id, name: r.name, welcome: r.welcome, created: day(r.created_at), settings: r.settings, cda: r.cda_document || null, closed: day(r.closed_at), revision: r.revision,
+export const roomOf = (r, items) => ({id: r.id, name: r.name, welcome: r.welcome, description: r.description || '', folders: r.folders || [], created: day(r.created_at), settings: r.settings, cda: r.cda_document || null, closed: day(r.closed_at), revision: r.revision,
   notifiedAt: iso(r.notified_at), example: r.example,
   items: items.filter(i => i.room_id === r.id).sort((a, b) => a.position - b.position).map(i => ({doc: i.document_id, wait: i.wait_for_cda, download: i.download, added: iso(i.added_at), folder: i.folder || undefined}))})
 export const documentOf = (d, versions) => ({id: d.id, folder: d.folder_id, name: d.name, type: versions.at(-1)?.type || 'File', example: d.example,
   versions: versions.map(v => ({n: v.n, size: size(Number(v.size)), bytes: Number(v.size), by: v.by_name, date: day(v.at), at: iso(v.at), file: v.file_id, type: v.type}))})
-export const updateOf = (u, recipients = []) => ({id: u.id, title: u.title, date: day(u.date), labels: u.labels || [], audience: {segments: [], orgs: [], contacts: [], excluded: [], ...u.audience}, state: u.state,
+export const updateOf = (u, recipients = []) => ({id: u.id, title: u.title, date: day(u.date), labels: u.labels || [], statuses: u.statuses || [], audience: {segments: [], orgs: [], contacts: [], excluded: [], ...u.audience}, state: u.state,
   shared: u.shared ? {...u.shared, date: day(u.shared.at)} : null, files: u.files || [], comments: (u.comments || []).map(c => ({...c, date: day(c.at)})), drafted: u.drafted_by || undefined, revision: u.revision,
   author: u.author || undefined, example: u.example, hasBody: Boolean(u.body), hasNotes: Boolean(u.notes),
   recipients: recipients.filter(r => r.update_id === u.id).map(r => [r.contact_id, day(r.opened_at)]), revoked: recipients.filter(r => r.update_id === u.id && r.revoked_at).map(r => r.contact_id)})
@@ -63,7 +63,7 @@ export async function snapshot(q, w, today) {
       GROUP BY share_id,document_id,d ORDER BY d DESC LIMIT 5001`, W),
     () => q(`SELECT share_id,document_id,(at AT TIME ZONE 'UTC')::date::text AS d FROM fundraise.download WHERE workspace_id=$1 AND share_id IS NOT NULL ORDER BY at DESC LIMIT 5001`, W),
     () => q('SELECT * FROM fundraise.question WHERE workspace_id=$1 ORDER BY at,id', W),
-    () => q('SELECT id,title,date,labels,audience,state,shared,files,comments,drafted_by,author,revision,example,created_at,body<>\'\' AS body,notes<>\'\' AS notes FROM fundraise.investor_update WHERE workspace_id=$1 ORDER BY date DESC,created_at DESC', W),
+    () => q('SELECT id,title,date,labels,statuses,audience,state,shared,files,comments,drafted_by,author,revision,example,created_at,body<>\'\' AS body,notes<>\'\' AS notes FROM fundraise.investor_update WHERE workspace_id=$1 ORDER BY date DESC,created_at DESC', W),
     () => q('SELECT update_id,contact_id,opened_at,revoked_at FROM fundraise.update_recipient WHERE workspace_id=$1 ORDER BY sent_at,contact_id', W),
   ])
   const vs = new Map()

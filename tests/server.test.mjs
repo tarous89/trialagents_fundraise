@@ -281,13 +281,22 @@ test('rooms and access: share skips open access; heads-ups at 3 and 1 days; exte
   D = await run(u, {op: 'bootstrap', workspace: w})
   assert.equal(D.shares.filter(s => s.ends === addDays(today, 10)).length, 2)
   assert.ok((await pending(w, 'accessExtended')).length >= 2)
-  // A shared room is never removed; an unshared one is.
-  await assert.rejects(run(u, req(w, 'room.remove', {room: X.room})), /Close it instead/)
+  // A copy keeps documents, folders and CDA, not people; an unshared room is removed.
   const copy = await run(u, req(w, 'room.copy', {room: X.room}))
   D = await run(u, {op: 'bootstrap', workspace: w})
-  const c = D.rooms.find(r => r.id === copy.id)
+  const c = D.rooms.find(r => r.id === copy.id), orig = D.rooms.find(r => r.id === X.room)
   assert.equal(c.items.length, 2); assert.equal(c.cda, X.cda); assert.equal(D.shares.filter(s => s.room === c.id).length, 0)
-  await run(u, req(w, 'room.remove', {room: copy.id}))
+  assert.deepEqual(c.folders, orig.folders); assert.deepEqual(c.items.map(i => i.folder), orig.items.map(i => i.folder))
+  assert.deepEqual(await run(u, req(w, 'room.remove', {room: copy.id})), {contacts: 0})
+  // Deleting a shared room ends every open access at once, says how many contacts, drops its queued email, emails nobody.
+  const openContacts = new Set(D.shares.filter(s => s.room === X.room && AX.isOpenAccess(AX.accessOf(D, s))).map(s => s.contact)).size
+  assert.ok(openContacts > 0)
+  const unsent = async () => (await pg.query("SELECT count(*)::int AS n FROM fundraise.mail m WHERE m.workspace_id=$1 AND m.sent_at IS NULL AND (m.room_id=$2 OR m.share_id IN (SELECT id FROM fundraise.share WHERE workspace_id=$1 AND room_id=$2))", [w, X.room])).rows[0].n
+  const queued = await unsent()
+  assert.deepEqual(await run(u, req(w, 'room.remove', {room: X.room})), {contacts: openContacts})
+  D = await run(u, {op: 'bootstrap', workspace: w})
+  assert.ok(!D.rooms.some(r => r.id === X.room)); assert.equal(D.shares.filter(s => s.room === X.room).length, 0)
+  assert.ok(queued > 0, 'heads-ups were queued for the open shares'); assert.equal(await unsent(), 0)
 })
 
 test('CDA: Sent, Downloaded, Returned by the records; Final and Undo by action; carried to another room and unticked for one share; email only when something waited; reminders rescheduled', async () => {
@@ -323,12 +332,12 @@ test('CDA: Sent, Downloaded, Returned by the records; Final and Undo by action; 
   assert.equal(AX.accessOf(D, D.shares.find(x => x.id === s2.shares[0])), 'CDA pending')
   await assert.rejects(run(u, req(w, 'cda.final', {organisation: X.hb, email: true})), /already final/)
   // Nothing waits for Northpeak after all documents are opened: the email is refused.
-  await run(u, req(w, 'room.save', {room: X.room, waitFolder: {folder: X.folder, value: false}}, {revision: D.rooms.find(r => r.id === X.room).revision}))
+  { const r = D.rooms.find(r => r.id === X.room); await run(u, req(w, 'room.save', {room: X.room, waitFolder: {folder: r.items[0].folder, value: false}}, {revision: r.revision})) }
   await assert.rejects(run(u, req(w, 'cda.final', {organisation: X.np, email: true})), /Nothing waited/)
   // CDA reminders: queued after cdaRemindDays; rescheduled when the days change; 0 turns them off.
   const before = await pending(w, 'roomCdaReminder')
   assert.equal(before.length, 0, 'nothing waits in the first room any more; the individual has no waiting room')
-  await run(u, req(w, 'room.save', {room: X.room, waitFolder: {folder: X.folder, value: true}}, {revision: D.rooms.find(r => r.id === X.room).revision + 1}))
+  await run(u, req(w, 'room.save', {room: X.room, waitFolder: {folder: D.rooms.find(r => r.id === X.room).items[0].folder, value: true}}, {revision: D.rooms.find(r => r.id === X.room).revision + 1}))
   const queued = await pending(w, 'roomCdaReminder')
   assert.ok(queued.length >= 2)
   const dueDay = new Date(queued[0].due_at).toISOString().slice(0, 10)
@@ -569,4 +578,55 @@ test('billing setup by code: price by lookup key or created with its product, on
   const withBilling = fundraise(db, {billing: first.checkout})
   assert.equal((await withBilling(u, {op: 'billing.portal', workspace: w})).url, 'https://billing.stripe.example/s')
   assert.equal(calls.find(c => c.path === '/billing_portal/sessions').form.configuration, 'bpc_1')
+})
+
+test('update statuses and tags set in place; room folders of their own (add, rename, move, remove), descriptions, and older rooms given folders by the schema', async () => {
+  const u = userOf('folders'), w = await fresh(u)
+  // Update statuses and tags: created by name in the cell, set and cleared, merged in the list editor.
+  const up = await run(u, req(w, 'update.save', {title: 'Q1 update', audience: {segments: [], orgs: [], contacts: []}}))
+  const s1 = await run(u, req(w, 'status.set', {kind: 'update', ids: [up.id], add: ['To review']}))
+  await run(u, req(w, 'status.set', {kind: 'label', ids: [up.id], add: ['Quarterly']}))
+  let D = await run(u, {op: 'bootstrap', workspace: w})
+  assert.deepEqual(D.updates.find(x => x.id === up.id).statuses, s1.added)
+  assert.equal(D.settings.updateStatuses[0].name, 'To review'); assert.equal(D.settings.labels[0].name, 'Quarterly')
+  await run(u, req(w, 'status.set', {kind: 'update', ids: [up.id], add: ['Approved'], remove: ['To review']}))
+  D = await run(u, {op: 'bootstrap', workspace: w})
+  const approved = D.settings.updateStatuses.find(s => s.name === 'Approved').id
+  assert.deepEqual(D.updates.find(x => x.id === up.id).statuses, [approved])
+  await run(u, req(w, 'status.lists', {kind: 'update', list: D.settings.updateStatuses.filter(s => s.id !== approved), remove: {[approved]: null}}))
+  D = await run(u, {op: 'bootstrap', workspace: w})
+  assert.deepEqual(D.updates.find(x => x.id === up.id).statuses, [])
+  await assert.rejects(run(u, req(w, 'settings.save', {settings: {updateStatuses: []}})), /list editors/)
+  // A room: documents land in room folders named like their library folders; the room's folders are its own.
+  const newDoc = async (w, user, f, folder) => (await run(user, req(w, 'document.save', {name: f.name.replace(/\.\w+$/, ''), folder: folder || undefined, file: (await receive(db, storages, {workspace: w, by: user.id, name: f.name, source: fromBytes(f.bytes)})).id}))).id
+  const fin = (await run(u, req(w, 'folder.save', {name: 'Financials'}))).id
+  const model = await newDoc(w, u, pdf('Model.pdf'), fin), memo = await newDoc(w, u, pdf('Memo.pdf'), null)
+  const room = await run(u, req(w, 'room.save', {name: 'Seed', description: '  For seed   investors ', add: [model, memo]}))
+  D = await run(u, {op: 'bootstrap', workspace: w})
+  let r = D.rooms.find(x => x.id === room.id)
+  assert.equal(r.description, 'For seed investors')
+  assert.deepEqual(r.folders.map(f => f.name), ['Financials'])
+  assert.equal(r.items.find(i => i.doc === model).folder, r.folders[0].id); assert.ok(!r.items.find(i => i.doc === memo).folder)
+  const legal = await run(u, req(w, 'room.save', {room: room.id, addFolder: 'Legal'}, {revision: r.revision}))
+  await assert.rejects(run(u, req(w, 'room.save', {room: room.id, addFolder: 'legal'}, {revision: legal.revision})), /already has a folder/)
+  await run(u, req(w, 'room.save', {room: room.id, renameFolder: {id: r.folders[0].id, name: 'Finance'}, moveItems: {docs: [memo], folder: legal.folder}}, {revision: legal.revision}))
+  D = await run(u, {op: 'bootstrap', workspace: w}); r = D.rooms.find(x => x.id === room.id)
+  assert.deepEqual(r.folders.map(f => f.name), ['Finance', 'Legal']); assert.equal(r.items.find(i => i.doc === memo).folder, legal.folder)
+  assert.equal(D.folders.find(f => f.id === fin).name, 'Financials', 'the library folder keeps its name')
+  await run(u, req(w, 'room.save', {room: room.id, removeFolder: legal.folder}, {revision: r.revision}))
+  D = await run(u, {op: 'bootstrap', workspace: w}); r = D.rooms.find(x => x.id === room.id)
+  assert.deepEqual(r.folders.map(f => f.name), ['Finance']); assert.ok(!r.items.find(i => i.doc === memo).folder)
+  // Deleting a library folder keeps its documents, in no folder; rooms do not change.
+  assert.deepEqual(await run(u, req(w, 'folder.remove', {folder: fin})), {moved: 1})
+  D = await run(u, {op: 'bootstrap', workspace: w})
+  assert.equal(D.documents.find(d => d.id === model).folder, null); assert.deepEqual(D.rooms.find(x => x.id === room.id).folders.map(f => f.name), ['Finance'])
+  // A room made before room folders: the schema gives it its documents' library folders, once.
+  const lib = (await run(u, req(w, 'folder.save', {name: 'Science'}))).id
+  await run(u, req(w, 'document.move', {document: memo, folder: lib}))
+  await pg.query("UPDATE fundraise.room SET folders=NULL WHERE id=$1", [room.id]); await pg.query("UPDATE fundraise.room_item SET folder=NULL WHERE room_id=$1", [room.id])
+  await pg.exec(await readFile(new URL('../app/server/schema.sql', import.meta.url), 'utf8'))
+  D = await run(u, {op: 'bootstrap', workspace: w}); r = D.rooms.find(x => x.id === room.id)
+  assert.deepEqual(r.folders, [{id: lib, name: 'Science'}]); assert.equal(r.items.find(i => i.doc === memo).folder, lib); assert.ok(!r.items.find(i => i.doc === model).folder)
+  await pg.exec(await readFile(new URL('../app/server/schema.sql', import.meta.url), 'utf8'))
+  assert.deepEqual((await run(u, {op: 'bootstrap', workspace: w})).rooms.find(x => x.id === room.id).folders, r.folders, 'applied again, nothing changes')
 })
