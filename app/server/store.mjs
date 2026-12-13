@@ -512,7 +512,9 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
         // Organisations. Creating one can add its first contact; an assistant's records are attributed in the audit.
         case 'organisation.save': {
           const id = input.organisation || randomUUID(), was = input.organisation ? await org(input.organisation) : null
-          const body = R.organisation({...(was?.body || {}), ...pick(input, ['name', 'type', 'website', 'location', 'focus'])}, settings.orgTypes)
+          // An organisation an assistant adds with its sources keeps them as its provenance; later edits keep it.
+          const suggested = !was && ASSISTANTS.some(a => String(source).startsWith(a)) && input.sources?.length ? {by: ASSISTANTS.find(a => String(source).startsWith(a)), date: today, sources: input.sources} : undefined
+          const body = R.organisation({...(was?.body || {}), ...pick(input, ['name', 'type', 'website', 'location', 'focus']), ...(suggested ? {suggested} : {})}, settings.orgTypes)
           if (!was) {
             check((await one(q, 'SELECT count(*)::int AS n FROM fundraise.organisation WHERE workspace_id=$1', [w])).n < R.LIMITS.organisations, 'A workspace has up to 20,000 organisations')
             check(!(await one(q, "SELECT 1 FROM fundraise.organisation WHERE workspace_id=$1 AND lower(body->>'name')=lower($2) AND archived_at IS NULL", [w, body.name])), body.name + ' is already in your list', 409)

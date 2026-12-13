@@ -95,7 +95,14 @@ export function organisation(input, types) {
   check(text(input.website, 300) && text(input.location, 200) && text(input.focus, 1000), 'The website, location and focus are too long')
   const type = input.type || 'Other'
   check(title(type, 60), 'Invalid organisation type')
-  return {name: input.name.trim(), type: types?.includes(type) ? type : type.trim(), website: String(input.website || '').trim(), location: String(input.location || '').trim(), focus: String(input.focus || '').trim()}
+  const out = {name: input.name.trim(), type: types?.includes(type) ? type : type.trim(), website: String(input.website || '').trim(), location: String(input.location || '').trim(), focus: String(input.focus || '').trim()}
+  // Provenance of an organisation an assistant suggested (ASSISTANTS.md): kept as it was set when it was added.
+  if (input.suggested) {
+    const g = input.suggested
+    check(plain(g) && title(g.by, 40) && isoDate(g.date) && list(g.sources, 10) && g.sources.every(x => title(x, 300)), 'Invalid sources')
+    out.suggested = {by: g.by, date: g.date, sources: g.sources.map(x => x.trim())}
+  }
+  return out
 }
 export function contact(input) {
   check(plain(input), 'Invalid contact')

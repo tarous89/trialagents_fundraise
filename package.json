@@ -14,7 +14,9 @@
     "esbuild": "^0.28.2"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^4.10.38"
+    "pdfjs-dist": "^4.10.38",
+    "zod": "^4.6.7"
   }
 }

@@ -13,7 +13,7 @@ const holderKey = h => h.startsWith('o:') ? {org: h.slice(2)} : {contact: h.slic
 const sequence = async fns => { const out = []; for (const f of fns) out.push(await f()); return out }
 
 // Rows to the model's records.
-export const orgOf = o => ({id: o.id, name: o.body.name, type: o.body.type || 'Other', website: o.body.website || '', location: o.body.location || '', focus: o.body.focus || '',
+export const orgOf = o => ({id: o.id, name: o.body.name, type: o.body.type || 'Other', website: o.body.website || '', location: o.body.location || '', focus: o.body.focus || '', ...(o.body.suggested ? {suggested: o.body.suggested} : {}),
   statuses: o.statuses || [], owner: o.owner || '', next: o.next_step ? {text: o.next_step.text, date: o.next_step.date} : null, created: day(o.created_at), archived: Boolean(o.archived_at), example: o.example,
   notes: (o.notes || []).map(n => ({text: n.text, by: n.by, date: day(n.at)})), files: (o.files || []).map(f => ({id: f.id, name: f.name, size: size(f.size)}))})
 export const contactOf = c => ({id: c.id, org: c.organisation_id || '', first: c.body.firstName, last: c.body.lastName || '', title: c.body.title || '', email: c.body.email || '', phone: c.body.phone || '',

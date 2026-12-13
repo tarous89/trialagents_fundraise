@@ -331,3 +331,27 @@ Asked after the first look at the live app:
    - The library's current folder is renamed in place and deleted, with its documents kept in *Not in a folder*, which now has its own entry. A row's folder button moves a document.
 6. The room's CDA is a fixed section above the folders. Without a CDA, the same section says so and offers *Require a CDA*.
 - Checks: `npm test`, 32 pass. New are a server test for update statuses and tags, room folders, the library folder removal and the schema's one-time folders for older rooms, and a browser test of every change above. The screens at 1440, 1100 and 390 px show no console errors and no overflow.
+
+### Step 7 · MCP server and Claude tools · 13 Dec 2026 · done (part B begins)
+- `mcp/tools.mjs` and `mcp/http.mjs`, copied from Feasibility's and rewritten for Fundraise:
+  - the four Claude tools of ASSISTANTS.md (`open_fundraise`, `read_fundraise`, `edit_fundraise`, `send_fundraise_email`) and the app-only `fundraise_workspace_request`;
+  - `instructionsFor()` in the order of ASSISTANTS.md;
+  - the context gate and the signed panel instance;
+  - retries under the same `request_id`, and errors with a reference;
+  - the email drawer, with nothing sent;
+  - the content-hashed panel address, with earlier addresses still readable.
+- Reads: organisations and contacts with filters (type, status, segment, owner, access, inactive days, search; 100 a page), one record in full, segments, statuses and tags with counts, updates, documents (with text when asked), rooms with folders, people, access and questions, activity with totals, questions, logs, the team, and the panel's screen.
+- Edits cover every team operation; `tests/parity.test.mjs` fails when one has no action. The exceptions are paying, the person's own account, and the panel's internals.
+- Access changes and a CDA marked final email nobody through `edit_fundraise`; with an email they go only through `send_fundraise_email`.
+- New in the store:
+  - provenance for organisations an assistant adds with sources (`body.suggested = {by, date, sources}`, shown in the organisation panel);
+  - `update.notes` reached for shared updates;
+  - cancelling an invitation (`manage_team cancel_invitation`).
+- `fileHelpers()` (http.mjs): an upload from a tool call, up to 8 MB as base64, checked like the web app's (`upload.check`) and streamed into storage. A document's text is read through a ticket the store issues to the person, then extracted (PDF, HTML, text; up to 200,000 characters with `truncated`); other types say to open them in the panel.
+- Check: `tests/mcp.test.mjs`, 4 pass:
+  - the endpoint: OAuth challenge, discovery, tool list and annotations, the panel address, instructions;
+  - the context gate, a forged panel instance, another person refused, reads on the example data with document text, the drawer sending nothing, and the example never emailing;
+  - edits: provenance, import matching, segments, statuses and tags created by name, a sanitised draft, uploads (413 over 8 MB), rooms and room folders, sources in the log, and a retry with the same `request_id`;
+  - sends: a share emails, while extending and marking a CDA final through the edit tool email nobody and through the send tool email once; deleting a room reports the contacts; billing is refused from the panel.
+- Plus `tests/parity.test.mjs`. `npm test`: 38 pass.
+- Next: the Claude panel (8), Intel wiring with OAuth and the MCP routes (9), the `mcp.trialagents.com` ingress (10), ChatGPT (11), naming (12), plugins and public pages (13), release documents (14).
