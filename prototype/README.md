@@ -54,4 +54,5 @@ Open `dist/index.html` with one of these after `#`:
 - Files: uploads take the file's name, type and size only; the document viewer shows placeholder pages with the watermark.
 - Downloads and *Open in Claude / ChatGPT*: a notice says what would happen.
 - Plans: switch between Free and Premium in Settings › Billing to see the limits.
-- *Delete example data* in Settings › App empties the workspace to show the empty states.
+- *Delete example data* in Settings › App empties the workspace to show the empty states. The log keeps its entries.
+- *Open in Claude / ChatGPT*, and the assistant notes in the add panels, show the request that would be handed to the assistant.

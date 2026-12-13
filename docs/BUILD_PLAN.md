@@ -174,6 +174,10 @@ Feasibility's checklist (Claude host, ChatGPT host, both hosts, Intel hosting, p
 - [ ] Workspace lists are paged from the first day; nothing loads the whole workspace with activity.
 - [ ] Written content is sanitised on the server, not only in the editor.
 - [ ] "View only" and the watermark are described as deterrents everywhere they appear.
+- [ ] Every team operation has a tool action (`test/parity.test.mjs`), apart from the exceptions in ASSISTANTS.md.
+- [ ] The audit trigger refuses UPDATE and DELETE outside the retention job; no route or tool writes the log.
+- [ ] Every label the app sets is computed from the rules in SCOPE (*Labels the app sets*), in `app/shared/`, and tested.
+- [ ] A room never holds a file that can be neither viewed online nor downloaded (`not_viewable`).
 
 ## Progress log
 
@@ -190,6 +194,16 @@ Choices made while building, folded into SCOPE, NOTIFICATIONS and PRODUCTION:
 - **Documents:** four columns (Document, Used in, Version, Updated); the folder shows under the name in *All*.
 - New statuses take a colour not yet used in the list; renaming a status, label or segment to an existing name merges them.
 
-### P3 · Review · open
-Waiting for the user's review of the prototype.
+### P3 · Review, round 1 · 13 Dec 2026 · done
+The user reviewed the prototype. Changes, in the prototype and in SCOPE (decisions 18–25), PRODUCTION and ASSISTANTS:
+- Every table sorts by any column, up then down; empty values last.
+- Investors: one *Add investor* button (tabs *Organisation* and *Individual*, with a note about the assistants); *Edit statuses* and *Edit segments* moved onto their column headings; several statuses and segments per record, ticked straight in their cells and panels; the board shows a record in each of its status columns.
+- Assistant buttons removed from Investors, Updates, Documents, rooms and the question composer. They stay in the header and appear as a note in every panel that adds something (investor, update, upload, room, documents in a room). *New update* and *Upload* now open a panel.
+- *All but the first* removed. CDA waits are set for the room (*Every document waits*, *Nothing waits*), per folder (*All*, *None*) or per document. SCOPE lists the rule behind every label the app sets.
+- Files that cannot be viewed online (anything but PDF and images) are flagged everywhere. In a room, *View only* became a *Download* switch; such a file must stay downloadable: adding one needs *Let people download files that can't be viewed online*, and turning its download off is refused with an error.
+- The assistants can do every action a team member can (a parity test in production); the log is append-only for everyone and the Logs page says so.
+Checks: `node prototype/capture.cjs` with no errors and no overflow at 1440, 1100 and 390 px; flows for sorting, the status and segment pickers (table and panel), *Add investor*, the board, upload, room downloads and their errors, *New update* and the viewer, with no page errors.
+
+### P3 · Review, round 2 · open
+Waiting for the user's review of the revised prototype.
 

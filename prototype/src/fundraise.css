@@ -353,3 +353,38 @@ body.viewer-mode #rail{display:none}
 @media(max-width:800px){.rail-company{display:none}.folder-nav button{display:inline-flex;flex:none;gap:6px}.folder-nav button small{margin-left:2px}}
 #drawer label.toggle{display:flex;margin:6px 0}
 #drawer label.toggle.outcome-opt{margin:6px 0 12px}
+
+/* ---------- Sortable headings, pickers in cells, assistant notes (review round 1) ---------- */
+.combined-entity-header>span{display:flex;align-items:center;gap:4px;position:relative;min-width:0}
+.sort-h{all:unset;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;white-space:nowrap;position:relative}
+.sort-h i{font-style:normal;font-size:11px;opacity:.35}
+.sort-h.on,.sort-h.on i,.sort-h:hover i{opacity:1}
+.sort-h.on{color:#14644e}
+.sort-h:focus-visible{outline:2px solid #14644e;outline-offset:2px;border-radius:3px}
+.head-edit{all:unset;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;cursor:pointer;color:#6a7889}
+.head-edit:hover,.head-edit:focus-visible{background:#e6ecf1;color:#14644e}
+.pick-cell{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:4px;align-items:center;cursor:pointer;border-radius:8px;padding:3px;margin:-3px;max-width:calc(100% + 6px)}
+.pick-cell:hover{background:#f1f5f8}
+.pick-cell:focus-visible{outline:2px solid #14644e}
+.pick-cell .seg-chip{margin:0}
+.seg-chip.part{background:#fff;border:1px dashed #b9c5d1}
+.seg-chip.none{background:#fff;border:1px dashed #b9c5d1;color:#6a7889}
+.pop-check{display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #a3b1bf;border-radius:4px;font-style:normal;font-size:12px;line-height:1;flex:none}
+.pop-check.on{background:#2f8a64;border-color:#2f8a64;color:#fff}
+.pop-list button .pop-check svg{margin:0;color:#fff;width:12px;height:12px}
+.pop-check.part{border-color:#2f8a64;color:#2f8a64}
+.pop-list button small{margin-left:auto;color:#6a7889;font-size:11.5px}
+.pop-empty{margin:6px 8px;color:#6a7889;font-size:13px}
+.ai-note{display:flex;gap:8px;align-items:flex-start;margin:18px 0 4px;padding:10px 12px;border-radius:8px;background:#f2f6fb;color:#3b4b5e;font-size:13.5px;line-height:1.45}
+.ai-note svg{flex:none;margin-top:2px;color:#5b7bd0}
+.ai-note .text-link{font-size:inherit;padding:0;vertical-align:baseline}
+.add-tabs{margin:0 0 16px}
+.group-acts{margin-left:auto;display:flex;gap:12px;align-items:center;font-weight:400;font-size:13px}
+.label-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pad-note{margin:0;padding:10px 16px 0;color:#6a7889;font-size:12.5px}
+.doc-cell .tag,.doc-pick .tag,.doc-head .tag{margin-left:6px;font-size:11.5px;white-space:nowrap}
+#notice.error:not(:empty){background:#8f2f22;max-width:min(520px,calc(100vw - 2rem))}
+#drawer .label-picks .label-pick{display:inline-flex!important;align-items:center;gap:6px;width:auto;margin:0;padding:5px 11px;border:1px solid #cfd8e1;border-radius:999px;font-size:13px;font-weight:400;color:#33445a;background:#fff;cursor:pointer}
+#drawer .label-picks .label-pick input{margin:0;width:auto}
+#drawer .label-picks .label-pick:has(input:checked){border-color:#2f8a64;background:#eef7f2}
+.pick-cell .seg-chip{white-space:normal}

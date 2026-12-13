@@ -43,22 +43,31 @@ const previewLink = (key, label) => '<button type="button" class="text-link mail
 
 /* ---------- Updates list ---------- */
 const UCOLS = 'grid-template-columns: minmax(260px, 2.2fr) 120px minmax(200px, 1.5fr) 110px 130px 140px;';
+const updDate = u => u.state === 'draft' ? u.date : u.shared.date;
+const UPD_KEYS = {title: u => u.title, state: u => ['draft', 'sent', 'recorded'].indexOf(u.state), aud: u => audienceText(u.audience), date: updDate, opened: u => u.state === 'sent' ? u.recipients.filter(x => x[1]).length : u.state === 'recorded' ? (u.shared.attended || []).length : null, by: u => u.drafted || u.shared?.by || D.user.name};
 const stateTag = u => u.state === 'draft' ? tag('Draft', 'warn') : u.state === 'sent' ? tag('Sent', 'good') : tag(u.shared.how, 'info');
 function renderUpdates() {
-  const f = S.uf, rows = D.updates.filter(u => (!f.state || u.state === f.state) && (!f.label || u.labels.includes(f.label))).sort((a, b) => b.date.localeCompare(a.date));
+  const f = S.uf, rows = sortRows('updates', D.updates.filter(u => (!f.state || u.state === f.state) && (!f.label || u.labels.includes(f.label))).sort((a, b) => updDate(b).localeCompare(updDate(a))), UPD_KEYS);
   return title('Updates', '<button type="button" class="primary" data-new-update>＋ New update</button>', 'Everything you share outside a data room: written updates, decks and files, sent through the app or shared in a meeting.') +
     '<div class="inv-bar">' + seg([['', 'All'], ['draft', 'Drafts'], ['sent', 'Sent'], ['recorded', 'Shared elsewhere']], f.state, 'data-uf-state', 'Show') +
     '<label class="inline-select">Label <select data-uf-label><option value="">All labels</option>' + D.labels.map(l => '<option value="' + l.id + '"' + (f.label === l.id ? ' selected' : '') + '>' + E(l.name) + '</option>').join('') + '</select></label>' +
-    '<span class="inv-tools">' + link('Edit labels', 'data-edit-labels') + '</span>' + assistants('Draft with', 'Draft an investor update for ' + D.company + ' from my notes and what changed in the data rooms since the last one. Save it as a draft; do not send it.') + '</div>' +
-    list(UCOLS, ['Update', 'State', 'Shared with', 'Date', 'Opened', 'By'], rows.map(u => {
+    '<span class="inv-tools">' + link('Edit labels', 'data-edit-labels') + '</span></div>' +
+    list(UCOLS, [sortHead('updates', 'title', 'Update'), sortHead('updates', 'state', 'State'), sortHead('updates', 'aud', 'Shared with'), sortHead('updates', 'date', 'Date'), sortHead('updates', 'opened', 'Opened'), sortHead('updates', 'by', 'By')], rows.map(u => {
       const r = u.state === 'sent' ? u.recipients : [];
       return row(UCOLS, ['<button type="button" class="item-link" data-update="' + u.id + '">' + E(u.title) + '</button><span class="row-sub">' + u.labels.map(l => labelChip(labelOf(l))).join('') + (u.files.length ? ' <small class="muted">' + i15(I.file) + ' ' + u.files.length + '</small>' : '') + '</span>',
-        stateTag(u), E(audienceText(u.audience)) || '<span class="muted">Not chosen yet</span>', when(u.state === 'draft' ? u.date : u.shared.date),
+        stateTag(u), E(audienceText(u.audience)) || '<span class="muted">Not chosen yet</span>', when(updDate(u)),
         u.state === 'sent' ? r.filter(x => x[1]).length + ' of ' + r.length : u.state === 'recorded' ? plural((u.shared.attended || []).length, 'person', 'people') : '<span class="muted">—</span>',
         u.drafted ? meta(u.drafted) : meta(u.shared?.by || D.user.name)], '', ' data-row-update="' + u.id + '"');
-    }), 900, '', D.updates.length ? '' : 'No updates yet. Write one, or ask an assistant to draft it.');
+    }), 900, '', D.updates.length ? '' : 'No updates yet. Write your first one.');
 }
 const labelChip = l => l ? '<span class="label-chip" style="--s:' + l.colour + '">' + E(l.name) + '</span>' : '';
+// New update: a title, then the editor. The assistants can draft it instead.
+function newUpdateDrawer() {
+  drawer('New update', '<label class="field">Title<input id="nu-title" placeholder="e.g. Q4 2026 investor update"></label><div class="field"><span>Labels <small class="muted">(optional)</small></span><div class="label-picks">' + D.labels.map(l => '<label class="label-pick"><input type="checkbox" data-nu-label="' + l.id + '"> ' + E(l.name) + '</label>').join('') + '</div></div>' +
+    '<small class="muted field-hint">You choose who gets it, and whether to send it or record it as shared in a meeting, when it is ready.</small>' +
+    aiNote('draft it from your notes and what changed in your data rooms. They save a draft here and never send it', 'Draft an investor update for ' + D.company + ' in TrialAgents Fundraise from my notes and what changed in the data rooms since the last one. Save it as a draft; do not send it.'),
+    '<button type="button" class="primary" data-new-update-save>Start writing</button>');
+}
 function newUpdate(audience, go_ = true) {
   const u = {id: 'u' + Date.now().toString(36).slice(-5), title: '', date: D.today, labels: [], audience: {segments: [], orgs: [], contacts: [], ...(audience || {})}, state: 'draft', body: '', files: [], notes: '', recipients: [], comments: []};
   D.updates.push(u); if (go_) { go({view: 'update', updateId: u.id}); setTimeout(() => $('[data-upd-title]')?.focus()); }
@@ -82,7 +91,6 @@ function renderUpdate(u) {
     side = panel('Share', '<div class="pad share-card"><p>' + (audienceText(u.audience) ? 'For <strong>' + E(audienceText(u.audience)) + '</strong> · ' + plural(recipients(u.audience).to.length, 'person', 'people') : 'Choose who gets it when you send it.') + '</p>' +
       '<button type="button" class="primary block" data-send-update="' + u.id + '">' + i15(I.updates) + ' Send through the app</button><button type="button" class="block" data-record-update="' + u.id + '">' + i15(I.calendar) + ' Record as shared elsewhere</button>' +
       '<small class="muted">Shown in a meeting, on a call or by your own email? Record it, so it appears on each person’s timeline.</small></div>') + comments +
-      panel('Assistant', '<div class="pad"><p class="muted">' + (u.drafted ? 'Drafted by ' + E(u.drafted) + '. ' : '') + 'Ask an assistant to draft or tighten it. It saves a draft here; it never sends.</p>' + assistants('Improve with', 'Improve the draft update “' + u.title + '” in TrialAgents Fundraise. Resolve the team comments, keep the numbers I gave, and save it as a draft.') + '</div>') +
       '<p class="small-note">' + link('Delete draft', 'data-delete-update="' + u.id + '"') + '</p>';
   } else {
     main = '<section class="panel"><div class="pad upd-read">' + (u.body ? '<div class="upd-body read">' + u.body + '</div>' : '<p class="muted">No written text; files only.</p>') + (files ? '<h3 class="sub-h">Files</h3><div class="files">' + files + '</div>' : '') + '</div></section>' +

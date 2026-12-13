@@ -30,6 +30,7 @@ const I = {
   back: 'M19 12H5 M11 6l-6 6 6 6', check: 'M5 12l5 5L20 7', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
   tag: 'M3 12V4h8l10 10-8 8z M7.5 7.5h.01', flag: 'M5 21V4 M5 4h12l-2 4 2 4H5', share: 'M4 12v8h16v-8 M12 3v12 M7 8l5-5 5 5', grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   list: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01', building: 'M3 21h18 M5 21V5h9v16 M14 9h5v12 M8 9h3 M8 13h3 M8 17h3',
+  edit: 'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4',
   person: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0', spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
 };
 // One colour and icon per kind of event, used on Overview, Investors and the panels.
@@ -42,7 +43,7 @@ const S = {
   surface: 'team', view: 'overview', inv: 'orgs', layout: 'table', f: {q: '', status: '', segment: '', type: '', owner: ''}, sel: [],
   updateId: null, uf: {label: '', state: ''}, roomId: null, roomTab: 'documents', act: 'person', folder: 'all', settingsTab: 'App', logF: {q: '', source: '', action: ''}, logPage: 1,
   viewer: {contact: null, step: 'code', roomId: null, docId: null, updateId: null, codeSent: false, back: null},
-  aud: null, editing: null,
+  aud: null, editing: null, sort: {}, addTab: 'org',
 };
 
 /* ---------- Lookups ---------- */
@@ -57,6 +58,8 @@ const nameOf = c => c ? c.first + ' ' + c.last : '';
 const contactsOf = oid => D.contacts.filter(c => c.org === oid && !c.archived);
 const orgName = c => c.org ? org(c.org).name : '';
 const ver = d => d.versions[d.versions.length - 1];
+// PDF and images open in the browser viewer. Word, Excel, PowerPoint and HTML files cannot: in a room they must be downloadable.
+const viewable = d => d.type === 'PDF' || d.type === 'Image';
 const folderOf = id => D.folders.find(f => f.id === id);
 const orgStatus = id => D.orgStatuses.find(s => s.id === id);
 const contactStatus = id => D.contactStatuses.find(s => s.id === id);

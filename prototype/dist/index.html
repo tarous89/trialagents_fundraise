@@ -1658,6 +1658,41 @@ body.viewer-mode #rail{display:none}
 @media(max-width:800px){.rail-company{display:none}.folder-nav button{display:inline-flex;flex:none;gap:6px}.folder-nav button small{margin-left:2px}}
 #drawer label.toggle{display:flex;margin:6px 0}
 #drawer label.toggle.outcome-opt{margin:6px 0 12px}
+
+/* ---------- Sortable headings, pickers in cells, assistant notes (review round 1) ---------- */
+.combined-entity-header>span{display:flex;align-items:center;gap:4px;position:relative;min-width:0}
+.sort-h{all:unset;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;white-space:nowrap;position:relative}
+.sort-h i{font-style:normal;font-size:11px;opacity:.35}
+.sort-h.on,.sort-h.on i,.sort-h:hover i{opacity:1}
+.sort-h.on{color:#14644e}
+.sort-h:focus-visible{outline:2px solid #14644e;outline-offset:2px;border-radius:3px}
+.head-edit{all:unset;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;cursor:pointer;color:#6a7889}
+.head-edit:hover,.head-edit:focus-visible{background:#e6ecf1;color:#14644e}
+.pick-cell{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:4px;align-items:center;cursor:pointer;border-radius:8px;padding:3px;margin:-3px;max-width:calc(100% + 6px)}
+.pick-cell:hover{background:#f1f5f8}
+.pick-cell:focus-visible{outline:2px solid #14644e}
+.pick-cell .seg-chip{margin:0}
+.seg-chip.part{background:#fff;border:1px dashed #b9c5d1}
+.seg-chip.none{background:#fff;border:1px dashed #b9c5d1;color:#6a7889}
+.pop-check{display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #a3b1bf;border-radius:4px;font-style:normal;font-size:12px;line-height:1;flex:none}
+.pop-check.on{background:#2f8a64;border-color:#2f8a64;color:#fff}
+.pop-list button .pop-check svg{margin:0;color:#fff;width:12px;height:12px}
+.pop-check.part{border-color:#2f8a64;color:#2f8a64}
+.pop-list button small{margin-left:auto;color:#6a7889;font-size:11.5px}
+.pop-empty{margin:6px 8px;color:#6a7889;font-size:13px}
+.ai-note{display:flex;gap:8px;align-items:flex-start;margin:18px 0 4px;padding:10px 12px;border-radius:8px;background:#f2f6fb;color:#3b4b5e;font-size:13.5px;line-height:1.45}
+.ai-note svg{flex:none;margin-top:2px;color:#5b7bd0}
+.ai-note .text-link{font-size:inherit;padding:0;vertical-align:baseline}
+.add-tabs{margin:0 0 16px}
+.group-acts{margin-left:auto;display:flex;gap:12px;align-items:center;font-weight:400;font-size:13px}
+.label-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pad-note{margin:0;padding:10px 16px 0;color:#6a7889;font-size:12.5px}
+.doc-cell .tag,.doc-pick .tag,.doc-head .tag{margin-left:6px;font-size:11.5px;white-space:nowrap}
+#notice.error:not(:empty){background:#8f2f22;max-width:min(520px,calc(100vw - 2rem))}
+#drawer .label-picks .label-pick{display:inline-flex!important;align-items:center;gap:6px;width:auto;margin:0;padding:5px 11px;border:1px solid #cfd8e1;border-radius:999px;font-size:13px;font-weight:400;color:#33445a;background:#fff;cursor:pointer}
+#drawer .label-picks .label-pick input{margin:0;width:auto}
+#drawer .label-picks .label-pick:has(input:checked){border-color:#2f8a64;background:#eef7f2}
+.pick-cell .seg-chip{white-space:normal}
 </style></head><body><div id="pipeline-header"><template shadowrootmode="open"><style>:host{display:block;line-height:1.6;-webkit-font-smoothing:antialiased}*,*::before,*::after{box-sizing:border-box}:host{
   color-scheme: dark;
 
@@ -1851,35 +1886,35 @@ window.FUNDRAISE_FIXTURE = {
   ],
   labels: [{id: 'l1', name: 'Quarterly update', colour: '#3354ac'}, {id: 'l2', name: 'Board meeting', colour: '#8538a4'}, {id: 'l3', name: 'Meeting', colour: '#1f7a8c'}, {id: 'l4', name: 'Ad hoc', colour: '#8b97a3'}],
   orgs: [
-    {id: 'o1', name: 'Northpeak Ventures', type: 'Investor fund', website: 'northpeak.example', location: 'Boston, US', focus: 'Specialist biotech VC · respiratory and fibrosis · Series A–B', status: 'os3', owner: 'm1',
+    {id: 'o1', name: 'Northpeak Ventures', type: 'Investor fund', website: 'northpeak.example', location: 'Boston, US', focus: 'Specialist biotech VC · respiratory and fibrosis · Series A–B', statuses: ['os3'], owner: 'm1',
       next: {text: 'Partner meeting with full team', date: '2026-12-17'}, notes: [{text: 'Elena wants the CMC plan before partner meeting.', by: 'Maya Chen', date: '2026-12-05'}], files: [{name: 'Northpeak term sheet draft.pdf', size: '220 KB'}], created: '2026-09-02'},
-    {id: 'o2', name: 'Halden Bio Partners', type: 'Investor fund', website: 'haldenbio.example', location: 'London, UK', focus: 'Early-stage life sciences · Europe · seed to Series A', status: 'os2', owner: 'm2',
+    {id: 'o2', name: 'Halden Bio Partners', type: 'Investor fund', website: 'haldenbio.example', location: 'London, UK', focus: 'Early-stage life sciences · Europe · seed to Series A', statuses: ['os2'], owner: 'm2',
       next: {text: 'Send updated financial model', date: '2026-12-10'}, notes: [], files: [], created: '2026-10-01'},
-    {id: 'o3', name: 'Corvid Capital', type: 'Investor fund', website: 'corvid.example', location: 'Copenhagen, DK', focus: 'Seed lead · board seat', status: 'os5', owner: 'm1', next: null, notes: [], files: [], created: '2025-03-14'},
-    {id: 'o4', name: 'Aster Pharma Ventures', type: 'Pharma or corporate', website: 'asterpharma.example', location: 'Basel, CH', focus: 'Corporate VC of a pharma group · respiratory · strategic', status: 'os1', owner: 'm2',
+    {id: 'o3', name: 'Corvid Capital', type: 'Investor fund', website: 'corvid.example', location: 'Copenhagen, DK', focus: 'Seed lead · board seat', statuses: ['os5', 'os4'], owner: 'm1', next: null, notes: [], files: [], created: '2025-03-14'},
+    {id: 'o4', name: 'Aster Pharma Ventures', type: 'Pharma or corporate', website: 'asterpharma.example', location: 'Basel, CH', focus: 'Corporate VC of a pharma group · respiratory · strategic', statuses: ['os1'], owner: 'm2',
       next: {text: 'Follow up after deck', date: '2026-12-19'}, notes: [], files: [], created: '2026-11-12'},
-    {id: 'o5', name: 'Bay Angels Network', type: 'Angel network', website: 'bayangels.example', location: 'Oxford, UK', focus: 'Seed co-investors', status: 'os5', owner: 'm1', next: null, notes: [], files: [], created: '2025-03-20'},
-    {id: 'o6', name: 'Fondation Respira', type: 'Grant body', website: 'respira.example', location: 'Lyon, FR', focus: 'Patient foundation · rare lung disease grants', status: 'os1', owner: 'm1', next: null, notes: [], files: [], created: '2026-11-28'},
-    {id: 'o7', name: 'European Innovation Fund', type: 'Grant body', website: 'eif-grants.example', location: 'Brussels, BE', focus: 'Blended finance: grant plus equity', status: 'os2', owner: 'm2',
+    {id: 'o5', name: 'Bay Angels Network', type: 'Angel network', website: 'bayangels.example', location: 'Oxford, UK', focus: 'Seed co-investors', statuses: ['os5'], owner: 'm1', next: null, notes: [], files: [], created: '2025-03-20'},
+    {id: 'o6', name: 'Fondation Respira', type: 'Grant body', website: 'respira.example', location: 'Lyon, FR', focus: 'Patient foundation · rare lung disease grants', statuses: ['os1'], owner: 'm1', next: null, notes: [], files: [], created: '2026-11-28'},
+    {id: 'o7', name: 'European Innovation Fund', type: 'Grant body', website: 'eif-grants.example', location: 'Brussels, BE', focus: 'Blended finance: grant plus equity', statuses: ['os2'], owner: 'm2',
       next: {text: 'Interview preparation', date: '2027-01-14'}, notes: [], files: [], created: '2026-09-30'},
-    {id: 'o8', name: 'Kestrel Advisory', type: 'Advisory firm', website: 'kestrel.example', location: 'Cambridge, UK', focus: 'CMC and regulatory diligence for investors', status: '', owner: 'm1', next: null, notes: [], files: [], created: '2026-12-01'},
+    {id: 'o8', name: 'Kestrel Advisory', type: 'Advisory firm', website: 'kestrel.example', location: 'Cambridge, UK', focus: 'CMC and regulatory diligence for investors', statuses: [], owner: 'm1', next: null, notes: [], files: [], created: '2026-12-01'},
   ],
   contacts: [
-    {id: 'c1', org: 'o1', first: 'Elena', last: 'Marsh', title: 'Partner', email: 'elena@northpeak.example', phone: '', status: 'cs1'},
-    {id: 'c2', org: 'o1', first: 'David', last: 'Kim', title: 'Principal', email: 'david@northpeak.example', phone: '', status: 'cs2'},
-    {id: 'c3', org: 'o1', first: 'Sara', last: 'Lind', title: 'Analyst', email: 'sara@northpeak.example', phone: '', status: ''},
-    {id: 'c4', org: 'o2', first: 'Ravi', last: 'Patel', title: 'Partner', email: 'ravi@haldenbio.example', phone: '', status: 'cs2'},
-    {id: 'c5', org: 'o2', first: 'Julia', last: 'Novak', title: 'Associate', email: 'julia@haldenbio.example', phone: '', status: 'cs3'},
-    {id: 'c6', org: 'o3', first: 'Mark', last: 'Ellison', title: 'General Partner · board member', email: 'mark@corvid.example', phone: '', status: 'cs1'},
-    {id: 'c7', org: 'o4', first: 'Hannah', last: 'Weiss', title: 'Investment Director', email: 'hannah@asterpharma.example', phone: '', status: 'cs3'},
-    {id: 'c8', org: 'o5', first: 'Laura', last: 'Pine', title: 'Network manager', email: 'laura@bayangels.example', phone: '', status: 'cs2'},
-    {id: 'c9', org: 'o6', first: 'Claire', last: 'Martin', title: 'Grants officer', email: 'claire@respira.example', phone: '', status: 'cs3'},
-    {id: 'c10', org: 'o7', first: 'Jan', last: 'de Vries', title: 'Programme officer', email: 'jan@eif-grants.example', phone: '', status: 'cs2'},
-    {id: 'c11', org: 'o8', first: 'Omar', last: 'Haddad', title: 'CMC expert (for Northpeak)', email: 'omar@kestrel.example', phone: '', status: ''},
-    {id: 'c12', org: '', first: 'Sophie', last: 'Laurent', title: 'Angel investor', email: 'sophie.laurent@mail.example', phone: '', status: 'cs1'},
-    {id: 'c13', org: '', first: 'Peter', last: 'Aldridge', title: 'Independent board chair', email: 'peter.aldridge@mail.example', phone: '', status: 'cs1'},
-    {id: 'c14', org: '', first: 'Nina', last: 'Rao', title: 'KOL · scientific advisory board', email: 'nina.rao@uni.example', phone: '', status: 'cs2'},
-    {id: 'c15', org: '', first: 'George', last: 'Hale', title: 'Angel investor', email: 'george.hale@mail.example', phone: '', status: 'cs4'},
+    {id: 'c1', org: 'o1', first: 'Elena', last: 'Marsh', title: 'Partner', email: 'elena@northpeak.example', phone: '', statuses: ['cs1']},
+    {id: 'c2', org: 'o1', first: 'David', last: 'Kim', title: 'Principal', email: 'david@northpeak.example', phone: '', statuses: ['cs2']},
+    {id: 'c3', org: 'o1', first: 'Sara', last: 'Lind', title: 'Analyst', email: 'sara@northpeak.example', phone: '', statuses: []},
+    {id: 'c4', org: 'o2', first: 'Ravi', last: 'Patel', title: 'Partner', email: 'ravi@haldenbio.example', phone: '', statuses: ['cs2']},
+    {id: 'c5', org: 'o2', first: 'Julia', last: 'Novak', title: 'Associate', email: 'julia@haldenbio.example', phone: '', statuses: ['cs3']},
+    {id: 'c6', org: 'o3', first: 'Mark', last: 'Ellison', title: 'General Partner · board member', email: 'mark@corvid.example', phone: '', statuses: ['cs1']},
+    {id: 'c7', org: 'o4', first: 'Hannah', last: 'Weiss', title: 'Investment Director', email: 'hannah@asterpharma.example', phone: '', statuses: ['cs3']},
+    {id: 'c8', org: 'o5', first: 'Laura', last: 'Pine', title: 'Network manager', email: 'laura@bayangels.example', phone: '', statuses: ['cs2']},
+    {id: 'c9', org: 'o6', first: 'Claire', last: 'Martin', title: 'Grants officer', email: 'claire@respira.example', phone: '', statuses: ['cs3']},
+    {id: 'c10', org: 'o7', first: 'Jan', last: 'de Vries', title: 'Programme officer', email: 'jan@eif-grants.example', phone: '', statuses: ['cs2']},
+    {id: 'c11', org: 'o8', first: 'Omar', last: 'Haddad', title: 'CMC expert (for Northpeak)', email: 'omar@kestrel.example', phone: '', statuses: []},
+    {id: 'c12', org: '', first: 'Sophie', last: 'Laurent', title: 'Angel investor', email: 'sophie.laurent@mail.example', phone: '', statuses: ['cs1']},
+    {id: 'c13', org: '', first: 'Peter', last: 'Aldridge', title: 'Independent board chair', email: 'peter.aldridge@mail.example', phone: '', statuses: ['cs1']},
+    {id: 'c14', org: '', first: 'Nina', last: 'Rao', title: 'KOL · scientific advisory board', email: 'nina.rao@uni.example', phone: '', statuses: ['cs2']},
+    {id: 'c15', org: '', first: 'George', last: 'Hale', title: 'Angel investor', email: 'george.hale@mail.example', phone: '', statuses: ['cs4']},
   ],
   // Members: an organisation (all its contacts, including later ones, minus those excluded) or a contact.
   segments: [
@@ -1901,7 +1936,7 @@ window.FUNDRAISE_FIXTURE = {
     {id: 'd6', folder: 'f3', name: 'Freedom-to-operate summary', type: 'PDF', versions: [{n: 1, size: '640 KB', by: 'Maya Chen', date: '2026-10-22'}]},
     {id: 'd7', folder: 'f4', name: 'Preclinical data package LB-201', type: 'PDF', versions: [{n: 1, size: '18.4 MB', by: 'Ines Duarte', date: '2026-10-25'}]},
     {id: 'd8', folder: 'f4', name: 'GLP tox summary', type: 'PDF', versions: [{n: 1, size: '2.2 MB', by: 'Ines Duarte', date: '2026-10-25'}]},
-    {id: 'd9', folder: 'f4', name: 'CMC development plan', type: 'Word', versions: [{n: 1, size: '1.1 MB', by: 'Ines Duarte', date: '2026-12-08'}]},
+    {id: 'd9', folder: 'f4', name: 'CMC development plan', type: 'PDF', versions: [{n: 1, size: '1.1 MB', by: 'Ines Duarte', date: '2026-12-08'}]},
     {id: 'd10', folder: 'f5', name: 'Phase 1 protocol synopsis', type: 'PDF', versions: [{n: 1, size: '760 KB', by: 'Ines Duarte', date: '2026-11-02'}]},
     {id: 'd11', folder: 'f5', name: 'Pre-IND meeting minutes', type: 'PDF', versions: [{n: 1, size: '410 KB', by: 'Ines Duarte', date: '2026-11-30'}]},
     {id: 'd12', folder: 'f6', name: 'Board pack Q4 2026', type: 'PDF', versions: [{n: 1, size: '3.3 MB', by: 'Tom Berger', date: '2026-12-10'}]},
@@ -1911,14 +1946,14 @@ window.FUNDRAISE_FIXTURE = {
   ],
   rooms: [
     {id: 'r1', name: 'Teaser', welcome: 'Our non-confidential materials. Ask us anything here.', created: '2026-11-10', settings: {identity: 'code', downloads: true, watermark: false, colleagues: true, endedEmail: true, accessDays: 30}, cda: null,
-      items: [{doc: 'd1', wait: false, viewOnly: false}, {doc: 'd2', wait: false, viewOnly: false}], notifiedAt: '2026-11-20'},
+      items: [{doc: 'd1', wait: false, download: true}, {doc: 'd2', wait: false, download: true}], notifiedAt: '2026-11-20'},
     {id: 'r2', name: 'Series A diligence', welcome: 'Welcome to the Lumen Bio Series A data room. Documents are watermarked. Questions go to the team privately.', created: '2026-11-15',
       settings: {identity: 'code', downloads: true, watermark: true, colleagues: true, endedEmail: true, accessDays: 30}, cda: 'dcda',
-      items: [{doc: 'd1', wait: false, viewOnly: false}, {doc: 'd4', wait: true, viewOnly: true}, {doc: 'd3', wait: true, viewOnly: true}, {doc: 'd5', wait: true, viewOnly: false}, {doc: 'd6', wait: true, viewOnly: false},
-        {doc: 'd7', wait: true, viewOnly: true}, {doc: 'd8', wait: true, viewOnly: false}, {doc: 'd9', wait: true, viewOnly: false}, {doc: 'd10', wait: true, viewOnly: false}, {doc: 'd11', wait: true, viewOnly: false}],
+      items: [{doc: 'd1', wait: false, download: true}, {doc: 'd4', wait: true, download: false}, {doc: 'd3', wait: true, download: true}, {doc: 'd5', wait: true, download: true}, {doc: 'd6', wait: true, download: true},
+        {doc: 'd7', wait: true, download: false}, {doc: 'd8', wait: true, download: true}, {doc: 'd9', wait: true, download: true}, {doc: 'd10', wait: true, download: true}, {doc: 'd11', wait: true, download: true}],
       notifiedAt: '2026-12-01'},
     {id: 'r3', name: 'Board room', welcome: 'Board papers and minutes.', created: '2026-09-20', settings: {identity: 'account', downloads: true, watermark: true, colleagues: false, endedEmail: true, accessDays: 90}, cda: null,
-      items: [{doc: 'd12', wait: false, viewOnly: false}, {doc: 'd13', wait: false, viewOnly: false}, {doc: 'd3', wait: false, viewOnly: false}], notifiedAt: '2026-12-10'},
+      items: [{doc: 'd12', wait: false, download: true}, {doc: 'd13', wait: false, download: true}, {doc: 'd3', wait: false, download: true}], notifiedAt: '2026-12-10'},
   ],
   // One share = one contact's access to one room. Colleagues added by a contact have `colleagueOf`.
   shares: [
@@ -1945,14 +1980,14 @@ window.FUNDRAISE_FIXTURE = {
   ],
   // Time spent per share and document (seconds), and downloads.
   views: [
-    ['s5', 'd1', '2026-11-20', 540], ['s5', 'd3', '2026-11-25', 1480], ['s5', 'd6', '2026-11-26', 760], ['s5', 'd7', '2026-12-08', 2210], ['s5', 'd9', '2026-12-11', 980], ['s5', 'd11', '2026-12-11', 420],
-    ['s6', 'd3', '2026-11-25', 2620], ['s6', 'd4', '2026-11-25', 300], ['s6', 'd8', '2026-12-09', 1310], ['s6', 'd7', '2026-12-10', 1720],
+    ['s5', 'd1', '2026-11-20', 540], ['s5', 'd6', '2026-11-26', 760], ['s5', 'd7', '2026-12-08', 2210], ['s5', 'd9', '2026-12-11', 980], ['s5', 'd11', '2026-12-11', 420],
+    ['s6', 'd4', '2026-11-25', 300], ['s6', 'd8', '2026-12-09', 1310], ['s6', 'd7', '2026-12-10', 1720],
     ['s7', 'd9', '2026-12-04', 2400], ['s7', 'd7', '2026-12-09', 900],
-    ['s8', 'd1', '2026-12-05', 610], ['s9', 'd3', '2026-12-08', 1200],
+    ['s8', 'd1', '2026-12-05', 610], 
     ['s1', 'd1', '2026-11-21', 820], ['s1', 'd2', '2026-11-28', 140], ['s2', 'd1', '2026-11-13', 300],
     ['s10', 'd12', '2026-12-11', 1900], ['s11', 'd12', '2026-12-11', 1450], ['s12', 'd13', '2026-11-02', 200],
   ],
-  downloads: [['s5', 'd6', '2026-11-26'], ['s5', 'd11', '2026-12-11'], ['s6', 'd8', '2026-12-09'], ['s7', 'd9', '2026-12-04'], ['s1', 'd1', '2026-11-21'], ['s10', 'd12', '2026-12-11']],
+  downloads: [['s5', 'd6', '2026-11-26'], ['s5', 'd11', '2026-12-11'], ['s6', 'd8', '2026-12-09'], ['s7', 'd9', '2026-12-04'], ['s1', 'd1', '2026-11-21'], ['s10', 'd12', '2026-12-11'], ['s5', 'd3', '2026-11-25'], ['s6', 'd3', '2026-11-25'], ['s9', 'd3', '2026-12-08']],
   questions: [
     {id: 'q1', room: 'r2', share: 's5', doc: 'd6', text: 'Does the FTO cover the inhaled formulation in Japan, or only US and EU?', date: '2026-11-27', assignee: 'm1',
       answer: {text: 'US, EU and Japan. The Japanese claims were added in the 2025 continuation; see section 3 of the summary.', by: 'Maya Chen', date: '2026-11-28'}},
@@ -2182,6 +2217,7 @@ const I = {
   back: 'M19 12H5 M11 6l-6 6 6 6', check: 'M5 12l5 5L20 7', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
   tag: 'M3 12V4h8l10 10-8 8z M7.5 7.5h.01', flag: 'M5 21V4 M5 4h12l-2 4 2 4H5', share: 'M4 12v8h16v-8 M12 3v12 M7 8l5-5 5 5', grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   list: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01', building: 'M3 21h18 M5 21V5h9v16 M14 9h5v12 M8 9h3 M8 13h3 M8 17h3',
+  edit: 'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4',
   person: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0', spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
 };
 // One colour and icon per kind of event, used on Overview, Investors and the panels.
@@ -2194,7 +2230,7 @@ const S = {
   surface: 'team', view: 'overview', inv: 'orgs', layout: 'table', f: {q: '', status: '', segment: '', type: '', owner: ''}, sel: [],
   updateId: null, uf: {label: '', state: ''}, roomId: null, roomTab: 'documents', act: 'person', folder: 'all', settingsTab: 'App', logF: {q: '', source: '', action: ''}, logPage: 1,
   viewer: {contact: null, step: 'code', roomId: null, docId: null, updateId: null, codeSent: false, back: null},
-  aud: null, editing: null,
+  aud: null, editing: null, sort: {}, addTab: 'org',
 };
 
 /* ---------- Lookups ---------- */
@@ -2209,6 +2245,8 @@ const nameOf = c => c ? c.first + ' ' + c.last : '';
 const contactsOf = oid => D.contacts.filter(c => c.org === oid && !c.archived);
 const orgName = c => c.org ? org(c.org).name : '';
 const ver = d => d.versions[d.versions.length - 1];
+// PDF and images open in the browser viewer. Word, Excel, PowerPoint and HTML files cannot: in a room they must be downloadable.
+const viewable = d => d.type === 'PDF' || d.type === 'Image';
 const folderOf = id => D.folders.find(f => f.id === id);
 const orgStatus = id => D.orgStatuses.find(s => s.id === id);
 const contactStatus = id => D.contactStatuses.find(s => s.id === id);
@@ -2300,15 +2338,23 @@ const title = (h, actions = '', sub = '', crumb = '') => '<div class="title"><di
 const tabStrip = (tabs, current, attr) => intel('<div class="workspace-table-bar"><nav class="SiteAgentWorkspace_resultTabs" aria-label="Sections">' + tabs.map(([k, label, n]) => '<button type="button" ' + attr + '="' + E(k) + '"' + (current === k ? ' aria-current="page"' : '') + '>' + E(label) + (n ? ' <span>' + n + '</span>' : '') + '</button>').join('') + '</nav></div>');
 const seg = (items, current, attr, label) => '<div class="segmented" role="group" aria-label="' + E(label) + '">' + items.map(([k, t, ic]) => '<button type="button" ' + attr + '="' + k + '" aria-pressed="' + (current === k) + '">' + (ic ? i15(I[ic]) + ' ' : '') + E(t) + '</button>').join('') + '</div>';
 const sw = (attrs, on, label) => '<label class="switch-row"><span>' + label + '</span><input type="checkbox" role="switch" ' + attrs + (on ? ' checked' : '') + '></label>';
-function notify(msg) { const n = $('#notice'); n.textContent = msg; clearTimeout(notify.t); notify.t = setTimeout(() => n.textContent = '', 3200); }
-const assistantButton = (name, verb, prompt) => '<button type="button" class="assistant-link" data-handoff="' + name + '" data-prompt="' + E(prompt || '') + '">' + (A[name] || '') + '<span>' + E(verb) + ' ' + name + '</span></button>';
-const assistants = (verb, prompt) => '<div class="assistant-actions">' + assistantButton('Claude', verb, prompt) + assistantButton('ChatGPT', verb, prompt) + '</div>';
+function notify(msg, error) { const n = $('#notice'); n.textContent = msg; n.classList.toggle('error', !!error); clearTimeout(notify.t); notify.t = setTimeout(() => n.textContent = '', error ? 9000 : 3200); }
 // A status chip opens the status picker; the same lists serve every organisation (or every contact).
-const statusChip = (kind, id, sid, small) => { const s = kind === 'org' ? orgStatus(sid) : contactStatus(sid); return '<button type="button" class="status-chip' + (s ? '' : ' none') + (small ? ' small' : '') + '" style="--s:' + (s?.colour || '#a3b1bf') + '" data-status-pick="' + kind + '|' + id + '" aria-label="Status: ' + E(s?.name || 'none') + '. Change">' + E(s?.name || 'Set status') + '</button>'; };
-const segChip = (g, rm) => '<span class="seg-chip">' + E(g.name) + (rm ? '<button type="button" data-seg-remove="' + rm + '" aria-label="Remove from ' + E(g.name) + '">×</button>' : '') + '</span>';
+// The assistants are offered in the header, and as a note in each panel that adds something.
+const aiNote = (what, prompt) => '<p class="ai-note">' + i15(I.spark) + '<span>You can also ask ' + ['Claude', 'ChatGPT'].map(n => '<button type="button" class="text-link" data-handoff="' + n + '" data-prompt="' + E(prompt) + '">' + n + '</button>').join(' or ') + ' to ' + E(what) + '.</span></p>';
+// Status and segment cells open their picker; each record can have several of each.
+const statusCell = (kind, id, sids, small) => { const ss = (kind === 'org' ? D.orgStatuses : D.contactStatuses).filter(s => (sids || []).includes(s.id));
+  return '<button type="button" class="pick-cell' + (small ? ' small' : '') + '" data-status-pick="' + kind + '|' + id + '" aria-label="Status: ' + E(ss.map(s => s.name).join(', ') || 'none') + '. Change">' + (ss.map(s => '<span class="status-chip' + (small ? ' small' : '') + '" style="--s:' + s.colour + '">' + E(s.name) + '</span>').join('') || '<span class="status-chip none' + (small ? ' small' : '') + '" style="--s:#a3b1bf">Set status</span>') + '</button>'; };
+const segCell = (kind, id) => { const whole = kind === 'org' ? segOfOrg(id) : segOfContact(contact(id)), part = kind === 'org' ? [...new Map(contactsOf(id).flatMap(segOfContact).filter(g => !whole.includes(g)).map(g => [g.id, g])).values()] : [];
+  return '<button type="button" class="pick-cell" data-seg-cell="' + kind + '|' + id + '" aria-label="Segments: ' + E([...whole, ...part].map(g => g.name).join(', ') || 'none') + '. Change">' + (whole.map(g => '<span class="seg-chip">' + E(g.name) + '</span>').join('') + part.map(g => '<span class="seg-chip part" title="Some of its contacts">' + E(g.name) + '</span>').join('') || '<span class="seg-chip none">＋ Segment</span>') + '</button>'; };
+// Sortable tables: S.sort[table] = [key, 1 | -1]. A heading sorts up, then down. Empty values always go last.
+const sortRows = (table, items, keys) => { const [k, dir] = S.sort[table] || [], f = keys[k]; if (!f) return items; const empty = v => v == null || v === '';
+  return items.map(x => [x, f(x)]).sort((a, b) => empty(a[1]) - empty(b[1]) || (typeof a[1] === 'number' && typeof b[1] === 'number' ? a[1] - b[1] : String(a[1]).localeCompare(String(b[1]), 'en', {numeric: true, sensitivity: 'base'})) * dir).map(x => x[0]); };
+const sortHead = (table, key, label) => { const [k, dir] = S.sort[table] || [], on = k === key;
+  return '<button type="button" class="sort-h' + (on ? ' on' : '') + '" data-sort="' + table + '|' + key + '" title="Sort by ' + E(label.toLowerCase()) + '">' + E(label) + '<i aria-hidden="true">' + (on ? (dir > 0 ? '↑' : '↓') : '↕') + '</i><span class="sr">' + (on ? (dir > 0 ? ', sorted up' : ', sorted down') : '') + '</span></button>'; };
 const accessChip = s => { const a = accessOf(s); return '<span class="access-chip" style="--s:' + AX.ACCESS_COLOR[a] + '" title="' + E(room(s.room).name + ': ' + a + (isOpen(s) ? ' · until ' + dayY(s.ends) : '')) + '"><i></i>' + E(room(s.room).name) + ' · ' + E(a) + '</span>'; };
 const cdaTag = st => st ? tag(st === 'Final' ? 'CDA final' : 'CDA ' + st.toLowerCase(), {Final: 'good', Returned: 'warn', Downloaded: 'info', Sent: ''}[st]) : '';
-const docIcon = d => '<span class="doc-ic t-' + E(d.type.toLowerCase()) + '">' + E(d.type === 'Excel' ? 'XLS' : d.type === 'Word' ? 'DOC' : d.type === 'PowerPoint' ? 'PPT' : d.type.slice(0, 4).toUpperCase()) + '</span>';
+const docIcon = d => '<span class="doc-ic t-' + E(d.type.toLowerCase()) + '">' + E(d.type === 'Excel' ? 'XLS' : d.type === 'Word' ? 'DOC' : d.type === 'PowerPoint' ? 'PPT' : d.type === 'Image' ? 'IMG' : d.type.slice(0, 4).toUpperCase()) + '</span>';
 const latestCell = e => e ? '<div class="latest">' + kindIcon(e.kind) + '<div><span>' + E(e.text) + '</span><small class="row-sub">' + (e.cid ? E(nameOf(contact(e.cid))) + ' · ' : '') + when(e.date) + '</small></div></div>' : '<span class="muted">—</span>';
 const nextCell = n => n ? '<span class="next' + (n.date < D.today ? ' late' : n.date === D.today ? ' due' : '') + '">' + E(n.text) + '<small class="row-sub">' + (n.date < D.today ? 'Overdue · ' : '') + when(n.date) + '</small></span>' : '<span class="muted">—</span>';
 
@@ -2342,90 +2388,130 @@ function renderOverview() {
   const attRows = att.map(([k, d, who, what, sub, act]) => '<div class="feed-row">' + kindIcon(k) + '<div><span class="feed-title">' + who + ' <span class="muted">·</span> ' + E(what) + '</span><small class="row-sub">' + E(sub) + '</small></div><div class="feed-end"><small class="muted">' + when(d) + '</small>' + act + '</div></div>').join('');
   const engRows = eng.map(x => { const o = org(x.k), c = o ? null : contact(x.k), top = Object.entries(x.docs).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([d, s]) => doc(d).name + ' ' + mins(s)).join(' · ');
     return '<div class="eng-row"><div class="eng-name">' + (o ? orgLink(o) : contactLink(c)) + '<small class="row-sub">' + plural(x.people.size, 'person', 'people') + ' · ' + [...x.rooms].map(r => room(r).name).join(', ') + '</small></div><div class="eng-bar"><i style="width:' + Math.max(4, Math.round(x.secs / max * 100)) + '%"></i></div><strong>' + mins(x.secs) + '</strong><small class="row-sub eng-docs">' + E(top) + '</small></div>'; }).join('');
-  const byStatus = [...D.orgStatuses, {id: '', name: 'No status', colour: '#d3dbd6'}].map(s => [s, D.orgs.filter(o => !o.archived && (o.status || '') === s.id)]).filter(([, os]) => os.length);
+  const byStatus = [...D.orgStatuses, {id: '', name: 'No status', colour: '#d3dbd6'}].map(s => [s, D.orgs.filter(o => !o.archived && (s.id ? o.statuses.includes(s.id) : !o.statuses.length))]).filter(([, os]) => os.length);
   const total = D.orgs.filter(o => !o.archived).length;
   const statusBlock = '<div class="seg-bar">' + byStatus.map(([s, os]) => '<i style="flex:' + os.length + ';background:' + s.colour + '" title="' + E(s.name) + ': ' + os.length + '"></i>').join('') + '</div>' +
     byStatus.map(([s, os]) => '<div class="seg-row"><i class="seg-dot" style="--s:' + s.colour + '"></i><span class="seg-name">' + E(s.name) + '</span><span class="seg-n">' + os.length + '</span><span class="seg-sites">' + os.map(orgLink).join(', ') + '</span></div>').join('');
   return title('Overview', '<button type="button" class="primary" data-new-update>＋ New update</button>', 'What needs you, who is engaged, and where your organisations stand. Everything here is worked out from the records.') +
     '<div class="ov-grid"><div class="ov-main">' + panel('Needs your attention ' + (att.length ? '<span class="count">' + att.length + '</span>' : ''), attRows || '<p class="pad muted">Nothing needs you right now.</p>', 'feed') +
     panel('Recent activity', ev.map(e => '<div class="feed-row">' + kindIcon(e.kind) + '<div><span class="feed-title">' + (e.cid ? whoLink(contact(e.cid)) : e.oid ? orgLink(org(e.oid)) : '') + '</span><small class="row-sub">' + E(e.text) + '</small></div><div class="feed-end"><small class="muted">' + when(e.date) + '</small></div></div>').join('') || '<p class="pad muted">No activity yet. It appears here as you share rooms and updates.</p>', 'feed') + '</div>' +
-    '<div class="ov-side">' + panel('Most engaged · last 7 days', engRows || '<p class="pad muted">No activity in your rooms this week.</p>', 'eng') +
-    panel('Organisations by status', statusBlock + '<p class="small-note">' + plural(total, 'organisation') + '. ' + link('Edit statuses', 'data-edit-statuses="org"') + '</p>', 'by-status') + '</div></div>';
+    '<div class="ov-side">' + panel('Most engaged · last 7 days', (engRows ? '<p class="pad-note">Time spent on documents in your rooms since ' + day(addDays(D.today, -7)) + ', most first.</p>' : '') + engRows || '<p class="pad muted">No activity in your rooms this week.</p>', 'eng') +
+    panel('Organisations by status', statusBlock + '<p class="small-note">' + plural(total, 'organisation') + (byStatus.reduce((n, [, os]) => n + os.length, 0) > total ? '; some have more than one status' : '') + '. ' + link('Edit statuses', 'data-edit-statuses="org"') + '</p>', 'by-status') + '</div></div>';
 }
 
 /* ---------- Investors ---------- */
 const ORG_COLS = 'grid-template-columns: 44px minmax(190px, 1.6fr) 128px minmax(128px, 1fr) minmax(180px, 1.5fr) minmax(180px, 1.4fr) minmax(140px, 1.1fr);';
 const CON_COLS = 'grid-template-columns: 44px minmax(180px, 1.5fr) minmax(140px, 1fr) 128px minmax(128px, 1fr) minmax(180px, 1.5fr) minmax(180px, 1.4fr);';
+const hasStatus = (x, f) => f === '-' ? !x.statuses.length : x.statuses.includes(f);
 function filteredOrgs() {
   const f = S.f, q = f.q.toLowerCase();
-  return D.orgs.filter(o => !o.archived && (!q || (o.name + ' ' + o.focus + ' ' + contactsOf(o.id).map(nameOf).join(' ')).toLowerCase().includes(q)) && (!f.status || (o.status || '-') === f.status) &&
+  return D.orgs.filter(o => !o.archived && (!q || (o.name + ' ' + o.focus + ' ' + contactsOf(o.id).map(nameOf).join(' ')).toLowerCase().includes(q)) && (!f.status || hasStatus(o, f.status)) &&
     (!f.segment || segOfOrg(o.id).some(g => g.id === f.segment) || contactsOf(o.id).some(c => segOfContact(c).some(g => g.id === f.segment))) && (!f.type || o.type === f.type) && (!f.owner || o.owner === f.owner));
 }
 function filteredContacts() {
   const f = S.f, q = f.q.toLowerCase();
-  return D.contacts.filter(c => !c.archived && (!q || (nameOf(c) + ' ' + c.title + ' ' + c.email + ' ' + orgName(c)).toLowerCase().includes(q)) && (!f.status || (c.status || '-') === f.status) &&
+  return D.contacts.filter(c => !c.archived && (!q || (nameOf(c) + ' ' + c.title + ' ' + c.email + ' ' + orgName(c)).toLowerCase().includes(q)) && (!f.status || hasStatus(c, f.status)) &&
     (!f.segment || segOfContact(c).some(g => g.id === f.segment)) && (!f.type || (c.org && org(c.org).type === f.type)) && (!f.owner || (c.org && org(c.org).owner === f.owner)));
 }
+// Sort keys: the first status in the list's order, segment names, the latest event, rooms with access, the next step's date.
+const statusRank = kind => x => { const i = (kind === 'org' ? D.orgStatuses : D.contactStatuses).findIndex(s => x.statuses.includes(s.id)); return i < 0 ? null : i; };
+const orgSegs = o => [...new Map([...segOfOrg(o.id), ...contactsOf(o.id).flatMap(segOfContact)].map(g => [g.id, g])).values()];
+const ORG_KEYS = {name: o => o.name, status: statusRank('org'), segments: o => orgSegs(o).map(g => g.name).sort().join(', '), latest: o => latestOfOrg(o.id)?.date, rooms: o => new Set(sharesOfOrg(o.id).filter(isOpen).map(s => s.room)).size || null, next: o => o.next?.date};
+const CON_KEYS = {name: c => c.last + ' ' + c.first, org: c => orgName(c), status: statusRank('contact'), segments: c => segOfContact(c).map(g => g.name).sort().join(', '), latest: c => latestOfContact(c.id)?.date, rooms: c => sharesOf(c).filter(isOpen).length || null};
+const headEdit = (attr, what) => '<button type="button" class="head-edit" ' + attr + ' aria-label="Edit ' + what + '" title="Edit ' + what + '">' + i15(I.edit) + '</button>';
 function renderInvestors() {
-  const orgs = S.inv === 'orgs', statuses = orgs ? D.orgStatuses : D.contactStatuses, f = S.f;
+  const orgs = S.inv === 'orgs', statuses = orgs ? D.orgStatuses : D.contactStatuses, f = S.f, kind = orgs ? 'org' : 'contact', tbl = orgs ? 'orgs' : 'contacts';
   const opt = (k, label, items) => '<label>' + label + '<select data-f="' + k + '"><option value="">All</option>' + items.map(([v, t]) => '<option value="' + E(v) + '"' + (f[k] === v ? ' selected' : '') + '>' + E(t) + '</option>').join('') + '</select></label>';
   const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 190px;">Search<input type="search" data-f="q" placeholder="Name, focus, person" value="' + E(f.q) + '"></label>' +
     opt('status', 'Status', [...statuses.map(s => [s.id, s.name]), ['-', 'No status']]) + opt('segment', 'Segment', D.segments.map(g => [g.id, g.name])) + opt('type', 'Type', D.settings.orgTypes.map(t => [t, t])) + opt('owner', 'Owner', D.team.map(m => [m.id, m.name])) +
     '<button type="button" class="text-link" data-f-reset>Reset</button></div></div>';
-  const rows = orgs ? filteredOrgs() : filteredContacts(), ids = rows.map(r => r.id), sel = S.sel.filter(id => ids.includes(id));
+  const rows = sortRows(tbl, orgs ? filteredOrgs() : filteredContacts(), orgs ? ORG_KEYS : CON_KEYS), ids = rows.map(r => r.id), sel = S.sel.filter(id => ids.includes(id));
   const bulk = sel.length ? '<div class="bulkbar" role="toolbar" aria-label="Selected"><strong>' + sel.length + ' selected</strong><button type="button" data-bulk="segment">' + i15(I.tag) + ' Add to segment</button><button type="button" data-bulk="status">Set status</button><button type="button" data-bulk="share">' + i15(I.share) + ' Share room</button><button type="button" data-bulk="update">' + i15(I.updates) + ' Send update</button>' + (orgs ? '<button type="button" data-bulk="owner">Set owner</button>' : '') + '<button type="button" class="text-link" data-bulk="clear">Clear</button></div>' : '';
   const chk = id => '<input type="checkbox" class="row-check" data-sel="' + id + '"' + (sel.includes(id) ? ' checked' : '') + ' aria-label="Select">';
   const all = '<input type="checkbox" class="row-check" data-sel-all' + (sel.length && sel.length === ids.length ? ' checked' : '') + ' aria-label="Select all">';
+  const statusHead = sortHead(tbl, 'status', 'Status') + headEdit('data-edit-statuses="' + kind + '"', 'statuses'), segHead = sortHead(tbl, 'segments', 'Segments') + headEdit('data-edit-segments', 'segments');
   let body;
   if (S.layout === 'board') body = renderBoard(rows, orgs);
-  else if (orgs) body = list(ORG_COLS, [all, 'Organisation', 'Status', 'Segments', 'Latest activity', 'Data rooms', 'Next step'], rows.map(o => {
-    const cs = contactsOf(o.id), sh = sharesOfOrg(o.id).filter(s => !s.revoked), byRoom = [...new Set(sh.map(s => s.room))].map(r => { const ss = sh.filter(s => s.room === r); const best = ss.find(s => accessOf(s) === 'Ending soon') || ss.find(s => accessOf(s) === 'CDA pending') || ss.find(s => accessOf(s) === 'Opened') || ss[0]; return accessChip(best) + (ss.length > 1 ? '<small class="row-sub">' + ss.filter(s => s.opened).length + ' of ' + ss.length + ' opened</small>' : ''); });
-    const segs = [...new Map([...segOfOrg(o.id), ...cs.flatMap(segOfContact)].map(g => [g.id, g])).values()];
-    return row(ORG_COLS, [chk(o.id), orgLink(o) + '<small class="row-sub">' + E(o.type) + ' · ' + E(o.location) + ' · ' + plural(cs.length, 'contact') + '</small>', statusChip('org', o.id, o.status), segs.map(g => segChip(g)).join('') || '<span class="muted">—</span>', latestCell(latestOfOrg(o.id)), byRoom.join('') || '<span class="muted">—</span>', nextCell(o.next) + (o.next ? '<small class="row-sub">' + E(member(o.owner)?.name || '') + '</small>' : '')], sel.includes(o.id) ? 'current' : '');
-  }), 1080, '', D.orgs.length ? '' : 'No organisations yet. Add one, or import your list with Claude or ChatGPT.');
-  else body = list(CON_COLS, [all, 'Contact', 'Organisation', 'Status', 'Segments', 'Latest activity', 'Data rooms'], rows.map(c => row(CON_COLS, [chk(c.id), contactLink(c) + '<small class="row-sub">' + E(c.title) + '</small>', c.org ? orgLink(org(c.org)) : '<span class="muted">On their own</span>', statusChip('contact', c.id, c.status), segOfContact(c).map(g => segChip(g)).join('') || '<span class="muted">—</span>', latestCell(latestOfContact(c.id)), sharesOf(c).filter(s => !s.revoked).map(accessChip).join('') || '<span class="muted">—</span>'], sel.includes(c.id) ? 'current' : '')), 1120, '', D.contacts.length ? '' : 'No contacts yet. Add people to an organisation, or on their own, such as angels and advisors.');
-  return title('Investors', '<button type="button" data-new-contact>＋ Add contact</button><button type="button" class="primary" data-new-org>＋ Add organisation</button>', 'Everyone you share with: investors, board members, advisors, experts and grant bodies.') +
-    '<div class="inv-bar">' + seg([['orgs', 'Organisations', 'building'], ['contacts', 'Contacts', 'person']], S.inv, 'data-inv', 'Show') + seg([['table', 'Table', 'list'], ['board', 'Board', 'grid']], S.layout, 'data-layout', 'Layout') +
-    '<span class="inv-tools">' + link('Edit statuses', 'data-edit-statuses="' + (orgs ? 'org' : 'contact') + '"') + link('Edit segments', 'data-edit-segments') + '</span>' + assistants('Import with', 'Import this list of investors into TrialAgents Fundraise. Match existing organisations, and ask me before adding anyone.') + '</div>' +
+  else if (orgs) body = list(ORG_COLS, [all, sortHead(tbl, 'name', 'Organisation'), statusHead, segHead, sortHead(tbl, 'latest', 'Latest activity'), sortHead(tbl, 'rooms', 'Data rooms'), sortHead(tbl, 'next', 'Next step')], rows.map(o => {
+    const cs = contactsOf(o.id), sh_ = sharesOfOrg(o.id).filter(s => !s.revoked), byRoom = [...new Set(sh_.map(s => s.room))].map(r => { const ss = sh_.filter(s => s.room === r); const best = ss.find(s => accessOf(s) === 'Ending soon') || ss.find(s => accessOf(s) === 'CDA pending') || ss.find(s => accessOf(s) === 'Opened') || ss[0]; return accessChip(best) + (ss.length > 1 ? '<small class="row-sub">' + ss.filter(s => s.opened).length + ' of ' + ss.length + ' opened</small>' : ''); });
+    return row(ORG_COLS, [chk(o.id), orgLink(o) + '<small class="row-sub">' + E(o.type) + ' · ' + E(o.location) + ' · ' + plural(cs.length, 'contact') + '</small>', statusCell('org', o.id, o.statuses), segCell('org', o.id), latestCell(latestOfOrg(o.id)), byRoom.join('') || '<span class="muted">—</span>', nextCell(o.next) + (o.next ? '<small class="row-sub">' + E(member(o.owner)?.name || '') + '</small>' : '')], sel.includes(o.id) ? 'current' : '');
+  }), 1080, '', D.orgs.length ? '' : 'No organisations yet. Add your first investor.');
+  else body = list(CON_COLS, [all, sortHead(tbl, 'name', 'Contact'), sortHead(tbl, 'org', 'Organisation'), statusHead, segHead, sortHead(tbl, 'latest', 'Latest activity'), sortHead(tbl, 'rooms', 'Data rooms')], rows.map(c => row(CON_COLS, [chk(c.id), contactLink(c) + '<small class="row-sub">' + E(c.title) + '</small>', c.org ? orgLink(org(c.org)) : '<span class="muted">On their own</span>', statusCell('contact', c.id, c.statuses), segCell('contact', c.id), latestCell(latestOfContact(c.id)), sharesOf(c).filter(s => !s.revoked).map(accessChip).join('') || '<span class="muted">—</span>'], sel.includes(c.id) ? 'current' : '')), 1120, '', D.contacts.length ? '' : 'No contacts yet. Add people to an organisation, or on their own, such as angels and advisors.');
+  return title('Investors', '<button type="button" class="primary" data-new-investor>＋ Add investor</button>', 'Everyone you share with: investors, board members, advisors, experts and grant bodies.') +
+    '<div class="inv-bar">' + seg([['orgs', 'Organisations', 'building'], ['contacts', 'Contacts', 'person']], S.inv, 'data-inv', 'Show') + seg([['table', 'Table', 'list'], ['board', 'Board', 'grid']], S.layout, 'data-layout', 'Layout') + '</div>' +
     filters + bulk + body;
 }
-// Board: one column per status; drag a card to change its status (or use its chip on touch screens).
+// Board: one column per status. A record with several statuses shows in each of their columns.
+// Dragging a card from one column to another swaps that status; dropping it on No status clears its statuses.
 function renderBoard(rows, orgs) {
   const statuses = orgs ? D.orgStatuses : D.contactStatuses, kind = orgs ? 'org' : 'contact';
-  const cols = [...statuses, {id: '', name: 'No status', colour: '#c9d3ce'}].map(s => { const items = rows.filter(r => (r.status || '') === s.id);
+  const cols = [...statuses, {id: '', name: 'No status', colour: '#c9d3ce'}].map(s => { const items = rows.filter(r => s.id ? r.statuses.includes(s.id) : !r.statuses.length);
     return '<section class="board-col" data-drop-status="' + kind + '|' + s.id + '"><header><i class="seg-dot" style="--s:' + s.colour + '"></i><strong>' + E(s.name) + '</strong><span>' + items.length + '</span></header>' +
-      items.map(r => '<article class="board-card" draggable="true" data-drag="' + kind + '|' + r.id + '">' + (orgs ? orgLink(r) + '<small class="row-sub">' + E(r.type) + '</small>' + (r.next ? nextCell(r.next) : '') : contactLink(r) + '<small class="row-sub">' + E(r.title) + (r.org ? ' · ' + E(orgName(r)) : '') + '</small>') +
+      items.map(r => '<article class="board-card" draggable="true" data-drag="' + kind + '|' + r.id + '|' + s.id + '">' + (orgs ? orgLink(r) + '<small class="row-sub">' + E(r.type) + '</small>' + (r.next ? nextCell(r.next) : '') : contactLink(r) + '<small class="row-sub">' + E(r.title) + (r.org ? ' · ' + E(orgName(r)) : '') + '</small>') +
+        (r.statuses.length > 1 ? '<small class="row-sub">Also ' + E(statuses.filter(x => x.id !== s.id && r.statuses.includes(x.id)).map(x => x.name).join(', ')) + '</small>' : '') +
         '<div class="board-foot">' + [...new Map((orgs ? sharesOfOrg(r.id) : sharesOf(r)).filter(x => isOpen(x)).map(x => [x.room, x])).values()].map(accessChip).join('') + '</div></article>').join('') + '</section>'; }).join('');
-  return '<div class="board">' + cols + '</div><p class="small-note">Drag a card to another column to change its status.</p>';
+  return '<div class="board">' + cols + '</div><p class="small-note">Drag a card to another column to change that status. ' + link('Edit statuses', 'data-edit-statuses="' + kind + '"') + '</p>';
 }
 
-/* ---------- Status picker (popover) ---------- */
-// Type to find or create: Enter on a new name creates the option in that list and sets it.
-function statusPopover(anchor, kind, ids) {
+/* ---------- Pickers (popover): statuses and segments, several per record ---------- */
+// Type to find or create; Enter ticks an exact match or creates the name. The popover stays open for more ticks.
+function pickPopover(anchor, o) {
   closePop();
-  const list = kind === 'org' ? D.orgStatuses : D.contactStatuses, cur = ids.length === 1 ? (kind === 'org' ? org(ids[0]) : contact(ids[0])).status : null;
-  const pop = document.createElement('div'); pop.className = 'popover'; pop.id = 'popover'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Status');
-  const draw = q => { const m = list.filter(s => s.name.toLowerCase().includes(q.toLowerCase())), exact = list.some(s => s.name.toLowerCase() === q.trim().toLowerCase());
-    pop.querySelector('.pop-list').innerHTML = m.map(s => '<button type="button" data-pick-status="' + s.id + '"><i class="seg-dot" style="--s:' + s.colour + '"></i>' + E(s.name) + (cur === s.id ? i15(I.check) : '') + '</button>').join('') +
-      (q.trim() && !exact ? '<button type="button" class="create" data-create-status>' + i15(I.plus) + ' Create “' + E(q.trim()) + '”</button>' : '') + '<button type="button" data-pick-status="">No status' + (cur === '' ? i15(I.check) : '') + '</button>'; };
-  pop.innerHTML = '<input type="text" placeholder="Find or create a status" aria-label="Find or create a status"><div class="pop-list"></div><div class="pop-foot">' + (ids.length > 1 ? '<small>' + plural(ids.length, kind === 'org' ? 'organisation' : 'contact') + '</small>' : '<small>Shared by every ' + (kind === 'org' ? 'organisation' : 'contact') + '</small>') + link('Edit statuses', 'data-edit-statuses="' + kind + '"') + '</div>';
-  // Inside the drawer (a modal dialog) the popover must live in the dialog to appear above it.
+  const pop = document.createElement('div'); pop.className = 'popover'; pop.id = 'popover'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', o.label);
+  pop.innerHTML = '<input type="text" placeholder="' + E(o.placeholder) + '" aria-label="' + E(o.placeholder) + '"><div class="pop-list" role="listbox" aria-multiselectable="true"></div><div class="pop-foot">' + o.foot + '</div>';
+  const input = pop.querySelector('input'), box = pop.querySelector('.pop-list');
+  const draw = () => { const q = input.value.trim(), ql = q.toLowerCase(), items = o.items(), m = items.filter(x => x.name.toLowerCase().includes(ql)), exact = items.some(x => x.name.toLowerCase() === ql);
+    box.innerHTML = m.map(x => '<button type="button" role="option" aria-selected="' + (x.state === 'on') + '" data-pick="' + x.id + '"><i class="pop-check ' + x.state + '">' + (x.state === 'on' ? i15(I.check) : x.state === 'part' ? '–' : '') + '</i>' + (x.colour ? '<i class="seg-dot" style="--s:' + x.colour + '"></i>' : '') + '<span>' + E(x.name) + '</span>' + (x.note ? '<small>' + E(x.note) + '</small>' : '') + '</button>').join('') +
+      (q && !exact ? '<button type="button" class="create" data-pick-create>' + i15(I.plus) + ' Create “' + E(q) + '”</button>' : '') + (!items.length && !q ? '<p class="pop-empty">None yet. Type a name to create one.</p>' : ''); };
   const host = anchor.closest('dialog') || document.body, r = anchor.getBoundingClientRect(); host.append(pop);
-  if (host === document.body) { pop.style.top = Math.max(8, Math.min(window.innerHeight - 330, r.bottom + 6)) + 'px'; pop.style.left = Math.max(8, Math.min(window.innerWidth - 280, r.left)) + 'px'; }
-  else { const h = host.getBoundingClientRect(); pop.style.position = 'absolute'; pop.style.top = (r.bottom - h.top + host.scrollTop + 6) + 'px'; pop.style.left = Math.max(8, Math.min(h.width - 280, r.left - h.left)) + 'px'; }
-  const input = pop.querySelector('input'); draw(''); input.focus();
-  const apply = sid => { ids.forEach(id => { const x = kind === 'org' ? org(id) : contact(id), before = (kind === 'org' ? orgStatus : contactStatus)(x.status)?.name || 'No status'; x.status = sid; D.log.unshift([D.today, D.user.name, 'App', 'Status', (kind === 'org' ? x.name : nameOf(x)) + ': ' + before + ' → ' + ((kind === 'org' ? orgStatus : contactStatus)(sid)?.name || 'No status')]); }); closePop(); render(); refreshPanel(); notify('Status set for ' + plural(ids.length, kind === 'org' ? 'organisation' : 'contact') + '.'); };
-  input.oninput = () => draw(input.value);
-  input.onkeydown = e => { if (e.key === 'Escape') closePop(); if (e.key === 'Enter') { e.preventDefault(); const q = input.value.trim(); if (!q) return; const hit = list.find(s => s.name.toLowerCase() === q.toLowerCase()) || list.find(s => s.name.toLowerCase().includes(q.toLowerCase())); hit && hit.name.toLowerCase() === q.toLowerCase() ? apply(hit.id) : create(q); } };
-  const create = q => { const s = {id: (kind === 'org' ? 'os' : 'cs') + Date.now().toString(36).slice(-4), name: q, colour: freeColour(list)}; list.push(s); apply(s.id); };
-  pop.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pickStatus != null) apply(b.dataset.pickStatus); else if (b.dataset.createStatus != null) create(input.value.trim()); };
+  if (host === document.body) { pop.style.top = Math.max(8, Math.min(window.innerHeight - 340, r.bottom + 6)) + 'px'; pop.style.left = Math.max(8, Math.min(window.innerWidth - 290, r.left)) + 'px'; }
+  else { const h = host.getBoundingClientRect(); pop.style.position = 'absolute'; pop.style.top = (r.bottom - h.top + host.scrollTop + 6) + 'px'; pop.style.left = Math.max(8, Math.min(h.width - 290, r.left - h.left)) + 'px'; }
+  // After each change: redraw the page behind, and the cell in a panel (the panel itself stays as it is).
+  const after = () => { render(); if (o.cell && anchor.closest('dialog')) { const t = document.createElement('div'); t.innerHTML = o.cell(); const n = t.firstElementChild; anchor.replaceWith(n); anchor = n; } draw(); input.focus(); };
+  const create = q => { const id = o.create(q); o.toggle(id); input.value = ''; after(); };
+  draw(); input.focus();
+  input.oninput = draw;
+  input.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); anchor.focus(); return; } if (e.key === 'Enter') { e.preventDefault(); const q = input.value.trim(); if (!q) return; const hit = o.items().find(x => x.name.toLowerCase() === q.toLowerCase()); if (hit) { o.toggle(hit.id); input.value = ''; after(); } else create(q); } };
+  pop.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pick) { o.toggle(b.dataset.pick); after(); } else if (b.dataset.pickCreate != null) create(input.value.trim()); };
+}
+function statusPopover(anchor, kind, ids) {
+  const list = kind === 'org' ? D.orgStatuses : D.contactStatuses, rec = id => kind === 'org' ? org(id) : contact(id), noun = kind === 'org' ? 'organisation' : 'contact';
+  pickPopover(anchor, {label: 'Status', placeholder: 'Find or create a status',
+    items: () => list.map(s => { const n = ids.filter(id => rec(id).statuses.includes(s.id)).length; return {id: s.id, name: s.name, colour: s.colour, state: n === ids.length ? 'on' : n ? 'part' : 'off'}; }),
+    toggle: sid => { const s = list.find(x => x.id === sid), on = ids.every(id => rec(id).statuses.includes(sid)); ids.forEach(id => { const x = rec(id); x.statuses = on ? x.statuses.filter(v => v !== sid) : [...x.statuses.filter(v => v !== sid), sid]; });
+      log('Status', (on ? 'Removed ' : 'Added ') + s.name + (on ? ' from ' : ' to ') + (ids.length > 1 ? plural(ids.length, noun) : kind === 'org' ? rec(ids[0]).name : nameOf(rec(ids[0])))); },
+    create: name => { const s = {id: (kind === 'org' ? 'os' : 'cs') + newId(''), name, colour: freeColour(list)}; list.push(s); log('Status', 'Created ' + name); return s.id; },
+    cell: ids.length === 1 ? () => statusCell(kind, ids[0], rec(ids[0]).statuses, anchor.classList.contains('small')) : null,
+    foot: '<small>' + (ids.length > 1 ? plural(ids.length, noun) : 'Shared by every ' + noun) + '</small>' + link('Edit statuses', 'data-edit-statuses="' + kind + '"')});
+}
+// An organisation is in a segment as a whole (contacts added later included), or some of its contacts are ("part").
+const segState = (kind, id, g) => kind === 'org' ? (g.members.some(m => m.org === id) ? 'on' : contactsOf(id).some(c => segOfContact(c).includes(g)) ? 'part' : 'off') : (segOfContact(contact(id)).includes(g) ? 'on' : 'off');
+function joinSegment(g, kind, id) {
+  if (kind === 'org') { g.members = g.members.filter(m => !(m.contact && contact(m.contact).org === id) && m.org !== id); g.members.push({org: id, excluded: []}); return; }
+  const c = contact(id), m = g.members.find(x => x.org && x.org === c.org);
+  if (m && (m.excluded || []).includes(id)) m.excluded = m.excluded.filter(x => x !== id); else if (!g.members.some(x => x.contact === id)) g.members.push({contact: id});
+}
+// Leaving a segment: a contact reached through its whole organisation is excluded instead.
+function leaveSegment(g, kind, id) {
+  if (kind === 'org') { g.members = g.members.filter(m => m.org !== id); return; }
+  const c = contact(id), direct = g.members.find(m => m.contact === id);
+  if (direct) g.members = g.members.filter(m => m !== direct); else { const m = g.members.find(m => m.org && m.org === c.org); if (m) m.excluded = [...(m.excluded || []), id]; }
+}
+function segPopover(anchor, kind, id) {
+  const name = () => kind === 'org' ? org(id).name : nameOf(contact(id));
+  pickPopover(anchor, {label: 'Segments', placeholder: 'Find or create a segment',
+    items: () => D.segments.map(g => { const st = segState(kind, id, g); return {id: g.id, name: g.name, state: st, note: st === 'part' ? 'some contacts' : ''}; }),
+    toggle: gid => { const g = D.segments.find(x => x.id === gid), on = segState(kind, id, g) === 'on'; (on ? leaveSegment : joinSegment)(g, kind, id); log('Segment', (on ? 'Removed ' : 'Added ') + name() + (on ? ' from ' : ' to ') + g.name); },
+    create: n => { const g = {id: newId('g'), name: n, members: []}; D.segments.push(g); log('Segment', 'Created ' + n); return g.id; },
+    cell: () => segCell(kind, id),
+    foot: '<small>' + (kind === 'org' ? 'Ticks the whole organisation' : 'For this contact only') + '</small>' + link('Edit segments', 'data-edit-segments')});
 }
 const PALETTE = ['#5b7bd0', '#2f8a64', '#8a5a2b', '#1f7a8c', '#8538a4', '#cd6835', '#c8553f', '#536478', '#e0a72e', '#7fb89c'];
 const freeColour = list => PALETTE.find(c => !list.some(s => s.colour.toLowerCase() === c)) || PALETTE[list.length % PALETTE.length];
 const closePop = () => $('#popover')?.remove();
-document.addEventListener('mousedown', e => { if ($('#popover') && !e.target.closest('#popover') && !e.target.closest('[data-status-pick],[data-bulk]')) closePop(); });
+document.addEventListener('mousedown', e => { if ($('#popover') && !e.target.closest('#popover') && !e.target.closest('[data-status-pick],[data-seg-cell],[data-bulk]')) closePop(); });
 
-/* ---------- Segments ---------- */
+/* ---------- Segments: add many at once (selection bar), and edit the list ---------- */
 // Add the selected organisations (whole, or some contacts) and contacts to existing or new segments.
 function segmentDrawer(orgIds, contactIds) {
   S.segDraft = {orgs: Object.fromEntries(orgIds.map(id => [id, {whole: true, picked: contactsOf(id).map(c => c.id)}])), contacts: contactIds, segs: [], fresh: ''};
@@ -2443,29 +2529,19 @@ function drawSegments() {
 }
 function saveSegments() {
   const d = S.segDraft, fresh = ($('#seg-new')?.value || '').trim(); let targets = d.segs.map(id => D.segments.find(g => g.id === id));
-  if (fresh) { let g = D.segments.find(x => x.name.toLowerCase() === fresh.toLowerCase()); if (!g) { g = {id: 'g' + Date.now().toString(36).slice(-4), name: fresh, members: []}; D.segments.push(g); } targets.push(g); }
+  if (fresh) { let g = D.segments.find(x => x.name.toLowerCase() === fresh.toLowerCase()); if (!g) { g = {id: newId('g'), name: fresh, members: []}; D.segments.push(g); } targets.push(g); }
   if (!targets.length) return notify('Pick a segment or type a new one.');
   for (const g of targets) {
-    for (const [oid, x] of Object.entries(d.orgs)) {
-      g.members = g.members.filter(m => m.org !== oid && !(m.contact && contact(m.contact).org === oid && x.whole));
-      if (x.whole) g.members.push({org: oid, excluded: []}); else x.picked.forEach(cid => g.members.some(m => m.contact === cid) || g.members.push({contact: cid}));
-    }
-    d.contacts.forEach(cid => g.members.some(m => m.contact === cid) || g.members.push({contact: cid}));
-    D.log.unshift([D.today, D.user.name, 'App', 'Segment', 'Added ' + plural(Object.keys(d.orgs).length + d.contacts.length, 'selection') + ' to ' + g.name]);
+    for (const [oid, x] of Object.entries(d.orgs)) { if (x.whole) joinSegment(g, 'org', oid); else x.picked.forEach(cid => joinSegment(g, 'contact', cid)); }
+    d.contacts.forEach(cid => joinSegment(g, 'contact', cid));
+    log('Segment', 'Added ' + plural(Object.keys(d.orgs).length + d.contacts.length, 'selection') + ' to ' + g.name);
   }
   S.sel = []; closeDrawer(); render(); notify('Added to ' + targets.map(g => g.name).join(', ') + '.');
 }
-// Remove one membership. For a contact reached through its whole organisation, the contact is excluded instead.
-function removeFromSegment(key) {
-  const [gid, kind, id] = key.split('|'), g = D.segments.find(x => x.id === gid);
-  if (kind === 'org') g.members = g.members.filter(m => m.org !== id);
-  else { const c = contact(id), direct = g.members.find(m => m.contact === id); if (direct) g.members = g.members.filter(m => m !== direct); else { const m = g.members.find(m => m.org === c.org); if (m) m.excluded = [...(m.excluded || []), id]; } }
-  render(); notify('Removed from ' + g.name + '.');
-}
 function editSegmentsDrawer() {
-  drawer('Edit segments', '<p class="drawer-lead">Rename a segment to the name of another to merge them. Deleting a segment never deletes anyone.</p>' +
+  drawer('Edit segments', '<p class="drawer-lead">Rename a segment to the name of another to merge them. Deleting a segment never deletes anyone. You can also tick segments straight in any Segments cell.</p>' +
     D.segments.map(g => '<div class="list-edit"><input data-seg-name="' + g.id + '" value="' + E(g.name) + '" aria-label="Segment name"><small class="muted">' + plural(AU.membersOf(D, g).length, 'contact') + '</small><button type="button" class="icon-btn" data-seg-delete="' + g.id + '" aria-label="Delete ' + E(g.name) + '">' + i15(I.x) + '</button></div>').join('') +
-    '<label class="field">New segment<input id="seg-add" placeholder="Name"></label>' + assistants('Fill segments with', 'Look at my investors and suggest segments, then add them once I approve.'), '<button type="button" class="primary" data-seg-edits>Save</button>');
+    '<label class="field">New segment<input id="seg-add" placeholder="Name"></label>', '<button type="button" class="primary" data-seg-edits>Save</button>');
 }
 function saveSegmentEdits() {
   for (const inp of $$('[data-seg-name]')) {
@@ -2473,21 +2549,22 @@ function saveSegmentEdits() {
     const other = D.segments.find(x => x !== g && x.name.toLowerCase() === name.toLowerCase());
     if (other) { g.members.forEach(m => other.members.some(o => (m.org && o.org === m.org) || (m.contact && o.contact === m.contact)) || other.members.push(m)); D.segments.splice(D.segments.indexOf(g), 1); notify(g.name + ' merged into ' + other.name + '.'); } else g.name = name;
   }
-  const add = $('#seg-add')?.value.trim(); if (add && !D.segments.some(g => g.name.toLowerCase() === add.toLowerCase())) D.segments.push({id: 'g' + Date.now().toString(36).slice(-4), name: add, members: []});
+  const add = $('#seg-add')?.value.trim(); if (add && !D.segments.some(g => g.name.toLowerCase() === add.toLowerCase())) D.segments.push({id: newId('g'), name: add, members: []});
   closeDrawer(); render();
 }
 
 /* ---------- Statuses, labels and types: one list editor ---------- */
-const LISTS = {org: ['Organisation statuses', () => D.orgStatuses, 'os', id => D.orgs.filter(o => o.status === id), (x, v) => x.status = v],
-  contact: ['Contact statuses', () => D.contactStatuses, 'cs', id => D.contacts.filter(c => c.status === id), (x, v) => x.status = v],
-  label: ['Update labels', () => D.labels, 'l', id => D.updates.filter(u => u.labels.includes(id)), (x, v, old) => x.labels = [...new Set(x.labels.map(l => l === old ? v : l).filter(Boolean))]]};
+const swapIn = key => (x, v, old) => x[key] = [...new Set(x[key].map(s => s === old ? v : s).filter(Boolean))];
+const LISTS = {org: ['Organisation statuses', () => D.orgStatuses, 'os', id => D.orgs.filter(o => o.statuses.includes(id)), swapIn('statuses')],
+  contact: ['Contact statuses', () => D.contactStatuses, 'cs', id => D.contacts.filter(c => c.statuses.includes(id)), swapIn('statuses')],
+  label: ['Update labels', () => D.labels, 'l', id => D.updates.filter(u => u.labels.includes(id)), swapIn('labels')]};
 function listEditor(kind) {
   const [name, items, , usedBy] = LISTS[kind];
   return '<div class="list-editor" data-list="' + kind + '">' + items().map((s, i) => '<div class="list-edit"><input type="color" value="' + s.colour + '" data-li-colour="' + kind + '|' + s.id + '" aria-label="Colour"><input data-li-name="' + kind + '|' + s.id + '" value="' + E(s.name) + '" aria-label="Name"><small class="muted">' + usedBy(s.id).length + '</small>' +
     '<button type="button" class="icon-btn" data-li-move="' + kind + '|' + s.id + '|-1"' + (i ? '' : ' disabled') + ' aria-label="Move up">↑</button><button type="button" class="icon-btn" data-li-move="' + kind + '|' + s.id + '|1"' + (i < items().length - 1 ? '' : ' disabled') + ' aria-label="Move down">↓</button><button type="button" class="icon-btn" data-li-delete="' + kind + '|' + s.id + '" aria-label="Delete ' + E(s.name) + '">' + i15(I.x) + '</button></div>').join('') +
     '<div class="list-edit add"><input data-li-add="' + kind + '" placeholder="Add ' + (kind === 'label' ? 'a label' : 'a status') + ' and press Enter" aria-label="Add"></div></div>';
 }
-function listDrawer(kind) { drawer(LISTS[kind][0], '<p class="drawer-lead">' + (kind === 'label' ? 'Labels are yours; every update can have any of them.' : 'One list for every ' + (kind === 'org' ? 'organisation' : 'contact') + ' in the workspace. Rename to an existing name to merge. You can also type a new status straight into any Status cell.') + '</p>' + listEditor(kind) + '<div class="btn-row"><button type="button" class="primary" data-close>Done</button></div>'); }
+function listDrawer(kind) { drawer(LISTS[kind][0], '<p class="drawer-lead">' + (kind === 'label' ? 'Labels are yours; every update can have any of them.' : 'One list for every ' + (kind === 'org' ? 'organisation' : 'contact') + ' in the workspace; each can have several. Rename to an existing name to merge. You can also tick or type a new status straight in any Status cell.') + '</p>' + listEditor(kind) + '<div class="btn-row"><button type="button" class="primary" data-close>Done</button></div>'); }
 function listChange(kind, id, field, value) {
   const [, items, , usedBy, setter] = LISTS[kind], list = items(), s = list.find(x => x.id === id); if (!s) return;
   if (field === 'colour') s.colour = value;
@@ -2509,10 +2586,10 @@ function orgDrawer(oid) {
     sh.filter(s => s.room === rid).map(s => '<div class="ra-row"><span>' + E(nameOf(contact(s.contact))) + '</span>' + accessChip(s) + '<small class="muted">' + (s.last ? 'Last visit ' + when(s.last) + ' · ' + mins(secondsOf(s)) : 'Not opened') + (isOpen(s) ? ' · until ' + day(s.ends) : '') + '</small></div>').join('') + '</div>'; }).join('');
   drawer(E(o.name), '<p class="drawer-lead">' + E(o.type) + ' · ' + E(o.location) + ' · ' + E(o.website) + '<br>' + E(o.focus) + '</p>' +
     '<div class="org-actions"><button type="button" data-share-to="org|' + oid + '">' + i15(I.share) + ' Share room</button><button type="button" data-update-to="org|' + oid + '">' + i15(I.updates) + ' Send update</button><button type="button" data-record-to="org|' + oid + '">' + i15(I.calendar) + ' Record update</button></div>' +
-    '<dl class="facts"><dt>Status</dt><dd>' + statusChip('org', oid, o.status) + '</dd><dt>Segments</dt><dd>' + (segOfOrg(oid).map(g => segChip(g, g.id + '|org|' + oid)).join('') || '<span class="muted">None</span>') + ' ' + link('Add', 'data-seg-for="org|' + oid + '"') + '</dd>' +
+    '<dl class="facts"><dt>Status</dt><dd>' + statusCell('org', oid, o.statuses) + '</dd><dt>Segments</dt><dd>' + segCell('org', oid) + '</dd>' +
     '<dt>Owner</dt><dd><select data-owner="' + oid + '">' + D.team.map(m => '<option value="' + m.id + '"' + (o.owner === m.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '</select></dd>' +
     '<dt>Next step</dt><dd class="next-edit"><input data-next-text="' + oid + '" value="' + E(o.next?.text || '') + '" placeholder="What happens next"><input type="date" data-next-date="' + oid + '" value="' + E(o.next?.date || '') + '"></dd></dl>' +
-    '<h3 class="sub-h">Contacts <small class="muted">' + cs.length + '</small></h3><div class="contact-list">' + cs.map(c => '<div class="contact-line"><div>' + contactLink(c) + '<small class="row-sub">' + E(c.title) + ' · ' + E(c.email) + '</small></div>' + statusChip('contact', c.id, c.status, true) + '</div>').join('') + link('＋ Add contact', 'data-new-contact="' + oid + '"') + '</div>' +
+    '<h3 class="sub-h">Contacts <small class="muted">' + cs.length + '</small></h3><div class="contact-list">' + cs.map(c => '<div class="contact-line"><div>' + contactLink(c) + '<small class="row-sub">' + E(c.title) + ' · ' + E(c.email) + '</small></div>' + statusCell('contact', c.id, c.statuses, true) + '</div>').join('') + link('＋ Add contact', 'data-new-investor="person|' + oid + '"') + '</div>' +
     (cda ? '<h3 class="sub-h">CDA</h3>' + cdaSteps(cda) + (cda.final ? '<p class="small-note">Counts for every room shared with ' + E(o.name) + '. ' + link('Undo final', 'data-cda-undo="' + oid + '"') + '</p>' : cda.returned ? '<button type="button" class="primary" data-cda-final="' + oid + '">Confirm CDA</button>' : '<p class="small-note">' + link('Mark final', 'data-cda-final="' + oid + '"') + ' if it was signed outside the app.</p>') : '') +
     (roomsHtml ? '<h3 class="sub-h">Data rooms</h3>' + roomsHtml : '') +
     '<h3 class="sub-h">Activity</h3><div class="timeline">' + (ev.map(e => '<div class="tl-row">' + kindIcon(e.kind, 'sm') + '<span>' + E(e.text) + (e.cid ? ' <span class="muted">· ' + E(nameOf(contact(e.cid))) + '</span>' : '') + '</span><small class="muted">' + when(e.date) + '</small></div>').join('') || '<p class="muted">No activity yet.</p>') + '</div>' +
@@ -2525,7 +2602,7 @@ function contactDrawer(cid) {
   const c = contact(cid), sh = sharesOf(c), ev = eventsOfContact(cid).slice(0, 12), cda = !c.org ? cdaFor(c) : null;
   drawer(E(nameOf(c)), '<p class="drawer-lead">' + E(c.title) + (c.org ? ' · ' + orgLink(org(c.org)) : ' · on their own') + '<br>' + E(c.email) + (c.phone ? ' · ' + E(c.phone) : '') + '</p>' +
     '<div class="org-actions"><button type="button" data-share-to="contact|' + cid + '">' + i15(I.share) + ' Share room</button><button type="button" data-update-to="contact|' + cid + '">' + i15(I.updates) + ' Send update</button><button type="button" data-record-to="contact|' + cid + '">' + i15(I.calendar) + ' Record update</button></div>' +
-    '<dl class="facts"><dt>Status</dt><dd>' + statusChip('contact', cid, c.status) + '</dd><dt>Segments</dt><dd>' + (segOfContact(c).map(g => segChip(g, g.id + '|contact|' + cid)).join('') || '<span class="muted">None</span>') + ' ' + link('Add', 'data-seg-for="contact|' + cid + '"') + '</dd>' +
+    '<dl class="facts"><dt>Status</dt><dd>' + statusCell('contact', cid, c.statuses) + '</dd><dt>Segments</dt><dd>' + segCell('contact', cid) + '</dd>' +
     (cda ? '<dt>CDA</dt><dd>' + cdaTag(cdaStatus(cda)) + (cda.returned && !cda.final ? ' ' + link('Confirm CDA', 'data-cda-final="' + cid + '"') : '') + '</dd>' : '') + '</dl>' +
     (sh.length ? '<h3 class="sub-h">Data rooms</h3>' + sh.map(s => '<div class="ra-row"><button type="button" class="item-link" data-room="' + s.room + '">' + E(room(s.room).name) + '</button>' + accessChip(s) + '<small class="muted">' + (s.last ? 'Last visit ' + when(s.last) + ' · ' + mins(secondsOf(s)) + ' · ' + plural(downloadsOf(s).length, 'download') : 'Not opened') + '</small></div>').join('') : '') +
     '<h3 class="sub-h">Activity</h3><div class="timeline">' + (ev.map(e => '<div class="tl-row">' + kindIcon(e.kind, 'sm') + '<span>' + E(e.text) + '</span><small class="muted">' + when(e.date) + '</small></div>').join('') || '<p class="muted">No activity yet.</p>') + '</div>' +
@@ -2534,11 +2611,16 @@ function contactDrawer(cid) {
 const cdaSteps = (c, noFile) => { const info = {Sent: [c.sent], Downloaded: [c.downloaded], Returned: [c.returned?.date, c.returned?.by], Final: [c.final?.date, c.final?.by]}, at = CDA_STEPS.indexOf(cdaStatus(c));
   return '<ol class="cda-steps">' + CDA_STEPS.map((k, i) => { const [d, by] = info[k]; return '<li class="' + (d ? 'done' : i === at + 1 ? 'next' : '') + (k === 'Final' ? ' final' : '') + '"><i>' + (d ? icon(I.check, 2.4) : '') + '</i><span>' + k + '</span><small>' + (d ? day(d) : k === 'Returned' && c.final ? 'Skipped' : '—') + (by ? '<br>' + E(by) : '') + '</small></li>'; }).join('') + '</ol>' +
     (c.final?.note ? '<p class="small-note">' + E(c.final.note) + '</p>' : '') + (noFile ? '' : c.returned?.doc ? '<div class="files"><span class="file-chip">' + i15(I.file) + '<span>' + E(doc(c.returned.doc).name) + '</span><small>Documents › CDAs</small></span></div>' : c.returned?.file ? '<div class="files"><span class="file-chip">' + i15(I.file) + '<span>' + E(c.returned.file) + '</span><small>Documents › CDAs</small></span></div>' : ''); };
-function newOrgDrawer() {
-  drawer('Add organisation', '<label class="field">Name<input id="no-name" placeholder="e.g. Harbour Life Sciences"></label><div class="grid2"><label class="field">Type<select id="no-type">' + D.settings.orgTypes.map(t => '<option>' + E(t) + '</option>').join('') + '</select></label><label class="field">Status<select id="no-status"><option value="">No status</option>' + D.orgStatuses.map(s => '<option value="' + s.id + '">' + E(s.name) + '</option>').join('') + '</select></label></div>' +
+// One way to add: an organisation (with an optional first contact) or an individual (in an organisation or on their own).
+function addInvestorDrawer(tab, oid) {
+  S.addTab = tab || S.addTab || 'org'; const isOrg = S.addTab === 'org';
+  const form = isOrg ? '<label class="field">Name<input id="no-name" placeholder="e.g. Harbour Life Sciences"></label><div class="grid2"><label class="field">Type<select id="no-type">' + D.settings.orgTypes.map(t => '<option>' + E(t) + '</option>').join('') + '</select></label><label class="field">Status<select id="no-status"><option value="">No status</option>' + D.orgStatuses.map(s => '<option value="' + s.id + '">' + E(s.name) + '</option>').join('') + '</select></label></div>' +
     '<div class="grid2"><label class="field">Website<input id="no-web"></label><label class="field">Location<input id="no-loc"></label></div><label class="field">Focus<input id="no-focus" placeholder="What they invest in, or why they matter"></label>' +
-    '<h3 class="sub-h">First contact <small class="muted">optional</small></h3><div class="grid2"><label class="field">First name<input id="no-cf"></label><label class="field">Last name<input id="no-cl"></label></div><div class="grid2"><label class="field">Title<input id="no-ct"></label><label class="field">Email<input id="no-ce" type="email"></label></div>' +
-    assistants('Find organisations with', 'Suggest organisations that invest in my area and stage, with sources. Add only the ones I approve, without contact details.'), '<button type="button" class="primary" data-save-org>Add organisation</button>');
+    '<h3 class="sub-h">First contact <small class="muted">optional</small></h3><div class="grid2"><label class="field">First name<input id="no-cf"></label><label class="field">Last name<input id="no-cl"></label></div><div class="grid2"><label class="field">Title<input id="no-ct"></label><label class="field">Email<input id="no-ce" type="email"></label></div>'
+    : '<p class="drawer-lead">A person: in an organisation, or on their own, such as an angel, an advisor or a board member.</p>' + contactForm(null, oid);
+  drawer('Add investor', '<div class="add-tabs">' + seg([['org', 'Organisation', 'building'], ['person', 'Individual', 'person']], S.addTab, 'data-add-tab', 'What to add') + '</div>' + form +
+    aiNote('add investors for you: from a spreadsheet or a list of names, or by finding organisations that fit your round, with sources. They ask you before adding anyone', 'Add investors to TrialAgents Fundraise from the list I give you. Match existing organisations and contacts, and ask me before adding anyone.'),
+    isOrg ? '<button type="button" class="primary" data-save-org>Add organisation</button>' : '<button type="button" class="primary" data-save-contact>Add individual</button>');
 }
 function contactForm(c, oid) {
   return '<div class="grid2"><label class="field">First name<input id="nc-f" value="' + E(c?.first || '') + '"></label><label class="field">Last name<input id="nc-l" value="' + E(c?.last || '') + '"></label></div><div class="grid2"><label class="field">Title<input id="nc-t" value="' + E(c?.title || '') + '" placeholder="Partner, board member, KOL…"></label><label class="field">Email<input id="nc-e" type="email" value="' + E(c?.email || '') + '"></label></div>' +
@@ -2590,22 +2672,31 @@ const previewLink = (key, label) => '<button type="button" class="text-link mail
 
 /* ---------- Updates list ---------- */
 const UCOLS = 'grid-template-columns: minmax(260px, 2.2fr) 120px minmax(200px, 1.5fr) 110px 130px 140px;';
+const updDate = u => u.state === 'draft' ? u.date : u.shared.date;
+const UPD_KEYS = {title: u => u.title, state: u => ['draft', 'sent', 'recorded'].indexOf(u.state), aud: u => audienceText(u.audience), date: updDate, opened: u => u.state === 'sent' ? u.recipients.filter(x => x[1]).length : u.state === 'recorded' ? (u.shared.attended || []).length : null, by: u => u.drafted || u.shared?.by || D.user.name};
 const stateTag = u => u.state === 'draft' ? tag('Draft', 'warn') : u.state === 'sent' ? tag('Sent', 'good') : tag(u.shared.how, 'info');
 function renderUpdates() {
-  const f = S.uf, rows = D.updates.filter(u => (!f.state || u.state === f.state) && (!f.label || u.labels.includes(f.label))).sort((a, b) => b.date.localeCompare(a.date));
+  const f = S.uf, rows = sortRows('updates', D.updates.filter(u => (!f.state || u.state === f.state) && (!f.label || u.labels.includes(f.label))).sort((a, b) => updDate(b).localeCompare(updDate(a))), UPD_KEYS);
   return title('Updates', '<button type="button" class="primary" data-new-update>＋ New update</button>', 'Everything you share outside a data room: written updates, decks and files, sent through the app or shared in a meeting.') +
     '<div class="inv-bar">' + seg([['', 'All'], ['draft', 'Drafts'], ['sent', 'Sent'], ['recorded', 'Shared elsewhere']], f.state, 'data-uf-state', 'Show') +
     '<label class="inline-select">Label <select data-uf-label><option value="">All labels</option>' + D.labels.map(l => '<option value="' + l.id + '"' + (f.label === l.id ? ' selected' : '') + '>' + E(l.name) + '</option>').join('') + '</select></label>' +
-    '<span class="inv-tools">' + link('Edit labels', 'data-edit-labels') + '</span>' + assistants('Draft with', 'Draft an investor update for ' + D.company + ' from my notes and what changed in the data rooms since the last one. Save it as a draft; do not send it.') + '</div>' +
-    list(UCOLS, ['Update', 'State', 'Shared with', 'Date', 'Opened', 'By'], rows.map(u => {
+    '<span class="inv-tools">' + link('Edit labels', 'data-edit-labels') + '</span></div>' +
+    list(UCOLS, [sortHead('updates', 'title', 'Update'), sortHead('updates', 'state', 'State'), sortHead('updates', 'aud', 'Shared with'), sortHead('updates', 'date', 'Date'), sortHead('updates', 'opened', 'Opened'), sortHead('updates', 'by', 'By')], rows.map(u => {
       const r = u.state === 'sent' ? u.recipients : [];
       return row(UCOLS, ['<button type="button" class="item-link" data-update="' + u.id + '">' + E(u.title) + '</button><span class="row-sub">' + u.labels.map(l => labelChip(labelOf(l))).join('') + (u.files.length ? ' <small class="muted">' + i15(I.file) + ' ' + u.files.length + '</small>' : '') + '</span>',
-        stateTag(u), E(audienceText(u.audience)) || '<span class="muted">Not chosen yet</span>', when(u.state === 'draft' ? u.date : u.shared.date),
+        stateTag(u), E(audienceText(u.audience)) || '<span class="muted">Not chosen yet</span>', when(updDate(u)),
         u.state === 'sent' ? r.filter(x => x[1]).length + ' of ' + r.length : u.state === 'recorded' ? plural((u.shared.attended || []).length, 'person', 'people') : '<span class="muted">—</span>',
         u.drafted ? meta(u.drafted) : meta(u.shared?.by || D.user.name)], '', ' data-row-update="' + u.id + '"');
-    }), 900, '', D.updates.length ? '' : 'No updates yet. Write one, or ask an assistant to draft it.');
+    }), 900, '', D.updates.length ? '' : 'No updates yet. Write your first one.');
 }
 const labelChip = l => l ? '<span class="label-chip" style="--s:' + l.colour + '">' + E(l.name) + '</span>' : '';
+// New update: a title, then the editor. The assistants can draft it instead.
+function newUpdateDrawer() {
+  drawer('New update', '<label class="field">Title<input id="nu-title" placeholder="e.g. Q4 2026 investor update"></label><div class="field"><span>Labels <small class="muted">(optional)</small></span><div class="label-picks">' + D.labels.map(l => '<label class="label-pick"><input type="checkbox" data-nu-label="' + l.id + '"> ' + E(l.name) + '</label>').join('') + '</div></div>' +
+    '<small class="muted field-hint">You choose who gets it, and whether to send it or record it as shared in a meeting, when it is ready.</small>' +
+    aiNote('draft it from your notes and what changed in your data rooms. They save a draft here and never send it', 'Draft an investor update for ' + D.company + ' in TrialAgents Fundraise from my notes and what changed in the data rooms since the last one. Save it as a draft; do not send it.'),
+    '<button type="button" class="primary" data-new-update-save>Start writing</button>');
+}
 function newUpdate(audience, go_ = true) {
   const u = {id: 'u' + Date.now().toString(36).slice(-5), title: '', date: D.today, labels: [], audience: {segments: [], orgs: [], contacts: [], ...(audience || {})}, state: 'draft', body: '', files: [], notes: '', recipients: [], comments: []};
   D.updates.push(u); if (go_) { go({view: 'update', updateId: u.id}); setTimeout(() => $('[data-upd-title]')?.focus()); }
@@ -2629,7 +2720,6 @@ function renderUpdate(u) {
     side = panel('Share', '<div class="pad share-card"><p>' + (audienceText(u.audience) ? 'For <strong>' + E(audienceText(u.audience)) + '</strong> · ' + plural(recipients(u.audience).to.length, 'person', 'people') : 'Choose who gets it when you send it.') + '</p>' +
       '<button type="button" class="primary block" data-send-update="' + u.id + '">' + i15(I.updates) + ' Send through the app</button><button type="button" class="block" data-record-update="' + u.id + '">' + i15(I.calendar) + ' Record as shared elsewhere</button>' +
       '<small class="muted">Shown in a meeting, on a call or by your own email? Record it, so it appears on each person’s timeline.</small></div>') + comments +
-      panel('Assistant', '<div class="pad"><p class="muted">' + (u.drafted ? 'Drafted by ' + E(u.drafted) + '. ' : '') + 'Ask an assistant to draft or tighten it. It saves a draft here; it never sends.</p>' + assistants('Improve with', 'Improve the draft update “' + u.title + '” in TrialAgents Fundraise. Resolve the team comments, keep the numbers I gave, and save it as a draft.') + '</div>') +
       '<p class="small-note">' + link('Delete draft', 'data-delete-update="' + u.id + '"') + '</p>';
   } else {
     main = '<section class="panel"><div class="pad upd-read">' + (u.body ? '<div class="upd-body read">' + u.body + '</div>' : '<p class="muted">No written text; files only.</p>') + (files ? '<h3 class="sub-h">Files</h3><div class="files">' + files + '</div>' : '') + '</div></section>' +
@@ -2706,31 +2796,41 @@ function chooseUpdateDrawer(audience) {
 
 /* ---------- Documents: one library, in folders. Rooms and updates use documents from here. ---------- */
 const usedIn = id => [...D.rooms.filter(r => r.items.some(i => i.doc === id)).map(r => ['room', r]), ...D.updates.filter(u => u.files.some(f => f.doc === id)).map(u => ['update', u])];
-const DCOLS = 'grid-template-columns: minmax(260px, 2.2fr) minmax(200px, 1.8fr) 70px 130px;';
+const DCOLS = 'grid-template-columns: minmax(260px, 2.2fr) minmax(200px, 1.8fr) 90px 130px;';
+const DOC_KEYS = {name: d => d.name, used: d => usedIn(d.id).length || null, version: d => ver(d).n, updated: d => ver(d).date};
+// Shown wherever a file that cannot be viewed online appears.
+const offlineTag = d => viewable(d) ? '' : ' <span class="tag warn" title="' + E(d.type) + ' files cannot be shown in the browser. In a data room, people can only download them.">Can’t be viewed online</span>';
 function renderDocuments() {
-  const f = S.folder, fs = D.folders, docs = D.documents.filter(d => f === 'all' || d.folder === f).sort((a, b) => ver(b).date.localeCompare(ver(a).date));
+  const f = S.folder, fs = D.folders, docs = sortRows('documents', D.documents.filter(d => f === 'all' || d.folder === f).sort((a, b) => ver(b).date.localeCompare(ver(a).date)), DOC_KEYS);
   const nav = '<nav class="folder-nav" aria-label="Folders"><button type="button" data-folder="all"' + (f === 'all' ? ' aria-current="page"' : '') + '>' + i15(I.documents) + '<span>All documents</span><small>' + D.documents.length + '</small></button>' +
     fs.map(x => '<button type="button" data-folder="' + x.id + '"' + (f === x.id ? ' aria-current="page"' : '') + '>' + i15(x.system ? I.sign : I.folder) + '<span>' + E(x.name) + '</span><small>' + D.documents.filter(d => d.folder === x.id).length + '</small></button>').join('') +
     '<button type="button" class="text-link add-folder" data-new-folder>＋ New folder</button></nav>';
   const cur = folderOf(f);
-  return title('Documents', '<label class="primary file-btn">' + i15(I.upload) + ' Upload<input type="file" multiple data-upload hidden></label>', 'Your library. Data rooms and updates show documents from here, so a new version reaches every room at once.') +
+  return title('Documents', '<button type="button" class="primary" data-upload-docs>' + i15(I.upload) + ' Upload</button>', 'Your library. Data rooms and updates show documents from here, so a new version reaches every room at once.') +
     '<div class="docs-grid">' + nav + '<div>' + (cur?.system ? '<div class="banner info"><span>Signed CDAs land here when a contact uploads one, or when you upload one while marking a CDA final.</span></div>' : '') +
-    '<div class="docs-bar">' + (cur && !cur.system ? '<strong>' + E(cur.name) + '</strong> ' + link('Rename', 'data-rename-folder="' + cur.id + '"') : '') + assistants('Organise with', 'Look at the documents in my TrialAgents Fundraise library and suggest a folder structure for a biotech data room. Move them once I approve.') + '</div>' +
-    list(DCOLS, ['Document', 'Used in', 'Version', 'Updated'], docs.map(d => { const u = usedIn(d.id);
-      return row(DCOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button><small class="row-sub">' + (f === 'all' ? E(folderOf(d.folder).name) + ' · ' : '') + E(d.type) + ' · ' + ver(d).size + '</small></div></div>',
+    '<div class="docs-bar">' + (cur && !cur.system ? '<strong>' + E(cur.name) + '</strong> ' + link('Rename', 'data-rename-folder="' + cur.id + '"') : '') + '</div>' +
+    list(DCOLS, [sortHead('documents', 'name', 'Document'), sortHead('documents', 'used', 'Used in'), sortHead('documents', 'version', 'Version'), sortHead('documents', 'updated', 'Updated')], docs.map(d => { const u = usedIn(d.id);
+      return row(DCOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button><small class="row-sub">' + (f === 'all' ? E(folderOf(d.folder).name) + ' · ' : '') + E(d.type) + ' · ' + ver(d).size + '</small>' + offlineTag(d) + '</div></div>',
         u.map(([k, x]) => k === 'room' ? '<button type="button" class="used-chip" data-room="' + x.id + '">' + i15(I.rooms) + E(x.name) + '</button>' : '<button type="button" class="used-chip" data-update="' + x.id + '">' + i15(I.updates) + E(x.title) + '</button>').join('') || '<span class="muted">—</span>', 'v' + ver(d).n, when(ver(d).date) + '<small class="row-sub">' + E(ver(d).by) + '</small>']); }), 760, '', D.documents.length ? '' : 'No documents yet. Upload your deck, financials and the rest; rooms and updates use them from here.') + '</div></div>';
 }
 function docDrawer(id) {
   const d = doc(id), u = usedIn(id), rooms = u.filter(x => x[0] === 'room');
-  drawer(E(d.name), '<div class="doc-head">' + docIcon(d) + '<span>' + E(d.type) + ' · v' + ver(d).n + ' · ' + ver(d).size + '</span></div>' +
+  drawer(E(d.name), '<div class="doc-head">' + docIcon(d) + '<span>' + E(d.type) + ' · v' + ver(d).n + ' · ' + ver(d).size + '</span>' + offlineTag(d) + '</div>' + (viewable(d) ? '' : '<p class="small-note">' + E(d.type) + ' files cannot be viewed online, so in a data room people can only download it. For view only, upload a PDF version.</p>') +
     '<label class="field">Name<input id="doc-name" value="' + E(d.name) + '"></label><label class="field">Folder<select id="doc-folder">' + D.folders.map(f => '<option value="' + f.id + '"' + (d.folder === f.id ? ' selected' : '') + '>' + E(f.name) + '</option>').join('') + '</select></label>' +
     '<h3 class="sub-h">Versions</h3><div class="versions">' + [...d.versions].reverse().map((v, i) => '<div class="ver-row"><strong>v' + v.n + '</strong>' + meta(v.by, v.date) + '<small class="muted">' + v.size + (i ? '' : ' · current') + '</small></div>').join('') + '</div>' +
     '<label class="file-btn">' + i15(I.upload) + ' Upload a new version<input type="file" data-new-version="' + id + '" hidden></label>' + (rooms.length ? '<small class="muted field-hint">People in ' + rooms.map(x => E(x[1].name)).join(', ') + ' see the new version at once. You choose whether to email them.</small>' : '') +
     '<h3 class="sub-h">Used in</h3>' + (u.length ? u.map(([k, x]) => '<div class="ver-row">' + i15(k === 'room' ? I.rooms : I.updates) + (k === 'room' ? '<button type="button" class="item-link" data-room="' + x.id + '">' + E(x.name) + '</button>' : '<button type="button" class="item-link" data-update="' + x.id + '">' + E(x.title) + '</button>') + '</div>').join('') : '<p class="muted">Not in any room or update.</p>') +
     '<p class="small-note">' + (rooms.length ? 'To delete it, remove it from ' + rooms.map(x => E(x[1].name)).join(' and ') + ' first.' : link('Delete document', 'data-delete-doc="' + id + '"')) + '</p>', '<button type="button" class="primary" data-save-doc="' + id + '">Save</button>');
 }
-const fileType = n => /\.pdf$/i.test(n) ? 'PDF' : /\.(docx?|rtf)$/i.test(n) ? 'Word' : /\.(xlsx?|csv)$/i.test(n) ? 'Excel' : /\.(pptx?|key)$/i.test(n) ? 'PowerPoint' : /\.html?$/i.test(n) ? 'HTML' : 'PDF';
+const fileType = n => /\.pdf$/i.test(n) ? 'PDF' : /\.(png|jpe?g|gif|webp)$/i.test(n) ? 'Image' : /\.(docx?|rtf)$/i.test(n) ? 'Word' : /\.(xlsx?|csv)$/i.test(n) ? 'Excel' : /\.(pptx?|key)$/i.test(n) ? 'PowerPoint' : /\.html?$/i.test(n) ? 'HTML' : 'PDF';
 const fileSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+function uploadDrawer() {
+  const fs = D.folders.filter(f => !f.system), cur = fs.find(f => f.id === S.folder) || fs[0];
+  drawer('Upload documents', '<label class="field">Folder<select id="up-folder">' + (fs.length ? fs.map(f => '<option value="' + f.id + '"' + (f === cur ? ' selected' : '') + '>' + E(f.name) + '</option>').join('') : '<option value="">General (new folder)</option>') + '</select></label>' +
+    '<label class="file-btn big">' + i15(I.upload) + ' Choose files<input type="file" multiple data-upload hidden></label>' +
+    '<small class="muted field-hint">PDF and images open in the browser viewer. Word, Excel, PowerPoint and HTML files cannot be viewed online: in a data room, people can only download them.</small>' +
+    aiNote('sort your library into folders, or name and file what you upload', 'Look at the documents in my TrialAgents Fundraise library and suggest a folder structure for a biotech data room. Move them once I approve.'));
+}
 function addDocs(files, folder) {
   return [...files].map(f => { const d = {id: 'd' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 4), folder: folder || 'f1', name: f.name.replace(/\.[^.]+$/, ''), type: fileType(f.name), versions: [{n: 1, size: fileSize(f.size), by: D.user.name, date: D.today}]}; D.documents.push(d); return d; });
 }
@@ -2741,9 +2841,10 @@ const roomShares = r => D.shares.filter(s => s.room === r.id);
 const roomQs = r => D.questions.filter(q => q.room === r.id);
 // What changed in a room since people were last told: documents added or with a new version.
 const roomChanges = r => r.items.map(i => { const d = doc(i.doc); return (i.added || '') > r.notifiedAt ? ['Added', d] : ver(d).date > r.notifiedAt && d.versions.length > 1 ? ['New version', d] : null; }).filter(Boolean);
+const ROOM_KEYS = {name: r => r.name, docs: r => r.items.length, people: r => roomShares(r).filter(isOpen).length, opened: r => roomShares(r).filter(s => s.opened).length, last: r => roomShares(r).map(s => s.last).filter(Boolean).sort().pop(), questions: r => roomQs(r).filter(x => !x.answer).length || null};
 function renderRooms() {
   return title('Data rooms', '<button type="button" class="primary" data-new-room>＋ New room</button>', 'Each room is a set of documents from your library, shared with people for a limited time.') +
-    list(RCOLS, ['Room', 'Documents', 'People with access', 'Opened', 'Last activity', 'Questions'], D.rooms.map(r => { const sh = roomShares(r), open = sh.filter(isOpen), last = sh.map(s => s.last).filter(Boolean).sort().pop(), q = roomQs(r).filter(x => !x.answer).length;
+    list(RCOLS, [sortHead('rooms', 'name', 'Room'), sortHead('rooms', 'docs', 'Documents'), sortHead('rooms', 'people', 'People with access'), sortHead('rooms', 'opened', 'Opened'), sortHead('rooms', 'last', 'Last activity'), sortHead('rooms', 'questions', 'Questions')], sortRows('rooms', D.rooms, ROOM_KEYS).map(r => { const sh = roomShares(r), open = sh.filter(isOpen), last = sh.map(s => s.last).filter(Boolean).sort().pop(), q = roomQs(r).filter(x => !x.answer).length;
       return row(RCOLS, ['<button type="button" class="item-link" data-room="' + r.id + '">' + E(r.name) + '</button><small class="row-sub">' + (r.closed ? 'Closed · ' : '') + (r.cda ? 'CDA first · ' : '') + (r.settings.identity === 'account' ? 'TrialAgents account' : 'Email code') + (r.settings.watermark ? ' · watermark' : '') + '</small>',
         String(r.items.length), String(open.length), sh.filter(s => s.opened).length + ' of ' + sh.length, last ? when(last) : '<span class="muted">—</span>', q ? tag(q + ' open', 'warn') : '<span class="muted">—</span>'], r.closed ? 'is-closed' : ''); }), 900, '', 'No data rooms yet. Create one from documents in your library.');
 }
@@ -2755,32 +2856,37 @@ function renderRoom(r) {
   const body = {documents: roomDocs, people: roomPeople, activity: roomActivity, questions: roomQuestions, setup: roomSetup}[tab](r);
   return title(E(r.name), '<button type="button" data-preview-room="' + r.id + '">' + i15(I.eye) + ' Preview as a contact</button><button type="button" class="primary" data-share-room="' + r.id + '"' + (r.closed ? ' disabled' : '') + '>' + i15(I.share) + ' Share</button>', E(r.welcome), '<button type="button" class="text-link" data-nav="rooms">Data rooms</button>') + banner + tabs + body;
 }
+const RD_KEYS = {name: i => doc(i.doc).name, wait: i => i.wait ? 1 : 0, download: i => i.download ? 1 : 0, version: i => ver(doc(i.doc)).date};
 function roomDocs(r) {
   const waits = r.items.filter(i => i.wait).length, cdaDoc = r.cda && doc(r.cda);
   const cda = r.cda ? '<section class="panel cda-card"><div class="pad"><span class="kind" style="--k:' + KIND.cda[0] + '">' + icon(I.sign, 1.9) + '</span><div><strong>CDA first: ' + E(cdaDoc.name) + '</strong><small class="row-sub">People download it, sign it and upload it; you confirm it. Until then they see only the documents that do not wait. A CDA marked final counts for every room shared with that organisation.</small>' +
-    '<div class="preset-row"><span class="muted">Wait for the CDA:</span><button type="button" data-wait-all="' + r.id + '|1"' + (waits === r.items.length ? ' aria-pressed="true"' : '') + '>Every document</button><button type="button" data-wait-all="' + r.id + '|first"' + (waits === r.items.length - 1 && !r.items[0].wait ? ' aria-pressed="true"' : '') + '>All but the first</button><button type="button" data-wait-all="' + r.id + '|0"' + (!waits ? ' aria-pressed="true"' : '') + '>None</button></div></div></div></section>'
+    '<div class="preset-row"><span class="muted">' + waits + ' of ' + plural(r.items.length, 'document') + ' wait. Set all:</span><button type="button" data-wait-all="' + r.id + '|1"' + (waits === r.items.length ? ' aria-pressed="true"' : '') + '>Every document waits</button><button type="button" data-wait-all="' + r.id + '|0"' + (!waits ? ' aria-pressed="true"' : '') + '>Nothing waits</button></div><small class="row-sub">Or choose per folder or per document below.</small></div></div></section>'
     : '<p class="small-note">No CDA for this room. ' + link('Require a CDA first', 'data-room-tab="setup"') + '</p>';
   const groups = D.folders.map(f => [f, r.items.filter(i => doc(i.doc).folder === f.id)]).filter(([, is]) => is.length);
   const ICOLS = 'grid-template-columns: minmax(260px, 2.4fr) ' + (r.cda ? '150px ' : '') + '120px 110px 44px;';
-  return cda + groups.map(([f, is]) => '<h3 class="group-h">' + i15(I.folder) + E(f.name) + ' <small class="muted">' + is.length + '</small></h3>' +
-    list(ICOLS, ['Document', ...(r.cda ? ['Waits for CDA'] : []), 'View only', 'Version', ''], is.map(i => { const d = doc(i.doc), office = d.type !== 'PDF';
-      return row(ICOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button>' + (i.viewOnly && office ? '<small class="row-sub warn-text">' + E(d.type) + ' files cannot be viewed online. Upload a PDF, or allow download.</small>' : '<small class="row-sub">' + E(d.type) + ' · ' + ver(d).size + '</small>') + '</div></div>',
-        ...(r.cda ? [sw('data-item-wait="' + r.id + '|' + d.id + '"', i.wait, '<span class="sr">Waits for CDA</span>')] : []), sw('data-item-viewonly="' + r.id + '|' + d.id + '"', i.viewOnly || !r.settings.downloads, '<span class="sr">View only</span>').replace('type="checkbox"', 'type="checkbox"' + (r.settings.downloads ? '' : ' disabled title="Downloads are off for this room"')),
-        'v' + ver(d).n + (ver(d).date > r.notifiedAt && d.versions.length > 1 ? ' ' + tag('New', 'info') : ''), '<button type="button" class="icon-btn" data-item-remove="' + r.id + '|' + d.id + '" aria-label="Remove ' + E(d.name) + ' from the room">' + i15(I.x) + '</button>']); }), 640)).join('') +
-    '<div class="btn-row"><button type="button" data-add-docs="' + r.id + '">＋ Add documents</button>' + assistants('Choose documents with', 'Suggest which documents from my library belong in the data room “' + r.name + '”, and which should wait for the CDA. Change it once I approve.') + '</div>';
+  return cda + groups.map(([f, is]) => { const w = is.filter(i => i.wait).length;
+    return '<h3 class="group-h">' + i15(I.folder) + E(f.name) + ' <small class="muted">' + is.length + '</small>' + (r.cda ? '<span class="group-acts"><small class="muted">' + w + ' of ' + is.length + ' wait for the CDA ·</small>' + link('All', 'data-wait-folder="' + r.id + '|' + f.id + '|1" aria-label="All in ' + E(f.name) + ' wait"') + link('None', 'data-wait-folder="' + r.id + '|' + f.id + '|0" aria-label="None in ' + E(f.name) + ' wait"') + '</span>' : '') + '</h3>' +
+    list(ICOLS, [sortHead('roomdocs', 'name', 'Document'), ...(r.cda ? [sortHead('roomdocs', 'wait', 'Waits for CDA')] : []), sortHead('roomdocs', 'download', 'Download'), sortHead('roomdocs', 'version', 'Version'), ''], sortRows('roomdocs', is, RD_KEYS).map(i => { const d = doc(i.doc);
+      return row(ICOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button><small class="row-sub">' + E(d.type) + ' · ' + ver(d).size + '</small>' + offlineTag(d) + '</div></div>',
+        ...(r.cda ? [sw('data-item-wait="' + r.id + '|' + d.id + '"', i.wait, '<span class="sr">Waits for CDA</span>')] : []), sw('data-item-download="' + r.id + '|' + d.id + '"', i.download, '<span class="sr">Download</span>'),
+        'v' + ver(d).n + (ver(d).date > r.notifiedAt && d.versions.length > 1 ? ' ' + tag('New', 'info') : ''), '<button type="button" class="icon-btn" data-item-remove="' + r.id + '|' + d.id + '" aria-label="Remove ' + E(d.name) + ' from the room">' + i15(I.x) + '</button>']); }), 640); }).join('') +
+    '<p class="small-note">Download off means view only, in the browser. Files that can’t be viewed online must stay downloadable.</p>' +
+    '<div class="btn-row"><button type="button" data-add-docs="' + r.id + '">＋ Add documents</button></div>';
 }
 function addDocsDrawer(rid) {
   const r = room(rid), has = new Set(r.items.map(i => i.doc));
   drawer('Add documents · ' + E(r.name), '<label class="file-btn big">' + i15(I.upload) + ' Upload from your computer<input type="file" multiple data-room-upload="' + rid + '" hidden></label><small class="muted field-hint">Uploads go to your library too.</small>' +
-    D.folders.filter(f => !f.system).map(f => { const ds = D.documents.filter(d => d.folder === f.id && !has.has(d.id)); return ds.length ? '<div class="pick-group"><small class="muted">' + E(f.name) + '</small>' + ds.map(d => '<label class="toggle doc-pick"><input type="checkbox" data-pick-doc="' + d.id + '"> ' + docIcon(d) + ' ' + E(d.name) + ' <small class="muted">v' + ver(d).n + '</small></label>').join('') + '</div>' : ''; }).join('') +
-    (r.cda ? '<label class="toggle outcome-opt"><input type="checkbox" id="add-wait" checked> New documents wait for the CDA</label>' : ''), '<button type="button" class="primary" data-add-docs-save="' + rid + '">Add to room</button>');
+    D.folders.filter(f => !f.system).map(f => { const ds = D.documents.filter(d => d.folder === f.id && !has.has(d.id)); return ds.length ? '<div class="pick-group"><small class="muted">' + E(f.name) + '</small>' + ds.map(d => '<label class="toggle doc-pick"><input type="checkbox" data-pick-doc="' + d.id + '"> ' + docIcon(d) + ' ' + E(d.name) + ' <small class="muted">v' + ver(d).n + '</small>' + offlineTag(d) + '</label>').join('') + '</div>' : ''; }).join('') +
+    (r.cda ? '<label class="toggle outcome-opt"><input type="checkbox" id="add-wait" checked> New documents wait for the CDA</label>' : '') +
+    '<label class="toggle outcome-opt"><input type="checkbox" id="add-offline"> Let people download files that can’t be viewed online</label><small class="muted field-hint">Needed for Word, Excel, PowerPoint and HTML files: people cannot open them any other way. Other documents follow the room’s setting: ' + (r.settings.downloads ? 'downloadable' : 'view only') + '.</small>' +
+    aiNote('choose the documents for this room and which wait for the CDA', 'Suggest which documents from my library belong in the data room “' + r.name + '”, and which should wait for the CDA. Change it once I approve.'), '<button type="button" class="primary" data-add-docs-save="' + rid + '">Add to room</button>');
 }
 const PCOLS = 'grid-template-columns: minmax(220px, 1.8fr) 150px 150px minmax(150px, 1.1fr) 110px 150px;';
 function roomPeople(r) {
   const sh = roomShares(r), order = ['Ending soon', 'CDA pending', 'Opened', 'Invited', 'Ended', 'Revoked', 'Closed'];
-  const rows = [...sh].sort((a, b) => order.indexOf(accessOf(a)) - order.indexOf(accessOf(b)) || a.ends.localeCompare(b.ends));
+  const rows = sortRows('people', [...sh].sort((a, b) => order.indexOf(accessOf(a)) - order.indexOf(accessOf(b)) || a.ends.localeCompare(b.ends)), {person: s => nameOf(contact(s.contact)), access: s => order.indexOf(accessOf(s)), cda: s => r.cda ? CDA_STEPS.indexOf(cdaStatus(cdaFor(contact(s.contact)))) : s.from, visits: s => s.visits || null, time: s => secondsOf(s) || null});
   if (!rows.length) return '<section class="panel empty"><div class="pad"><p>Nobody has access yet.</p><button type="button" class="primary" data-share-room="' + r.id + '">Share</button></div></section>';
-  return list(PCOLS, ['Person', 'Access', r.cda ? 'CDA' : 'Shared', 'Visits', 'Time', ''], rows.map(s => { const c = contact(s.contact), a = accessOf(s), cda = r.cda ? cdaFor(c) : null, key = c.org || c.id;
+  return list(PCOLS, [sortHead('people', 'person', 'Person'), sortHead('people', 'access', 'Access'), sortHead('people', 'cda', r.cda ? 'CDA' : 'Shared'), sortHead('people', 'visits', 'Visits'), sortHead('people', 'time', 'Time'), ''], rows.map(s => { const c = contact(s.contact), a = accessOf(s), cda = r.cda ? cdaFor(c) : null, key = c.org || c.id;
     const acts = AX.isOpenAccess(a) ? link('Extend', 'data-extend="' + s.id + '"') + (a === 'Invited' || a === 'CDA pending' ? link('Remind', 'data-remind="' + s.id + '"') : '') + link('Revoke', 'data-revoke="' + s.id + '"') : a === 'Closed' ? '' : link('Share again', 'data-extend="' + s.id + '"');
     return row(PCOLS, [whoLink(c) + '<small class="row-sub">' + (s.colleagueOf ? 'Added by ' + E(nameOf(contact(D.shares.find(x => x.id === s.colleagueOf).contact))) : 'Shared by ' + E(s.by)) + ' · ' + day(s.from) + '</small>',
       '<span class="access-chip" style="--s:' + AX.ACCESS_COLOR[a] + '"><i></i>' + E(a) + '</span><small class="row-sub">' + (s.revoked ? 'Revoked ' + day(s.revoked) : r.closed ? 'Room closed' : (a === 'Ended' ? 'Ended ' : 'Until ') + day(s.ends)) + '</small>',
@@ -2794,8 +2900,9 @@ function roomActivity(r) {
   if (!sh.length) return by + '<p class="pad muted">Nobody has opened this room yet.</p>';
   if (S.act === 'person') return by + '<div class="act-list">' + sh.sort((a, b) => secondsOf(b) - secondsOf(a)).map(s => { const vs = viewsOf(s), dl = downloadsOf(s), max = Math.max(...vs.map(v => v[3]), 1);
     return panel(whoLink(contact(s.contact)) + ' <small class="muted">' + plural(s.visits, 'visit') + ' · ' + mins(secondsOf(s)) + ' · last ' + when(s.last) + '</small>', '<div class="pad">' + (vs.length ? vs.sort((a, b) => b[3] - a[3]).map(v => '<div class="act-row"><span>' + E(doc(v[1]).name) + '</span><div class="eng-bar"><i style="width:' + Math.round(v[3] / max * 100) + '%"></i></div><strong>' + mins(v[3]) + '</strong><small class="muted">' + (dl.some(x => x[1] === v[1]) ? i15(I.download) + ' downloaded' : '') + '</small></div>').join('') : '<p class="muted">Opened the room; no document viewed yet.</p>') + '</div>'); }).join('') + '</div>';
-  return by + list('grid-template-columns: minmax(240px, 2fr) 110px 110px 110px minmax(200px, 2fr);', ['Document', 'People', 'Time', 'Downloads', 'Who'], r.items.map(i => { const vs = D.views.filter(v => v[1] === i.doc && roomShares(r).some(s => s.id === v[0])), dl = D.downloads.filter(v => v[1] === i.doc && roomShares(r).some(s => s.id === v[0])), who = [...new Set(vs.map(v => D.shares.find(s => s.id === v[0]).contact))];
-    return row('grid-template-columns: minmax(240px, 2fr) 110px 110px 110px minmax(200px, 2fr);', ['<div class="doc-cell">' + docIcon(doc(i.doc)) + '<span>' + E(doc(i.doc).name) + '</span></div>', String(who.length), vs.length ? mins(vs.reduce((n, v) => n + v[3], 0)) : '—', String(dl.length || '—'), who.map(id => E(nameOf(contact(id)))).join(', ') || '<span class="muted">Nobody yet</span>']); }), 860);
+  const inRoom = v => roomShares(r).some(s => s.id === v[0]), stat = i => { const vs = D.views.filter(v => v[1] === i.doc && inRoom(v)), dl = D.downloads.filter(v => v[1] === i.doc && inRoom(v)); return {vs, dl, who: [...new Set([...vs, ...dl].map(v => D.shares.find(s => s.id === v[0]).contact))]}; };
+  return by + list('grid-template-columns: minmax(240px, 2fr) 110px 110px 110px minmax(200px, 2fr);', [sortHead('actdocs', 'doc', 'Document'), sortHead('actdocs', 'people', 'People'), sortHead('actdocs', 'time', 'Time'), sortHead('actdocs', 'dl', 'Downloads'), 'Who'], sortRows('actdocs', r.items, {doc: i => doc(i.doc).name, people: i => stat(i).who.length || null, time: i => stat(i).vs.reduce((n, v) => n + v[3], 0) || null, dl: i => stat(i).dl.length || null}).map(i => { const {vs, dl, who} = stat(i);
+    return row('grid-template-columns: minmax(240px, 2fr) 110px 110px 110px minmax(200px, 2fr);', ['<div class="doc-cell">' + docIcon(doc(i.doc)) + '<span>' + E(doc(i.doc).name) + '</span></div>', String(who.length), vs.length ? mins(vs.reduce((n, v) => n + v[3], 0)) : viewable(doc(i.doc)) ? '—' : '<small class="muted">Download only</small>', String(dl.length || '—'), who.map(id => E(nameOf(contact(id)))).join(', ') || '<span class="muted">Nobody yet</span>']); }), 860);
 }
 function roomQuestions(r) {
   const qs = roomQs(r).sort((a, b) => (!!a.answer - !!b.answer) || b.date.localeCompare(a.date));
@@ -2804,7 +2911,7 @@ function roomQuestions(r) {
     return '<section class="panel question' + (q.answer ? ' answered' : '') + '" id="q-' + q.id + '"><div class="pad"><div class="q-head">' + kindIcon('question') + '<div>' + whoLink(c) + '<small class="row-sub">' + when(q.date) + (q.doc ? ' · about ' + E(doc(q.doc).name) : '') + '</small></div>' +
       '<label class="inline-select">Assigned to <select data-assign="' + q.id + '"><option value="">Nobody</option>' + D.team.map(m => '<option value="' + m.id + '"' + (q.assignee === m.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '</select></label></div><p class="q-text">' + E(q.text) + '</p>' +
       (q.answer ? '<div class="answer">' + meta(q.answer.by, q.answer.date) + '<p>' + E(q.answer.text) + '</p></div>'
-        : '<label class="field">Answer<textarea rows="3" id="ans-' + q.id + '" placeholder="Only ' + E(c.first) + ' gets this"></textarea></label><div class="btn-row">' + previewLink('questionAnswer') + assistants('Draft with', 'Draft an answer to this data room question from ' + nameOf(c) + ': “' + q.text + '”. Use only documents in the room. Save it as a draft for my review.') + '<button type="button" class="primary" data-answer="' + q.id + '">Send answer</button></div>') + '</div></section>'; }).join('');
+        : '<label class="field">Answer<textarea rows="3" id="ans-' + q.id + '" placeholder="Only ' + E(c.first) + ' gets this"></textarea></label><div class="btn-row">' + previewLink('questionAnswer') + '<button type="button" class="primary" data-answer="' + q.id + '">Send answer</button></div>') + '</div></section>'; }).join('');
 }
 function roomSetup(r) {
   const s = r.settings, f = (label, ctl, hint) => '<label class="field">' + label + ctl + '</label>' + (hint ? '<small class="muted field-hint">' + hint + '</small>' : '');
@@ -2812,13 +2919,13 @@ function roomSetup(r) {
     panel('Access', '<div class="pad">' + '<div class="field"><span>How people prove who they are</span>' + seg([['code', 'Email code'], ['account', 'TrialAgents account']], s.identity, 'data-room-identity', 'Identity') + '</div><small class="muted field-hint">' + (s.identity === 'code' ? 'A 6-digit code to their email each time they sign in on a new device. No account needed.' : 'They sign up with the email you shared with, then sign in. Use it for board rooms and long-running access.') + '</small>' +
       f('Default access', '<select name="days">' + [7, 14, 30, 60, 90, 180].map(n => '<option value="' + n + '"' + (s.accessDays === n ? ' selected' : '') + '>' + n + ' days</option>').join('') + '</select>', 'You can pick another end date for each share, and extend it.') +
       f('CDA first', '<select name="cda"><option value="">No CDA</option>' + D.documents.filter(d => d.folder !== 'fcda').map(d => '<option value="' + d.id + '"' + (r.cda === d.id ? ' selected' : '') + '>' + E(d.name) + '</option>').join('') + '</select>', 'The CDA document people download, sign and upload. Choose which documents wait for it on the Documents tab.') + '</div>') +
-    panel('Protection', '<div class="pad">' + sw('name="downloads"', s.downloads, 'Allow downloads <small class="muted">(per document: View only)</small>') + sw('name="watermark"', s.watermark, 'Watermark pages with the viewer’s name, email and date') + sw('name="colleagues"', s.colleagues, 'Let people add colleagues from their organisation') + sw('name="endedEmail"', s.endedEmail, 'Email people the day after their access ends') + '</div>') +
+    panel('Protection', '<div class="pad">' + sw('name="downloads"', s.downloads, 'New documents can be downloaded <small class="muted">(each document has its own Download switch)</small>') + sw('name="watermark"', s.watermark, 'Watermark pages with the viewer’s name, email and date') + sw('name="colleagues"', s.colleagues, 'Let people add colleagues from their organisation') + sw('name="endedEmail"', s.endedEmail, 'Email people the day after their access ends') + '</div>') +
     '<div class="btn-row"><button type="submit" class="primary">Save settings</button></div></form><p class="small-note">' + link('Delete room', 'data-delete-room="' + r.id + '"') + '</p>';
 }
 function newRoomDrawer() {
   drawer('New data room', '<label class="field">Name<input id="nr-name" placeholder="e.g. Series A diligence"></label><label class="field">Start from<select id="nr-from"><option value="">Empty room</option>' + D.rooms.map(r => '<option value="' + r.id + '">A copy of ' + E(r.name) + ' (documents and settings)</option>').join('') + '</select></label>' +
     '<label class="field">CDA first<select id="nr-cda"><option value="">No CDA</option>' + D.documents.filter(d => d.folder !== 'fcda').map(d => '<option value="' + d.id + '"' + (d.id === 'dcda' ? '' : '') + '>' + E(d.name) + '</option>').join('') + '</select></label><small class="muted field-hint">Access lasts ' + D.settings.accessDays + ' days by default, with an email code. Change it in the room’s settings.</small>' +
-    assistants('Build with', 'Create a data room in TrialAgents Fundraise for my Series A from my library: pick the documents and which wait for the CDA. Do not share it.'), '<button type="button" class="primary" data-save-room>Create room</button>');
+    aiNote('build the room from your library: the documents, their folders and which wait for the CDA. They never share it', 'Create a data room in TrialAgents Fundraise for my Series A from my library: pick the documents and which wait for the CDA. Do not share it.'), '<button type="button" class="primary" data-save-room>Create room</button>');
 }
 
 /* ---------- Share, extend, revoke, remind, close, notify, CDA ---------- */
@@ -2923,7 +3030,7 @@ function viewerRoom(v, c, s, r) {
     step(2, 'Sign it', '<small class="muted">With your usual signing process.</small>', returned) +
     step(3, 'Upload the signed copy', returned ? '<small class="ok">' + (v.uploaded ? 'Uploaded just now' : 'Uploaded by ' + E(cda.returned.by) + ' · ' + day(cda.returned.date)) + '. ' + E(D.settings.sender) + ' will confirm it.</small>' : '<label class="file-btn">' + i15(I.upload) + ' Upload<input type="file" data-v-upload hidden></label>', returned) + '</ol></section>' : '';
   const docs = groups.map(([f, is]) => '<h3 class="group-h">' + E(f.name) + '</h3><div class="v-docs">' + is.map(i => { const d = doc(i.doc), l = locked(i);
-    return '<button type="button" class="v-doc' + (l ? ' locked' : '') + '"' + (l ? ' disabled' : ' data-v-doc="' + d.id + '"') + '>' + (l ? '<span class="lock">' + icon(I.lock) + '</span>' : docIcon(d)) + '<span><strong>' + E(d.name) + '</strong><small>' + (l ? 'Opens once the CDA is final' : E(d.type) + ' · ' + ver(d).size + (i.viewOnly || !r.settings.downloads ? ' · view only' : '')) + '</small></span>' + (isNew(d) && !l ? '<em class="new">' + (d.versions.length > 1 ? 'New version' : 'New') + '</em>' : '') + '</button>'; }).join('') + '</div>').join('');
+    return '<button type="button" class="v-doc' + (l ? ' locked' : '') + '"' + (l ? ' disabled' : ' data-v-doc="' + d.id + '"') + '>' + (l ? '<span class="lock">' + icon(I.lock) + '</span>' : docIcon(d)) + '<span><strong>' + E(d.name) + '</strong><small>' + (l ? 'Opens once the CDA is final' : E(d.type) + ' · ' + ver(d).size + (!viewable(d) ? ' · download to open' : !i.download ? ' · view only' : '')) + '</small></span>' + (isNew(d) && !l ? '<em class="new">' + (d.versions.length > 1 ? 'New version' : 'New') + '</em>' : '') + '</button>'; }).join('') + '</div>').join('');
   const qs = D.questions.filter(q => q.share === s.id), mine = [...qs, ...v.asked];
   const others = D.shares.filter(x => x.contact === c.id && x.id !== s.id && isOpen(x)), ups = D.updates.filter(u => u.state === 'sent' && u.recipients.some(x => x[0] === c.id) && !(u.revoked || []).includes(c.id));
   return '<div class="v-head"><div><small class="muted">' + E(D.settings.sender) + '</small><h1>' + E(r.name) + '</h1><p>' + E(r.welcome) + '</p></div><div class="v-until">' + i15(I.clock) + ' Access until <strong>' + dayY(s.ends) + '</strong></div></div>' +
@@ -2934,10 +3041,10 @@ function viewerRoom(v, c, s, r) {
     (others.length || ups.length ? '<section class="v-panel"><h2>Also shared with you</h2>' + others.map(x => '<button type="button" class="text-link block" data-v-room="' + x.id + '">' + i15(I.rooms) + E(room(x.room).name) + '</button>').join('') + ups.map(u => '<button type="button" class="text-link block" data-v-update="' + u.id + '">' + i15(I.updates) + E(u.title) + '</button>').join('') + '</section>' : '') + '</aside></div>';
 }
 function viewerDoc(v, c, s, r) {
-  const d = doc(v.docId), item = r.items.find(i => i.doc === d.id), dl = r.settings.downloads && !item?.viewOnly, pdf = d.type === 'PDF';
+  const d = doc(v.docId), item = r.items.find(i => i.doc === d.id), dl = !!item?.download, pdf = viewable(d);
   const mark = r.settings.watermark ? '<div class="wm" aria-hidden="true">' + Array(6).fill(E(nameOf(c)) + ' · ' + E(c.email) + ' · ' + dayY(D.today)).map(t => '<span>' + t + '</span>').join('') + '</div>' : '';
   const pages = pdf ? [1, 2, 3].map(n => '<div class="v-page">' + mark + '<h4>' + (n === 1 ? E(d.name) : '') + '</h4>' + Array(n === 1 ? 9 : 14).fill(0).map((_, i) => '<i style="width:' + (60 + ((i * 37 + n * 13) % 38)) + '%"></i>').join('') + '<small>' + n + ' / 3</small></div>').join('')
-    : '<div class="v-card nofile">' + docIcon(d) + '<h2>' + E(d.name) + '</h2><p>' + E(d.type) + ' · ' + ver(d).size + '</p><p class="muted">' + (dl ? E(d.type) + ' files open on your computer.' : 'View only: this file type cannot be shown in the browser. Ask ' + E(D.settings.sender) + ' for a PDF.') + '</p></div>';
+    : '<div class="v-card nofile">' + docIcon(d) + '<h2>' + E(d.name) + '</h2><p>' + E(d.type) + ' · ' + ver(d).size + '</p><p class="muted">' + (dl ? E(d.type) + ' files cannot be shown in the browser. Download it to open it on your computer.' : 'This file cannot be opened. Ask ' + E(D.settings.sender) + ' for a PDF.') + '</p></div>';
   return '<div class="v-doc-head"><button type="button" class="text-link" data-v-back>' + i15(I.back) + E(r.name) + '</button><div><strong>' + E(d.name) + '</strong><small class="muted"> · v' + ver(d).n + ' · ' + ver(d).size + '</small></div>' + (dl ? '<button type="button" data-v-download>' + i15(I.download) + ' Download</button>' : '<span class="tag">View only</span>') + '</div><div class="v-pages">' + pages + '</div>';
 }
 function viewerUpdate(v, c) {
@@ -2984,7 +3091,7 @@ function renderSettings() {
         field('Remind about an unreturned CDA after', '<select name="cda">' + [0, 3, 7, 14].map(n => '<option value="' + n + '"' + (st.cdaRemindDays === n ? ' selected' : '') + '>' + (n ? n + ' days' : 'Never') + '</option>').join('') + '</select>') +
         sw('name="updateLinkOpens"', st.updateLinkOpens, 'View online opens updates without an email code <small class="muted">(rooms always ask)</small>') + '<button class="primary">Save</button></form>') +
       (D.example ? panel('Example data', '<div class="pad"><p>This workspace starts with Lumen Bio, a fictional company, so you can try everything. Example data never emails anyone.</p><button type="button" data-delete-example>Delete example data</button></div>') : '') +
-      '<div class="assistant-settings-cards">' + ['ChatGPT', 'Claude'].map(n => panel(n, '<div class="pad"><p>Connect to use Fundraise inside ' + n + '. With your permission, ' + n + ' can import and tidy your list, create segments and statuses, draft updates and answers, and suggest which documents go in a room. You approve anything sent to contacts.</p>' + assistantButton(n, 'Connect to') + '</div>')).join('') + '</div>';
+      '<div class="assistant-settings-cards">' + ['ChatGPT', 'Claude'].map(n => panel(n, '<div class="pad"><p>Connect to use Fundraise inside ' + n + '. With your permission, ' + n + ' can do everything you can do here: import and tidy your list, set statuses and segments, organise documents, build rooms, draft updates and answers. It asks you before anything is sent to a contact, and it can read the log but never change it.</p><button type="button" class="assistant-link" data-handoff="' + n + '" data-prompt="">' + (A[n] || '') + '<span>Connect to ' + n + '</span></button></div>')).join('') + '</div>';
   }
   if (tab === 'Team') {
     const invite = paid() ? '<form class="pad gearform" data-invite>' + field('Email', '<input type="email" required>') + field('Access', '<select><option>Editor</option><option>Read only</option></select>') + '<div class="composer-row">' + previewLink('teamInvite') + '<button class="primary">Send invitation</button></div></form>'
@@ -2997,7 +3104,7 @@ function renderSettings() {
     const rows = D.log.filter(e => (!q || e.join(' ').toLowerCase().includes(q)) && (!f.source || e[2] === f.source) && (!f.action || e[3] === f.action));
     const pages = Math.max(1, Math.ceil(rows.length / LOG_PAGE)), pg = Math.min(S.logPage, pages), shown = rows.slice((pg - 1) * LOG_PAGE, pg * LOG_PAGE);
     const pick = (k, i, label) => '<label>' + label + '<select data-logf="' + k + '"><option value="">All</option>' + uniq(i).map(x => '<option' + (x === f[k] ? ' selected' : '') + '>' + E(x) + '</option>').join('') + '</select></label>';
-    body = '<div class="filters adaptive-bar"><div class="filter-line"><label>Search<input type="search" data-logf="q" value="' + E(f.q) + '" placeholder="Member, action or record"></label>' + pick('source', 2, 'Source') + pick('action', 3, 'Action') + '</div></div>' +
+    body = '<p class="small-note">The app writes an entry for every change, made by a person or an assistant. Nobody can edit or delete an entry, on the team or through Claude or ChatGPT.</p><div class="filters adaptive-bar"><div class="filter-line"><label>Search<input type="search" data-logf="q" value="' + E(f.q) + '" placeholder="Member, action or record"></label>' + pick('source', 2, 'Source') + pick('action', 3, 'Action') + '</div></div>' +
       panel('Audit history <span class="count">' + rows.length + '</span>', '<div class="log-list">' + shown.map(e => '<div class="log-row"><small class="muted">' + dayY(e[0]) + '</small><span>' + E(e[1]) + '</span>' + (['App', 'Contact'].includes(e[2]) ? '<small class="muted">' + e[2] + '</small>' : tag(e[2], 'ai')) + '<strong>' + E(e[3]) + '</strong><span>' + E(e[4]) + '</span></div>').join('') + '</div>' +
         (pages > 1 ? '<nav class="pager" aria-label="Log pages">' + [...Array(pages)].map((_, i) => '<button type="button" data-log-page="' + (i + 1) + '"' + (i + 1 === pg ? ' class="on" aria-current="page"' : '') + '>' + (i + 1) + '</button>').join('') + '</nav>' : ''), 'audit-panel');
   }
@@ -3093,7 +3200,8 @@ document.addEventListener('click', e => {
   if (d.room) { closeDrawer(); return go({view: 'room', roomId: d.room, roomTab: 'documents'}); }
   if (d.doc) return docDrawer(d.doc);
   if (d.gotoQuestion) { const q = D.questions.find(x => x.id === d.gotoQuestion); go({view: 'room', roomId: q.room, roomTab: 'questions'}); setTimeout(() => { $('#q-' + q.id)?.scrollIntoView({block: 'center'}); $('#ans-' + q.id)?.focus(); }); return; }
-  if (d.newUpdate != null) return newUpdate();
+  if (d.newUpdate != null) return newUpdateDrawer();
+  if (d.newUpdateSave != null) { const title_ = $('#nu-title').value.trim(), labels = $$('[data-nu-label]').filter(x => x.checked).map(x => x.dataset.nuLabel); closeDrawer(); const u = newUpdate(null, false); Object.assign(u, {title: title_, labels}); go({view: 'update', updateId: u.id}); return setTimeout(() => $(title_ ? '[data-upd-body]' : '[data-upd-title]')?.focus()); }
   if (d.editStatuses) { closePop(); return listDrawer(d.editStatuses); }
   if (d.editLabels != null) return listDrawer('label');
   if (d.editSegments != null) return editSegmentsDrawer();
@@ -3102,6 +3210,8 @@ document.addEventListener('click', e => {
   if (d.layout) return go({layout: d.layout});
   if (d.fReset != null) return go({f: {q: '', status: '', segment: '', type: '', owner: ''}});
   if (d.statusPick) { const [k, id] = d.statusPick.split('|'); return statusPopover(b, k, [id]); }
+  if (d.segCell) { const [k, id] = d.segCell.split('|'); return segPopover(b, k, id); }
+  if (d.sort) { const [tb, k] = d.sort.split('|'), cur = S.sort[tb]; S.sort[tb] = [k, cur && cur[0] === k ? -cur[1] : 1]; return render(); }
   if (d.bulk) {
     const kind = S.inv === 'orgs' ? 'org' : 'contact';
     if (d.bulk === 'clear') return go({sel: []});
@@ -3112,28 +3222,26 @@ document.addEventListener('click', e => {
     if (d.bulk === 'owner') return drawer('Set owner · ' + plural(S.sel.length, 'organisation'), '<label class="field">Owner<select id="bulk-owner">' + D.team.map(m => '<option value="' + m.id + '">' + E(m.name) + '</option>').join('') + '</select></label><p class="small-note">The owner gets the next-step reminders, if they keep that email on.</p>', '<button type="button" class="primary" data-bulk-owner>Set owner</button>');
   }
   if (d.bulkOwner != null) { S.sel.forEach(id => org(id).owner = $('#bulk-owner').value); closeDrawer(); notify('Owner set.'); return go({sel: []}); }
-  if (d.segRemove) { removeFromSegment(d.segRemove); return refreshPanel(); }
-  if (d.segFor) { const [k, id] = d.segFor.split('|'); S.returnTo = S.panel; return k === 'org' ? segmentDrawer([id], []) : segmentDrawer([], [id]); }
   if (d.segPick) return;
   if (d.segWhole) { S.segDraft.fresh = $('#seg-new')?.value || ''; S.segDraft.orgs[d.segWhole].whole = d.v === 'whole'; return drawSegments(); }
-  if (d.segSave != null) { saveSegments(); if (S.returnTo) { const r = S.returnTo; S.returnTo = null; (r[0] === 'org' ? openOrg : openContact)(r[1]); } return; }
+  if (d.segSave != null) return saveSegments();
   if (d.segDelete) { const g = D.segments.find(x => x.id === d.segDelete); return ask('Delete ' + E(g.name) + '?', '<p>Nobody is deleted; they just leave the segment.</p>', 'Delete', () => { D.segments.splice(D.segments.indexOf(g), 1); editSegmentsDrawer(); render(); }); }
   if (d.segEdits != null) return saveSegmentEdits();
   if (d.liMove) { const [k, id, n] = d.liMove.split('|'); return listChange(k, id, 'move', +n); }
   if (d.liDelete) { const [k, id] = d.liDelete.split('|'); return listDelete(k, id); }
-  if (d.newOrg != null) return newOrgDrawer();
+  if (d.newInvestor != null) { const [tab, oid] = d.newInvestor.split('|'); S.returnTo = S.panel; S.addOid = oid || ''; return addInvestorDrawer(tab || 'org', oid); }
+  if (d.addTab) { const r = S.returnTo; addInvestorDrawer(d.addTab, S.addOid); S.returnTo = r; return; }
   if (d.saveOrg != null) {
     const name = $('#no-name').value.trim(); if (!name) return notify('Give the organisation a name.');
-    const o = {id: newId('o'), name, type: $('#no-type').value, website: $('#no-web').value, location: $('#no-loc').value, focus: $('#no-focus').value, status: $('#no-status').value, owner: D.user.id, next: null, notes: [], files: [], created: D.today}; D.orgs.push(o);
-    if ($('#no-cf').value.trim()) D.contacts.push({id: newId('c'), org: o.id, first: $('#no-cf').value.trim(), last: $('#no-cl').value.trim(), title: $('#no-ct').value, email: $('#no-ce').value, phone: '', status: ''});
+    const o = {id: newId('o'), name, type: $('#no-type').value, website: $('#no-web').value, location: $('#no-loc').value, focus: $('#no-focus').value, statuses: $('#no-status').value ? [$('#no-status').value] : [], owner: D.user.id, next: null, notes: [], files: [], created: D.today}; D.orgs.push(o);
+    if ($('#no-cf').value.trim()) D.contacts.push({id: newId('c'), org: o.id, first: $('#no-cf').value.trim(), last: $('#no-cl').value.trim(), title: $('#no-ct').value, email: $('#no-ce').value, phone: '', statuses: []});
     log('Organisation', 'Added ' + name); closeDrawer(); go({view: 'investors', inv: 'orgs'}); return setTimeout(() => openOrg(o.id), 50);
   }
-  if (d.newContact != null) { const oid = d.newContact; S.returnTo = S.panel; return drawer('Add contact', contactForm(null, oid), '<button type="button" class="primary" data-save-contact>Add contact</button>'); }
   if (d.editContact) return drawer('Edit ' + E(nameOf(contact(d.editContact))), contactForm(contact(d.editContact)), '<button type="button" class="primary" data-save-contact="' + d.editContact + '">Save</button>');
   if (d.saveContact != null) {
     if (!$('#nc-f').value.trim()) return notify('Add a first name.');
     const vals = {first: $('#nc-f').value.trim(), last: $('#nc-l').value.trim(), title: $('#nc-t').value, email: $('#nc-e').value.trim(), org: $('#nc-o').value, phone: $('#nc-p').value};
-    let c = contact(d.saveContact); if (c) Object.assign(c, vals); else { c = {id: newId('c'), status: '', ...vals}; D.contacts.push(c); log('Contact', 'Added ' + nameOf(c)); }
+    let c = contact(d.saveContact); if (c) Object.assign(c, vals); else { c = {id: newId('c'), statuses: [], ...vals}; D.contacts.push(c); log('Contact', 'Added ' + nameOf(c)); }
     render(); const r = S.returnTo; S.returnTo = null; return r && r[0] === 'org' && c.org === r[1] ? openOrg(r[1]) : openContact(c.id);
   }
   if (d.note) { const t = $('#note-text').value.trim(); if (!t) return; org(d.note).notes.unshift({text: t, by: D.user.name, date: D.today}); return refreshPanel(); }
@@ -3197,10 +3305,12 @@ document.addEventListener('click', e => {
   if (d.shareRoom) return shareDrawer(d.shareRoom);
   if (d.notifyRoom) return notifyDrawer(d.notifyRoom);
   if (d.notifySend) { const r = room(d.notifySend), n = $$('[data-notify-to]').filter(x => x.checked).length; r.notifiedAt = D.today; log('Room', 'Told ' + plural(n, 'person', 'people') + ' what changed in ' + r.name); closeDrawer(); render(); return notify('Sent to ' + plural(n, 'person', 'people') + '. Example data: no email leaves the prototype.'); }
-  if (d.waitAll) { const [rid, v] = d.waitAll.split('|'); room(rid).items.forEach((i, n) => i.wait = v === '1' || (v === 'first' && n > 0)); return render(); }
+  if (d.waitAll) { const [rid, v] = d.waitAll.split('|'); room(rid).items.forEach(i => i.wait = v === '1'); return render(); }
+  if (d.waitFolder) { const [rid, fid, v] = d.waitFolder.split('|'); room(rid).items.filter(i => doc(i.doc).folder === fid).forEach(i => i.wait = v === '1'); return render(); }
   if (d.itemRemove) { const [rid, did] = d.itemRemove.split('|'), r = room(rid); r.items = r.items.filter(i => i.doc !== did); render(); return notify(doc(did).name + ' removed from ' + r.name + '. It stays in Documents.'); }
   if (d.addDocs) return addDocsDrawer(d.addDocs);
-  if (d.addDocsSave) { const r = room(d.addDocsSave), w = !!$('#add-wait')?.checked, ids = $$('[data-pick-doc]').filter(x => x.checked).map(x => x.dataset.pickDoc); ids.forEach(id => r.items.push({doc: id, wait: w, viewOnly: false, added: D.today})); closeDrawer(); render(); return notify(plural(ids.length, 'document') + ' added.'); }
+  if (d.addDocsSave) { const r = room(d.addDocsSave), ids = $$('[data-pick-doc]').filter(x => x.checked).map(x => x.dataset.pickDoc); if (!addToRoom(r, ids.map(doc))) return; closeDrawer(); render(); return notify(plural(ids.length, 'document') + ' added.'); }
+  if (d.uploadDocs != null) return uploadDrawer();
   if (d.extend) return extendDrawer(d.extend);
   if (d.extPreset) { $('#ext-date').value = d.extPreset; return; }
   if (d.extSave) { if (!paid()) return planGate('Extending access emails the contact, so it needs Premium.'); const s = D.shares.find(x => x.id === d.extSave); s.ends = $('#ext-date').value; s.revoked = null; s.extended = D.today; log('Room', 'Access of ' + nameOf(contact(s.contact)) + ' to ' + room(s.room).name + ' until ' + day(s.ends)); closeDrawer(); render(); return notify('Access until ' + dayY(s.ends) + '.'); }
@@ -3239,10 +3349,17 @@ document.addEventListener('click', e => {
   if (d.typeAdd != null) { const v = $('#type-add').value.trim(); if (v && !D.settings.orgTypes.includes(v)) D.settings.orgTypes.push(v); return render(); }
   if (d.defaultIdentity) { D.settings.identity = d.defaultIdentity; return render(); }
   if (d.logPage) { S.logPage = +d.logPage; return render(); }
-  if (d.deleteExample != null) return ask('Delete the example data?', '<p>Lumen Bio’s organisations, contacts, segments, statuses, labels, documents, rooms and updates are deleted, and you start empty.</p>', 'Delete example data', () => {
-    Object.assign(D, {orgs: [], contacts: [], segments: [], orgStatuses: [], contactStatuses: [], labels: [], documents: [], rooms: [], shares: [], cdas: [], views: [], downloads: [], questions: [], updates: [], log: [], example: false, folders: D.folders.filter(f => f.system)});
-    D.settings.sender = D.company = 'Your company'; S.folder = 'all'; go({view: 'overview'}); notify('Example data deleted.'); });
+  if (d.deleteExample != null) return ask('Delete the example data?', '<p>Lumen Bio’s organisations, contacts, segments, statuses, labels, documents, rooms and updates are deleted, and you start empty. The log keeps its entries.</p>', 'Delete example data', () => {
+    Object.assign(D, {orgs: [], contacts: [], segments: [], orgStatuses: [], contactStatuses: [], labels: [], documents: [], rooms: [], shares: [], cdas: [], views: [], downloads: [], questions: [], updates: [], example: false, folders: D.folders.filter(f => f.system)});
+    log('Example data', 'Deleted the example data. Its log entries stay.'); D.settings.sender = D.company = 'Your company'; S.folder = 'all'; go({view: 'overview'}); notify('Example data deleted.'); });
 });
+// Adding documents to a room. A file that cannot be viewed online is added only when downloads of such files are allowed.
+function addToRoom(r, docs, uploaded) {
+  const off = docs.filter(x => !viewable(x)), ok = !!$('#add-offline')?.checked, w = !!$('#add-wait')?.checked;
+  if (off.length && !ok) { notify((uploaded ? 'Uploaded to your library but not added: ' : 'Not added: ') + off.map(x => x.name).join(', ') + ' can’t be viewed online, so nobody could open ' + (off.length > 1 ? 'them' : 'it') + '. Tick “Let people download files that can’t be viewed online”, or upload a PDF version.', true); if (uploaded) addDocsDrawer(r.id); return false; }
+  docs.forEach(x => r.items.push({doc: x.id, wait: w, download: viewable(x) ? r.settings.downloads : true, added: D.today}));
+  log('Room', 'Added ' + plural(docs.length, 'document') + ' to ' + r.name); return true;
+}
 const saveBody = () => { const el = $('[data-upd-body]'); if (el) upd(el.dataset.updBody).body = el.innerHTML; };
 
 /* ---------- Typing and changes ---------- */
@@ -3281,11 +3398,11 @@ document.addEventListener('change', e => {
   if (d.audInemail != null) { S.aud.inEmail = t.checked; return sendUpdateDrawer(S.aud.id); }
   if (d.sharePick) return shareDrawer(t.value);
   if (d.updUpload) { const u = upd(d.updUpload), f = ensureFolder('Updates'); addDocs(t.files, f.id).forEach(x => u.files.push({doc: x.id})); closeDrawer(); render(); return notify('Uploaded to Documents › Updates.'); }
-  if (d.upload != null) { const ds = addDocs(t.files, S.folder === 'all' ? (D.folders.find(f => !f.system) || ensureFolder('General')).id : S.folder); render(); return notify(plural(ds.length, 'document') + ' uploaded.'); }
+  if (d.upload != null) { const fid = $('#up-folder')?.value || ensureFolder('General').id, ds = addDocs(t.files, fid), off = ds.filter(x => !viewable(x)); closeDrawer(); go({folder: fid}); return notify(plural(ds.length, 'document') + ' uploaded' + (off.length ? '. ' + off.map(x => x.name).join(', ') + ' can’t be viewed online: in a room, people can only download ' + (off.length > 1 ? 'them' : 'it') : '') + '.'); }
   if (d.newVersion) { const x = doc(d.newVersion), f = t.files[0]; x.versions.push({n: ver(x).n + 1, size: fileSize(f.size), by: D.user.name, date: D.today}); log('Document', 'Added version ' + ver(x).n + ' of ' + x.name); docDrawer(x.id); render(); return notify('Version ' + ver(x).n + ' added. Rooms show it now; tell people from each room.'); }
-  if (d.roomUpload) { const r = room(d.roomUpload), w = !!$('#add-wait')?.checked; addDocs(t.files, (D.folders.find(f => !f.system) || ensureFolder('General')).id).forEach(x => r.items.push({doc: x.id, wait: w, viewOnly: false, added: D.today})); closeDrawer(); return render(); }
+  if (d.roomUpload) { const r = room(d.roomUpload), ds = addDocs(t.files, (D.folders.find(f => !f.system) || ensureFolder('General')).id); if (!addToRoom(r, ds, true)) { t.value = ''; return; } closeDrawer(); render(); return notify(plural(ds.length, 'document') + ' uploaded and added.'); }
   if (d.itemWait) { const [rid, did] = d.itemWait.split('|'); room(rid).items.find(i => i.doc === did).wait = t.checked; return render(); }
-  if (d.itemViewonly) { const [rid, did] = d.itemViewonly.split('|'); room(rid).items.find(i => i.doc === did).viewOnly = t.checked; return render(); }
+  if (d.itemDownload) { const [rid, did] = d.itemDownload.split('|'), x = doc(did); if (!t.checked && !viewable(x)) { t.checked = true; return notify('Download stays on for ' + x.name + ': ' + x.type + ' files can’t be viewed online, so nobody could open it. Upload a PDF version for view only, or take it out of the room.', true); } room(rid).items.find(i => i.doc === did).download = t.checked; return render(); }
   if (d.assign != null) { D.questions.find(q => q.id === d.assign).assignee = t.value; return notify(t.value ? member(t.value).name + ' is told, if they keep that email on.' : 'Unassigned.'); }
   if (d.vUpload != null) { S.viewer.uploaded = true; render(); return notify('Uploaded. ' + D.settings.sender + ' confirms the CDA.'); }
   if (t.id === 'cda-file' && t.files[0]) t.closest('label').querySelector('small').textContent = '· ' + t.files[0].name;
@@ -3306,15 +3423,17 @@ document.addEventListener('dragend', e => e.target.closest?.('[data-drag]')?.cla
 document.addEventListener('dragover', e => { const col = e.target.closest?.('[data-drop-status]'); if (col) { e.preventDefault(); $$('.board-col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); } });
 document.addEventListener('drop', e => {
   const col = e.target.closest?.('[data-drop-status]'); if (!col) return; e.preventDefault();
-  const [kind, id] = e.dataTransfer.getData('text/plain').split('|'), sid = col.dataset.dropStatus.split('|')[1], x = kind === 'org' ? org(id) : contact(id); if (!x || x.status === sid) return render();
-  x.status = sid; log('Status', (kind === 'org' ? x.name : nameOf(x)) + ' → ' + ((kind === 'org' ? orgStatus : contactStatus)(sid)?.name || 'No status')); render();
+  const [kind, id, from] = e.dataTransfer.getData('text/plain').split('|'), sid = col.dataset.dropStatus.split('|')[1], x = kind === 'org' ? org(id) : contact(id), name = s => (kind === 'org' ? orgStatus : contactStatus)(s)?.name || 'No status';
+  if (!x || from === sid) return render();
+  x.statuses = sid ? [...new Set([...x.statuses.filter(s => s !== from), sid])] : [];
+  log('Status', (kind === 'org' ? x.name : nameOf(x)) + ': ' + name(from) + ' → ' + name(sid)); render();
 });
 
 /* ---------- Drawer lifecycle ---------- */
 $('#drawer').addEventListener('click', e => { if (e.target === $('#drawer')) closeDrawer(); });
 $('#drawer').addEventListener('close', () => {
   if ($('#drawer').open) return;
-  closePop(); S.aud = null; S.pickRoom = false; S.panel = null; S.segDraft = null;
+  closePop(); S.aud = null; S.pickRoom = false; S.panel = null; S.segDraft = null; S.returnTo = null;
   D.updates = D.updates.filter(u => !(u.temp && u.state === 'draft')); D.updates.forEach(u => delete u.temp);
   if (S.surface === 'team') render();
 });

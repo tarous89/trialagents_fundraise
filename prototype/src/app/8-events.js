@@ -37,7 +37,8 @@ document.addEventListener('click', e => {
   if (d.room) { closeDrawer(); return go({view: 'room', roomId: d.room, roomTab: 'documents'}); }
   if (d.doc) return docDrawer(d.doc);
   if (d.gotoQuestion) { const q = D.questions.find(x => x.id === d.gotoQuestion); go({view: 'room', roomId: q.room, roomTab: 'questions'}); setTimeout(() => { $('#q-' + q.id)?.scrollIntoView({block: 'center'}); $('#ans-' + q.id)?.focus(); }); return; }
-  if (d.newUpdate != null) return newUpdate();
+  if (d.newUpdate != null) return newUpdateDrawer();
+  if (d.newUpdateSave != null) { const title_ = $('#nu-title').value.trim(), labels = $$('[data-nu-label]').filter(x => x.checked).map(x => x.dataset.nuLabel); closeDrawer(); const u = newUpdate(null, false); Object.assign(u, {title: title_, labels}); go({view: 'update', updateId: u.id}); return setTimeout(() => $(title_ ? '[data-upd-body]' : '[data-upd-title]')?.focus()); }
   if (d.editStatuses) { closePop(); return listDrawer(d.editStatuses); }
   if (d.editLabels != null) return listDrawer('label');
   if (d.editSegments != null) return editSegmentsDrawer();
@@ -46,6 +47,8 @@ document.addEventListener('click', e => {
   if (d.layout) return go({layout: d.layout});
   if (d.fReset != null) return go({f: {q: '', status: '', segment: '', type: '', owner: ''}});
   if (d.statusPick) { const [k, id] = d.statusPick.split('|'); return statusPopover(b, k, [id]); }
+  if (d.segCell) { const [k, id] = d.segCell.split('|'); return segPopover(b, k, id); }
+  if (d.sort) { const [tb, k] = d.sort.split('|'), cur = S.sort[tb]; S.sort[tb] = [k, cur && cur[0] === k ? -cur[1] : 1]; return render(); }
   if (d.bulk) {
     const kind = S.inv === 'orgs' ? 'org' : 'contact';
     if (d.bulk === 'clear') return go({sel: []});
@@ -56,28 +59,26 @@ document.addEventListener('click', e => {
     if (d.bulk === 'owner') return drawer('Set owner · ' + plural(S.sel.length, 'organisation'), '<label class="field">Owner<select id="bulk-owner">' + D.team.map(m => '<option value="' + m.id + '">' + E(m.name) + '</option>').join('') + '</select></label><p class="small-note">The owner gets the next-step reminders, if they keep that email on.</p>', '<button type="button" class="primary" data-bulk-owner>Set owner</button>');
   }
   if (d.bulkOwner != null) { S.sel.forEach(id => org(id).owner = $('#bulk-owner').value); closeDrawer(); notify('Owner set.'); return go({sel: []}); }
-  if (d.segRemove) { removeFromSegment(d.segRemove); return refreshPanel(); }
-  if (d.segFor) { const [k, id] = d.segFor.split('|'); S.returnTo = S.panel; return k === 'org' ? segmentDrawer([id], []) : segmentDrawer([], [id]); }
   if (d.segPick) return;
   if (d.segWhole) { S.segDraft.fresh = $('#seg-new')?.value || ''; S.segDraft.orgs[d.segWhole].whole = d.v === 'whole'; return drawSegments(); }
-  if (d.segSave != null) { saveSegments(); if (S.returnTo) { const r = S.returnTo; S.returnTo = null; (r[0] === 'org' ? openOrg : openContact)(r[1]); } return; }
+  if (d.segSave != null) return saveSegments();
   if (d.segDelete) { const g = D.segments.find(x => x.id === d.segDelete); return ask('Delete ' + E(g.name) + '?', '<p>Nobody is deleted; they just leave the segment.</p>', 'Delete', () => { D.segments.splice(D.segments.indexOf(g), 1); editSegmentsDrawer(); render(); }); }
   if (d.segEdits != null) return saveSegmentEdits();
   if (d.liMove) { const [k, id, n] = d.liMove.split('|'); return listChange(k, id, 'move', +n); }
   if (d.liDelete) { const [k, id] = d.liDelete.split('|'); return listDelete(k, id); }
-  if (d.newOrg != null) return newOrgDrawer();
+  if (d.newInvestor != null) { const [tab, oid] = d.newInvestor.split('|'); S.returnTo = S.panel; S.addOid = oid || ''; return addInvestorDrawer(tab || 'org', oid); }
+  if (d.addTab) { const r = S.returnTo; addInvestorDrawer(d.addTab, S.addOid); S.returnTo = r; return; }
   if (d.saveOrg != null) {
     const name = $('#no-name').value.trim(); if (!name) return notify('Give the organisation a name.');
-    const o = {id: newId('o'), name, type: $('#no-type').value, website: $('#no-web').value, location: $('#no-loc').value, focus: $('#no-focus').value, status: $('#no-status').value, owner: D.user.id, next: null, notes: [], files: [], created: D.today}; D.orgs.push(o);
-    if ($('#no-cf').value.trim()) D.contacts.push({id: newId('c'), org: o.id, first: $('#no-cf').value.trim(), last: $('#no-cl').value.trim(), title: $('#no-ct').value, email: $('#no-ce').value, phone: '', status: ''});
+    const o = {id: newId('o'), name, type: $('#no-type').value, website: $('#no-web').value, location: $('#no-loc').value, focus: $('#no-focus').value, statuses: $('#no-status').value ? [$('#no-status').value] : [], owner: D.user.id, next: null, notes: [], files: [], created: D.today}; D.orgs.push(o);
+    if ($('#no-cf').value.trim()) D.contacts.push({id: newId('c'), org: o.id, first: $('#no-cf').value.trim(), last: $('#no-cl').value.trim(), title: $('#no-ct').value, email: $('#no-ce').value, phone: '', statuses: []});
     log('Organisation', 'Added ' + name); closeDrawer(); go({view: 'investors', inv: 'orgs'}); return setTimeout(() => openOrg(o.id), 50);
   }
-  if (d.newContact != null) { const oid = d.newContact; S.returnTo = S.panel; return drawer('Add contact', contactForm(null, oid), '<button type="button" class="primary" data-save-contact>Add contact</button>'); }
   if (d.editContact) return drawer('Edit ' + E(nameOf(contact(d.editContact))), contactForm(contact(d.editContact)), '<button type="button" class="primary" data-save-contact="' + d.editContact + '">Save</button>');
   if (d.saveContact != null) {
     if (!$('#nc-f').value.trim()) return notify('Add a first name.');
     const vals = {first: $('#nc-f').value.trim(), last: $('#nc-l').value.trim(), title: $('#nc-t').value, email: $('#nc-e').value.trim(), org: $('#nc-o').value, phone: $('#nc-p').value};
-    let c = contact(d.saveContact); if (c) Object.assign(c, vals); else { c = {id: newId('c'), status: '', ...vals}; D.contacts.push(c); log('Contact', 'Added ' + nameOf(c)); }
+    let c = contact(d.saveContact); if (c) Object.assign(c, vals); else { c = {id: newId('c'), statuses: [], ...vals}; D.contacts.push(c); log('Contact', 'Added ' + nameOf(c)); }
     render(); const r = S.returnTo; S.returnTo = null; return r && r[0] === 'org' && c.org === r[1] ? openOrg(r[1]) : openContact(c.id);
   }
   if (d.note) { const t = $('#note-text').value.trim(); if (!t) return; org(d.note).notes.unshift({text: t, by: D.user.name, date: D.today}); return refreshPanel(); }
@@ -141,10 +142,12 @@ document.addEventListener('click', e => {
   if (d.shareRoom) return shareDrawer(d.shareRoom);
   if (d.notifyRoom) return notifyDrawer(d.notifyRoom);
   if (d.notifySend) { const r = room(d.notifySend), n = $$('[data-notify-to]').filter(x => x.checked).length; r.notifiedAt = D.today; log('Room', 'Told ' + plural(n, 'person', 'people') + ' what changed in ' + r.name); closeDrawer(); render(); return notify('Sent to ' + plural(n, 'person', 'people') + '. Example data: no email leaves the prototype.'); }
-  if (d.waitAll) { const [rid, v] = d.waitAll.split('|'); room(rid).items.forEach((i, n) => i.wait = v === '1' || (v === 'first' && n > 0)); return render(); }
+  if (d.waitAll) { const [rid, v] = d.waitAll.split('|'); room(rid).items.forEach(i => i.wait = v === '1'); return render(); }
+  if (d.waitFolder) { const [rid, fid, v] = d.waitFolder.split('|'); room(rid).items.filter(i => doc(i.doc).folder === fid).forEach(i => i.wait = v === '1'); return render(); }
   if (d.itemRemove) { const [rid, did] = d.itemRemove.split('|'), r = room(rid); r.items = r.items.filter(i => i.doc !== did); render(); return notify(doc(did).name + ' removed from ' + r.name + '. It stays in Documents.'); }
   if (d.addDocs) return addDocsDrawer(d.addDocs);
-  if (d.addDocsSave) { const r = room(d.addDocsSave), w = !!$('#add-wait')?.checked, ids = $$('[data-pick-doc]').filter(x => x.checked).map(x => x.dataset.pickDoc); ids.forEach(id => r.items.push({doc: id, wait: w, viewOnly: false, added: D.today})); closeDrawer(); render(); return notify(plural(ids.length, 'document') + ' added.'); }
+  if (d.addDocsSave) { const r = room(d.addDocsSave), ids = $$('[data-pick-doc]').filter(x => x.checked).map(x => x.dataset.pickDoc); if (!addToRoom(r, ids.map(doc))) return; closeDrawer(); render(); return notify(plural(ids.length, 'document') + ' added.'); }
+  if (d.uploadDocs != null) return uploadDrawer();
   if (d.extend) return extendDrawer(d.extend);
   if (d.extPreset) { $('#ext-date').value = d.extPreset; return; }
   if (d.extSave) { if (!paid()) return planGate('Extending access emails the contact, so it needs Premium.'); const s = D.shares.find(x => x.id === d.extSave); s.ends = $('#ext-date').value; s.revoked = null; s.extended = D.today; log('Room', 'Access of ' + nameOf(contact(s.contact)) + ' to ' + room(s.room).name + ' until ' + day(s.ends)); closeDrawer(); render(); return notify('Access until ' + dayY(s.ends) + '.'); }
@@ -183,10 +186,17 @@ document.addEventListener('click', e => {
   if (d.typeAdd != null) { const v = $('#type-add').value.trim(); if (v && !D.settings.orgTypes.includes(v)) D.settings.orgTypes.push(v); return render(); }
   if (d.defaultIdentity) { D.settings.identity = d.defaultIdentity; return render(); }
   if (d.logPage) { S.logPage = +d.logPage; return render(); }
-  if (d.deleteExample != null) return ask('Delete the example data?', '<p>Lumen Bio’s organisations, contacts, segments, statuses, labels, documents, rooms and updates are deleted, and you start empty.</p>', 'Delete example data', () => {
-    Object.assign(D, {orgs: [], contacts: [], segments: [], orgStatuses: [], contactStatuses: [], labels: [], documents: [], rooms: [], shares: [], cdas: [], views: [], downloads: [], questions: [], updates: [], log: [], example: false, folders: D.folders.filter(f => f.system)});
-    D.settings.sender = D.company = 'Your company'; S.folder = 'all'; go({view: 'overview'}); notify('Example data deleted.'); });
+  if (d.deleteExample != null) return ask('Delete the example data?', '<p>Lumen Bio’s organisations, contacts, segments, statuses, labels, documents, rooms and updates are deleted, and you start empty. The log keeps its entries.</p>', 'Delete example data', () => {
+    Object.assign(D, {orgs: [], contacts: [], segments: [], orgStatuses: [], contactStatuses: [], labels: [], documents: [], rooms: [], shares: [], cdas: [], views: [], downloads: [], questions: [], updates: [], example: false, folders: D.folders.filter(f => f.system)});
+    log('Example data', 'Deleted the example data. Its log entries stay.'); D.settings.sender = D.company = 'Your company'; S.folder = 'all'; go({view: 'overview'}); notify('Example data deleted.'); });
 });
+// Adding documents to a room. A file that cannot be viewed online is added only when downloads of such files are allowed.
+function addToRoom(r, docs, uploaded) {
+  const off = docs.filter(x => !viewable(x)), ok = !!$('#add-offline')?.checked, w = !!$('#add-wait')?.checked;
+  if (off.length && !ok) { notify((uploaded ? 'Uploaded to your library but not added: ' : 'Not added: ') + off.map(x => x.name).join(', ') + ' can’t be viewed online, so nobody could open ' + (off.length > 1 ? 'them' : 'it') + '. Tick “Let people download files that can’t be viewed online”, or upload a PDF version.', true); if (uploaded) addDocsDrawer(r.id); return false; }
+  docs.forEach(x => r.items.push({doc: x.id, wait: w, download: viewable(x) ? r.settings.downloads : true, added: D.today}));
+  log('Room', 'Added ' + plural(docs.length, 'document') + ' to ' + r.name); return true;
+}
 const saveBody = () => { const el = $('[data-upd-body]'); if (el) upd(el.dataset.updBody).body = el.innerHTML; };
 
 /* ---------- Typing and changes ---------- */
@@ -225,11 +235,11 @@ document.addEventListener('change', e => {
   if (d.audInemail != null) { S.aud.inEmail = t.checked; return sendUpdateDrawer(S.aud.id); }
   if (d.sharePick) return shareDrawer(t.value);
   if (d.updUpload) { const u = upd(d.updUpload), f = ensureFolder('Updates'); addDocs(t.files, f.id).forEach(x => u.files.push({doc: x.id})); closeDrawer(); render(); return notify('Uploaded to Documents › Updates.'); }
-  if (d.upload != null) { const ds = addDocs(t.files, S.folder === 'all' ? (D.folders.find(f => !f.system) || ensureFolder('General')).id : S.folder); render(); return notify(plural(ds.length, 'document') + ' uploaded.'); }
+  if (d.upload != null) { const fid = $('#up-folder')?.value || ensureFolder('General').id, ds = addDocs(t.files, fid), off = ds.filter(x => !viewable(x)); closeDrawer(); go({folder: fid}); return notify(plural(ds.length, 'document') + ' uploaded' + (off.length ? '. ' + off.map(x => x.name).join(', ') + ' can’t be viewed online: in a room, people can only download ' + (off.length > 1 ? 'them' : 'it') : '') + '.'); }
   if (d.newVersion) { const x = doc(d.newVersion), f = t.files[0]; x.versions.push({n: ver(x).n + 1, size: fileSize(f.size), by: D.user.name, date: D.today}); log('Document', 'Added version ' + ver(x).n + ' of ' + x.name); docDrawer(x.id); render(); return notify('Version ' + ver(x).n + ' added. Rooms show it now; tell people from each room.'); }
-  if (d.roomUpload) { const r = room(d.roomUpload), w = !!$('#add-wait')?.checked; addDocs(t.files, (D.folders.find(f => !f.system) || ensureFolder('General')).id).forEach(x => r.items.push({doc: x.id, wait: w, viewOnly: false, added: D.today})); closeDrawer(); return render(); }
+  if (d.roomUpload) { const r = room(d.roomUpload), ds = addDocs(t.files, (D.folders.find(f => !f.system) || ensureFolder('General')).id); if (!addToRoom(r, ds, true)) { t.value = ''; return; } closeDrawer(); render(); return notify(plural(ds.length, 'document') + ' uploaded and added.'); }
   if (d.itemWait) { const [rid, did] = d.itemWait.split('|'); room(rid).items.find(i => i.doc === did).wait = t.checked; return render(); }
-  if (d.itemViewonly) { const [rid, did] = d.itemViewonly.split('|'); room(rid).items.find(i => i.doc === did).viewOnly = t.checked; return render(); }
+  if (d.itemDownload) { const [rid, did] = d.itemDownload.split('|'), x = doc(did); if (!t.checked && !viewable(x)) { t.checked = true; return notify('Download stays on for ' + x.name + ': ' + x.type + ' files can’t be viewed online, so nobody could open it. Upload a PDF version for view only, or take it out of the room.', true); } room(rid).items.find(i => i.doc === did).download = t.checked; return render(); }
   if (d.assign != null) { D.questions.find(q => q.id === d.assign).assignee = t.value; return notify(t.value ? member(t.value).name + ' is told, if they keep that email on.' : 'Unassigned.'); }
   if (d.vUpload != null) { S.viewer.uploaded = true; render(); return notify('Uploaded. ' + D.settings.sender + ' confirms the CDA.'); }
   if (t.id === 'cda-file' && t.files[0]) t.closest('label').querySelector('small').textContent = '· ' + t.files[0].name;
@@ -250,15 +260,17 @@ document.addEventListener('dragend', e => e.target.closest?.('[data-drag]')?.cla
 document.addEventListener('dragover', e => { const col = e.target.closest?.('[data-drop-status]'); if (col) { e.preventDefault(); $$('.board-col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); } });
 document.addEventListener('drop', e => {
   const col = e.target.closest?.('[data-drop-status]'); if (!col) return; e.preventDefault();
-  const [kind, id] = e.dataTransfer.getData('text/plain').split('|'), sid = col.dataset.dropStatus.split('|')[1], x = kind === 'org' ? org(id) : contact(id); if (!x || x.status === sid) return render();
-  x.status = sid; log('Status', (kind === 'org' ? x.name : nameOf(x)) + ' → ' + ((kind === 'org' ? orgStatus : contactStatus)(sid)?.name || 'No status')); render();
+  const [kind, id, from] = e.dataTransfer.getData('text/plain').split('|'), sid = col.dataset.dropStatus.split('|')[1], x = kind === 'org' ? org(id) : contact(id), name = s => (kind === 'org' ? orgStatus : contactStatus)(s)?.name || 'No status';
+  if (!x || from === sid) return render();
+  x.statuses = sid ? [...new Set([...x.statuses.filter(s => s !== from), sid])] : [];
+  log('Status', (kind === 'org' ? x.name : nameOf(x)) + ': ' + name(from) + ' → ' + name(sid)); render();
 });
 
 /* ---------- Drawer lifecycle ---------- */
 $('#drawer').addEventListener('click', e => { if (e.target === $('#drawer')) closeDrawer(); });
 $('#drawer').addEventListener('close', () => {
   if ($('#drawer').open) return;
-  closePop(); S.aud = null; S.pickRoom = false; S.panel = null; S.segDraft = null;
+  closePop(); S.aud = null; S.pickRoom = false; S.panel = null; S.segDraft = null; S.returnTo = null;
   D.updates = D.updates.filter(u => !(u.temp && u.state === 'draft')); D.updates.forEach(u => delete u.temp);
   if (S.surface === 'team') render();
 });

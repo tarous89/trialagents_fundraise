@@ -1,6 +1,6 @@
 # TrialAgents Fundraise: the production app
 
-Status: scope for the production build, revision 1 (12 Dec 2026). It turns the product in [SCOPE.md](SCOPE.md) and [NOTIFICATIONS.md](NOTIFICATIONS.md) into a signed-in app with storage, email and a viewer page.
+Status: scope for the production build, revision 2 (13 Dec 2026, after the first review of the prototype). It turns the product in [SCOPE.md](SCOPE.md) and [NOTIFICATIONS.md](NOTIFICATIONS.md) into a signed-in app with storage, email and a viewer page.
 
 It copies **TrialAgents Feasibility** as it runs today (`tarous89/trialagents_feasibility` at `25a6d04`), which itself copies Outsource and carries every lesson listed in Feasibility's `docs/BUILD_PLAN.md`. Feasibility is the source of truth for behaviour this document does not describe. What is new in Fundraise, and has no counterpart there, is marked **New**.
 
@@ -67,9 +67,11 @@ The backend is chosen per file at upload and recorded on the file row, so adding
 
 **Serving.** Every read goes through `GET /api/fundraise/file/<ticket>`. A ticket is signed with the context key and names the file, the purpose (`view`, `download`), the person (team member or viewer session) and an expiry of 10 minutes. It is issued only by an operation that has just checked access (`document.ticket` for the team; `doc.view` and `doc.download` for viewers). The route supports `Range`, sends `Cache-Control: private, no-store`, `Content-Disposition: inline` for views and `attachment` for downloads, `X-Content-Type-Options: nosniff`, and a `Content-Security-Policy: sandbox` on anything that is not a PDF or an image.
 
-**Viewer.** The page bundles pdf.js (no CDN; the bundle stays self-contained). PDFs and images render in the page; written updates render as sanitised HTML; other types show their name, size and *Download* (or *View only: ask the sender for a PDF* when downloads are off). Office files are not converted in this version (SCOPE, Later).
+**Viewer.** The page bundles pdf.js (no CDN; the bundle stays self-contained). PDFs and images render in the page; written updates render as sanitised HTML; other types show their name, size, *Can't be viewed online* and *Download*; the room invariant means they are always downloadable. Office files are not converted in this version (SCOPE, Later).
 
 **Watermark.** When the room has one, the viewer draws the viewer's email and the date diagonally over every page, and PDF downloads are stamped with the same text by the server (`pdf-lib`) before streaming; stamped copies are not stored. Other file types are downloaded unstamped, and the room's settings say so.
+
+**Can be viewed online** means PDF or an image (PNG, JPEG, GIF, WebP), from the sniffed type, computed and never stored. The flag shows in Documents, rooms, the share review and the viewer.
 
 **View only is a deterrent, not a lock.** The browser must receive a PDF to show it. View-only removes download buttons and refuses `download` tickets; the watermark identifies a leak. SCOPE and the room settings say this plainly; no "screenshot protection" is claimed.
 
@@ -91,11 +93,13 @@ One file, `app/server/schema.sql`, applied by the worker and lazily by the web r
 
 Copied from Feasibility with the same columns: `workspace`, `member`, `invitation`, `accepted_invitation`, `audit` (with its `pg_notify('fundraise_activity', …)` trigger), `receipt`, `stripe_event`, `mail`, `screen`.
 
+**The audit log is append-only (New in its strictness).** `audit` rows are written only inside `execute` and the worker, in the same transaction as the change they record. No operation, tool action or route updates or deletes them, and the schema enforces it: a `BEFORE UPDATE OR DELETE` trigger on `fundraise.audit` raises an error unless the session sets `fundraise.retention = 'on'`, which only the retention job does (Feasibility's retention period). Removing a record, deleting the example data or closing a workspace keeps its audit rows; the example data's rows carry `example = true` and the Logs page hides them once the example data is deleted. Assistants read the log through `logs`; there is no write path to it.
+
 | Table | What it holds |
 | --- | --- |
 | `workspace` | `plan text CHECK (plan IN ('premium'))`. `settings`: `{currency:'EUR', dateFormat:'short', accessDays:30, identity:'code', downloads:true, watermark:false, cdaRemindDays:7, updateLinkOpens:false, orgTypes[], orgStatuses[], contactStatuses[], labels[]}`; each status and label `{id, name, colour}` in order |
-| `organisation` | `body = {name, type, website, location, focus, notes[]}`; columns `status_id`, `owner`, `next_step jsonb` (`{text, date, by}`), `archived_at`, `example` |
-| `contact` | `body = {firstName, lastName, title, email, phone, notes[]}`; columns `organisation_id` (nullable), `status_id`, `archived_at`. Unique email per workspace among active contacts |
+| `organisation` | `body = {name, type, website, location, focus, notes[]}`; columns `statuses text[]` (option ids, any number), `owner`, `next_step jsonb` (`{text, date, by}`), `archived_at`, `example` |
+| `contact` | `body = {firstName, lastName, title, email, phone, notes[]}`; columns `organisation_id` (nullable), `statuses text[]`, `archived_at`. Unique email per workspace among active contacts |
 | `segment` | `name`, `colour` |
 | `segment_member` | `segment_id`, and either `organisation_id` with `excluded jsonb '[]'` (contact ids left out), or `contact_id` |
 | `file` | `name`, `type`, `size`, `sha256`, `backend` (`s3` or `pg`), `key`, `uploaded_by`, `uploaded_at` |
@@ -106,7 +110,7 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | `update` | `title`, `date`, `labels[]`, `audience jsonb` (as chosen: contacts, organisations with exclusions, segments, everyone), `body jsonb` (written content, sanitised HTML), `files jsonb` (file ids), `notes jsonb` (internal), `shared jsonb` (`{how: 'app'|'meeting'|'call'|'email'|'other', at, by, team[], inEmail}`), `revision`, `comments jsonb` |
 | `update_recipient` | `update_id`, `contact_id`, `token` (digest), `sent_at`, `revoked_at` |
 | `room` | `name`, `welcome`, `settings jsonb` (`identity, accessDays, downloads, watermark, colleagues, endedEmail`), `cda jsonb` (`{file_id}` or null), `closed_at`, `revision`, `notified_at` |
-| `room_item` | `room_id`, `folder` (the room's own path), `document_id`, `position`, `wait_for_cda`, `view_only` |
+| `room_item` | `room_id`, `folder` (the room's own path), `document_id`, `position`, `wait_for_cda`, `download` (boolean). Invariant, checked by `room.save` and `document.version`: an item whose file cannot be viewed online has `download = true` |
 | `share` | `room_id`, `contact_id`, `colleague_of` (a share id, for colleagues), `token` (digest), `starts_at`, `ends_on date`, `revoked_at`, `closed_at`, `skip_cda` (a share for which the user unticked the carried CDA) |
 | `cda` | Keyed by `organisation_id` or `contact_id`: `sent_at`, `downloaded jsonb`, `returned jsonb` (`{at, by, side, document_id}`), `final jsonb` (`{at, by, source, note, document_id}`), `reminded jsonb` |
 | `view` | `share_id` or `update_recipient_id`, `document_id`, `version`, `started_at`, `last_at`, `seconds` |
@@ -132,9 +136,9 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | `bootstrap`, `organisation.read`, `contact.read`, `update.read`, `room.read`, `activity.list`, `document.ticket` | any member | Lists paged at 500; activity filtered by organisation, contact, room, document and date |
 | `organisation.save`, `organisation.archive`, `organisation.restore`, `organisation.remove` | editor | Remove only when nothing was shared with it or its contacts; `keepContacts` (default true) |
 | `contact.save`, `contact.archive`, `contact.restore`, `contact.remove`, `contact.import` | editor | `import` takes up to 500 organisations and contacts in one call, matching existing ones by email and by organisation name; returns created, matched and skipped |
-| `segment.create`, `segment.rename`, `segment.merge`, `segment.remove`, `segment.add`, `segment.drop` | editor | `add` takes organisations (with `excluded`) and contacts, and creates the segment by name when it does not exist |
+| `segment.create`, `segment.rename`, `segment.merge`, `segment.remove`, `segment.add`, `segment.drop` | editor | `add` takes organisations (with `excluded`) and contacts, and creates the segment by name when it does not exist. `add` of a contact excluded from its organisation's membership lifts the exclusion; `drop` of a contact reached through its whole organisation excludes it |
 | `status.lists` | editor | Replaces either list: add, rename, reorder, recolour, merge (`into`), remove (`moveTo` or none). Rows of a removed option move in the same transaction |
-| `status.set` | editor | Organisations or contacts, one option (or none); creates the option by name when it does not exist |
+| `status.set` | editor | Organisations or contacts; `add` and `remove` lists of options (several per record), or `replace` (a board drag: one option for another; `[]` clears). Creates an option by name when it does not exist |
 | `label.lists`, `orgtype.lists` | editor | As `status.lists` |
 | `note.add`, `nextstep.set`, `owner.set`, `orgfile.add`, `orgfile.remove` | editor | Private files on an organisation are never shared |
 | `update.save`, `update.remove` | editor | Drafts only, with `revision`. Written content is sanitised on the server |
@@ -143,8 +147,8 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | `update.send` | editor, Premium, not example | Resolves the audience, writes `update_recipient` rows with tokens, queues `updateShared` with the message and `inEmail` |
 | `update.revoke` | editor | One recipient or all |
 | `update.todocuments` | editor | Copies its files into a folder as documents |
-| `folder.save`, `folder.remove`, `document.save`, `document.version`, `document.move`, `document.remove` | editor | Remove refused while the document is in a room; versions are never deleted |
-| `room.save`, `room.copy`, `room.remove` | editor | `save` with `revision`: name, welcome, settings, CDA file, items with `wait_for_cda` and `view_only`. Remove only when never shared; otherwise close |
+| `folder.save`, `folder.remove`, `document.save`, `document.version`, `document.move`, `document.remove` | editor | Remove refused while the document is in a room; versions are never deleted. A version whose type cannot be viewed online, for a document that is view only in a room, is refused with 422 `not_viewable` naming the rooms |
+| `room.save`, `room.copy`, `room.remove` | editor | `save` with `revision`: name, welcome, settings, CDA file, items with `wait_for_cda` and `download`. `waitAll` (`true`/`false`, optionally for one folder) sets every item at once. An item whose file cannot be viewed online with `download = false`, or added without `allowOffline`, is refused with 422 `not_viewable` naming the files. Remove only when never shared; otherwise close |
 | `room.share` | editor, Premium, not example | Contacts, organisations (with exclusions) or segments; `endsOn`; `message`; `carryCda` (default true). Skips contacts with open access. Queues `roomShared` and schedules heads-ups |
 | `room.remind`, `room.notify` | editor, Premium, not example | `notify` sends `roomUpdated` to those who can see a changed item, and sets `notified_at` |
 | `access.extend` | editor; Premium and not example when emailing | One share or every open share of a room; `email` (default true). Reschedules heads-ups |
@@ -233,6 +237,7 @@ It never emails: every send path refuses it, and a test checks the example works
 Carried over from Feasibility: the cookie API refuses any `Authorization` header and checks `Origin`; JSON only with a 24 MiB cap (uploads have their own route and limit); `Cache-Control: private, no-store`; tokens are 192 bits, stored as digests; logs never contain arguments, records, user ids, emails, tokens or codes, and a 500 gives a reference.
 
 New:
+- The audit log cannot be changed by anyone (the trigger above); the tool layer has no log write.
 - Email codes and viewer sessions as in Viewer identity; codes are never logged and never shown to the team or to assistants.
 - File tickets are short-lived, signed and bound to a person and purpose; the file route never serves without one.
 - Uploads are type-sniffed; SVG is refused; non-PDF, non-image files are served with a sandbox CSP and as downloads.

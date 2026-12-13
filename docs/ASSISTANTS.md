@@ -1,6 +1,6 @@
 # TrialAgents Fundraise in Claude and ChatGPT
 
-Status: scope for the build, revision 1 (12 Dec 2026). It copies how TrialAgents Feasibility works in both assistants (Claude plugin 0.1.2, ChatGPT app 0.1.2, Feasibility's `docs/ASSISTANTS.md` revision 2). Everything there applies unless this document names a difference: one server, the workspace first, the panel is the web app, panel addresses by content hash, the saved screen, sync, writes with `request_id`, errors with references, each host naming only itself, provenance, OAuth, plugins and packaging.
+Status: scope for the build, revision 2 (13 Dec 2026, after the first review of the prototype). It copies how TrialAgents Feasibility works in both assistants (Claude plugin 0.1.2, ChatGPT app 0.1.2, Feasibility's `docs/ASSISTANTS.md` revision 2). Everything there applies unless this document names a difference: one server, the workspace first, the panel is the web app, panel addresses by content hash, the saved screen, sync, writes with `request_id`, errors with references, each host naming only itself, provenance, OAuth, plugins and packaging.
 
 ## What is different from Feasibility
 
@@ -10,13 +10,25 @@ Status: scope for the build, revision 1 (12 Dec 2026). It copies how TrialAgents
 - **Documents.** `read_fundraise` `document` returns the text of PDFs, written updates, HTML and plain text (extracted on the server, up to 200,000 characters, with a `truncated` flag); other types are named with their size and must be opened in the panel. Assistants read document text only when the user's request needs it.
 - **No templates.** There is no `templates` read: assistants draft updates and folder structures themselves.
 
+## Everything a team member can do
+
+**The assistants can do every action a team member can do in the app**, with the role of the person who connected them: an owner's assistant can change settings and the team, an editor's can do everything an editor can, a read-only member's can only read. Every team operation in [PRODUCTION.md](PRODUCTION.md#team-operations-post-apifundraise-storemjs) has a tool action below; `test/parity.test.mjs` lists the ops and fails when one has no action, apart from these exceptions, which need the person themselves:
+
+- entering payment details (billing actions open the panel's Billing screen; the person pays);
+- signing in and changing their own TrialAgents account (password, email, sessions);
+- anything on the viewer page (contacts' email codes and sessions).
+
+Actions that email someone (a contact, an invitee, TrialAgents support) go through the send tool, after the user has seen the recipients and the text.
+
+**The log is protected.** The assistants read it (`logs`), with the same filters as Settings › Logs. No tool action, and no operation for a person either, edits or deletes a log entry; every action an assistant takes is logged with its source.
+
 ## What assistants never do
 
 - send, share, remind, notify, answer, or extend, revoke, close or reopen **with an email**, without first showing the user the recipients and the full message, or opening the send drawer for the user to send;
 - mark a CDA final without the user asking;
 - add a contact the user has not approved, or search the web or elsewhere for people's contact details (organisations found by web search are added with their website and sources, without people);
 - see or handle email codes or viewer sessions;
-- delete or edit the activity log;
+- change the log in any way (nobody can);
 - describe plans or prices, or suggest upgrading.
 
 **Provenance.** Organisations an assistant suggests keep `suggested = {by, date, sources}`. Drafts it writes show "Drafted by Claude" or "Drafted by ChatGPT" until a person saves them. Audit sources are `Claude`, `ChatGPT`, `Claude workspace`, `ChatGPT workspace`.
@@ -51,19 +63,20 @@ Status: scope for the build, revision 1 (12 Dec 2026). It copies how TrialAgents
 **`edit_fundraise`**: `action` is one of:
 - `save_organisation`, `archive_organisation`, `restore_organisation`, `remove_organisation`, `save_contact`, `archive_contact`, `restore_contact`, `remove_contact`, `import` (up to 500 rows; only rows the user approved)
 - `create_segment`, `rename_segment`, `merge_segments`, `delete_segment`, `add_to_segment`, `remove_from_segment`
-- `edit_statuses` (organisation or contact list), `set_status`, `edit_labels`, `edit_organisation_types`
+- `edit_statuses` (organisation or contact list), `set_status` (`add`, `remove` or `replace` options on any number of records; several statuses per record), `edit_labels`, `edit_organisation_types`
 - `add_note`, `set_next_step`, `set_owner`
-- `save_update` (draft only: title, labels, audience, written content, internal notes), `delete_update`, `comment_update`, `record_update` (shared elsewhere; nothing is sent), `revoke_update`, `update_files_to_documents`
+- `save_update` (draft only: title, labels, audience, written content, internal notes, files from Documents), `delete_update`, `comment_update`, `resolve_comment`, `record_update` (shared elsewhere; nothing is sent), `revoke_update`, `update_files_to_documents`
+- `upload_file` (a document, a new version, an update file, a signed CDA copy or an organisation's private file; up to 8 MB as base64 with its name, larger files in the panel), `remove_private_file`
 - `save_folder`, `remove_folder`, `move_document`, `rename_document`, `remove_document`
-- `save_room` (items, folders, settings, CDA holds), `copy_room`, `remove_room`
+- `save_room` (items with *Waits for CDA* and *Download*, `wait_all` for the room or a folder, folders, settings, the CDA file), `copy_room`, `remove_room`. Adding a file that cannot be viewed online needs `allow_offline: true`, which the assistant sets only after telling the user that people can only download it; otherwise the action is refused with `not_viewable`, as in the app
 - `extend_access`, `revoke_access`, `close_room`, `reopen_room`, each **without** an email
 - `mark_cda_final` (when the user asks; no email; optional `note`), `undo_cda_final`
 - `assign_question`, `close_question`
-- `save_settings`
+- `save_settings`, `save_preferences` (the person's own notification emails), `manage_team` (roles and removal; owner only), `delete_example_data` (owner only, after the user confirms)
 
-Uploading files (documents, versions, update files, CDA files, private files) is done in the panel; in ChatGPT, through `fileParams` on the tools below.
+Files over 8 MB are uploaded in the panel; in ChatGPT, files come through `fileParams` on the tools below.
 
-**`send_fundraise_email`**: every message to contacts. `action` is one of `send_update`, `share_room`, `remind`, `notify_room`, `answer_question`; `extend_access`, `close_room`, `reopen_room` and `revoke_access` with `email: true`; `mark_cda_final` with the `roomCdaFinal` email. `message` is "The text you showed the user, above the fixed parts the app adds." The description lists the automatic emails that follow a share (heads-ups 3 days and 1 day before access ends, access ended, CDA reminders, email codes, question receipts).
+**`send_fundraise_email`**: every message to contacts. `action` is one of `send_update`, `share_room`, `remind`, `notify_room`, `answer_question`, `invite_member` (owner only; the `teamInvite` email), `contact_support` (to TrialAgents support); `extend_access`, `close_room`, `reopen_room` and `revoke_access` with `email: true`; `mark_cda_final` with the `roomCdaFinal` email. `message` is "The text you showed the user, above the fixed parts the app adds." The description lists the automatic emails that follow a share (heads-ups 3 days and 1 day before access ends, access ended, CDA reminders, email codes, question receipts).
 
 Panel resource and display: as Feasibility (`ui.domain` from the sha256 of `https://mcp.trialagents.com/fundraise/claude`, empty CSP, `preferredDisplayMode: 'fullscreen'`, `text/html;profile=mcp-app`, inline height 760 px). **Documents in the panel:** files up to 8 MB are previewed and downloaded through the app-only tool; larger ones offer *Open on the website*.
 
@@ -77,13 +90,14 @@ Built from a fixed map onto the four handlers (`mcp/chatgpt-operations.mjs`), wi
 | `list_fundraise_organisations`, `read_fundraise_organisation`, `list_fundraise_contacts`, `read_fundraise_contact`, `list_fundraise_segments`, `list_fundraise_statuses`, `list_fundraise_updates`, `read_fundraise_update`, `list_fundraise_documents`, `read_fundraise_document`, `list_fundraise_rooms`, `read_fundraise_room`, `read_fundraise_activity`, `list_fundraise_questions`, `read_fundraise_logs`, `read_fundraise_screen` | read | read |
 | `add_fundraise_organisation`, `add_fundraise_contact`, `import_fundraise_contacts`, `create_fundraise_segment`, `add_to_fundraise_segment`, `add_fundraise_note`, `comment_fundraise_update`, `record_fundraise_update` | edit | add |
 | `update_fundraise_organisation`, `update_fundraise_contact`, `archive_fundraise_record`, `remove_fundraise_record`, `edit_fundraise_segments`, `remove_from_fundraise_segment`, `edit_fundraise_statuses`, `set_fundraise_status`, `edit_fundraise_labels`, `set_fundraise_next_step`, `set_fundraise_owner` | edit | change |
-| `save_fundraise_update` (`file`), `delete_fundraise_update`, `revoke_fundraise_update` | edit | change |
+| `save_fundraise_update` (`file`), `delete_fundraise_update`, `revoke_fundraise_update`, `resolve_fundraise_comment` | edit | change |
 | `upload_fundraise_document` (`file`), `edit_fundraise_documents` | edit | change |
 | `save_fundraise_room` (`file` for the CDA), `copy_fundraise_room`, `remove_fundraise_room` | edit | change |
 | `change_fundraise_access` (extend, revoke, close, reopen without email) | edit | change |
 | `mark_fundraise_cda_final` (no email), `undo_fundraise_cda_final` | edit | change |
 | `manage_fundraise_question` (assign, close) | edit | change |
-| `save_fundraise_settings` | edit | change |
+| `save_fundraise_settings`, `save_fundraise_preferences`, `manage_fundraise_team`, `delete_fundraise_example_data` | edit | change |
+| `remove_fundraise_private_file` | edit | change |
 | `send_fundraise_email` (`file` for answers) | as Claude's | change, open world |
 | `fundraise_workspace_request` | app-only | change, open world |
 
