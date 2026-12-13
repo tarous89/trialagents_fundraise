@@ -13,7 +13,7 @@ const hashOf = () => S.surface === 'viewer' ? 'viewer-' + S.viewer.share : S.vie
 const newId = pre => pre + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 4);
 const log = (action, text) => D.log.unshift([D.today, D.user.name, 'App', action, text]);
 // The organisation or contact panel stays open while you change things in it.
-function refreshPanel() { if (!$('#drawer').open || !S.panel) return; const [k, id] = S.panel, top = $('#drawer').scrollTop; (k === 'org' ? orgDrawer : contactDrawer)(id); $('#drawer').scrollTop = top; }
+function refreshPanel() { if (!$('#drawer').open || !S.panel) return; const panel = S.panel, [k, id] = panel, top = $('#drawer').scrollTop; (k === 'org' ? orgDrawer : contactDrawer)(id); S.panel = panel; $('#drawer').scrollTop = top; }
 const openOrg = id => { orgDrawer(id); S.panel = ['org', id]; };
 const openContact = id => { contactDrawer(id); S.panel = ['contact', id]; };
 const ensureFolder = name => D.folders.find(f => f.name === name) || (D.folders.splice(D.folders.length - 1, 0, {id: newId('f'), name}), D.folders.find(f => f.name === name));
@@ -74,11 +74,10 @@ document.addEventListener('click', e => {
     if ($('#no-cf').value.trim()) D.contacts.push({id: newId('c'), org: o.id, first: $('#no-cf').value.trim(), last: $('#no-cl').value.trim(), title: $('#no-ct').value, email: $('#no-ce').value, phone: '', statuses: []});
     log('Organisation', 'Added ' + name); closeDrawer(); go({view: 'investors', inv: 'orgs'}); return setTimeout(() => openOrg(o.id), 50);
   }
-  if (d.editContact) return drawer('Edit ' + E(nameOf(contact(d.editContact))), contactForm(contact(d.editContact)), '<button type="button" class="primary" data-save-contact="' + d.editContact + '">Save</button>');
   if (d.saveContact != null) {
     if (!$('#nc-f').value.trim()) return notify('Add a first name.');
     const vals = {first: $('#nc-f').value.trim(), last: $('#nc-l').value.trim(), title: $('#nc-t').value, email: $('#nc-e').value.trim(), org: $('#nc-o').value, phone: $('#nc-p').value};
-    let c = contact(d.saveContact); if (c) Object.assign(c, vals); else { c = {id: newId('c'), statuses: [], ...vals}; D.contacts.push(c); log('Contact', 'Added ' + nameOf(c)); }
+    const c = {id: newId('c'), statuses: [], ...vals}; D.contacts.push(c); log('Contact', 'Added ' + nameOf(c));
     render(); const r = S.returnTo; S.returnTo = null; return r && r[0] === 'org' && c.org === r[1] ? openOrg(r[1]) : openContact(c.id);
   }
   if (d.note) { const t = $('#note-text').value.trim(); if (!t) return; org(d.note).notes.unshift({text: t, by: D.user.name, date: D.today}); return refreshPanel(); }
@@ -88,7 +87,7 @@ document.addEventListener('click', e => {
   if (d.updateTo) { const [k, id] = d.updateTo.split('|'); return chooseUpdateDrawer(k === 'org' ? {orgs: [id]} : {contacts: [id]}); }
   if (d.recordTo) { const [k, id] = d.recordTo.split('|'), u = newUpdate(k === 'org' ? {orgs: [id]} : {contacts: [id]}, false); u.temp = true; u.labels = D.labels.filter(l => l.name === 'Meeting').map(l => l.id); return recordDrawer(u.id); }
   if (d.cdaFinal) { if (!paid()) return planGate('Confirming CDAs is part of sharing rooms, so it needs Premium.'); return cdaFinalDrawer(d.cdaFinal); }
-  if (d.cdaUndo) { const rec = D.cdas.find(x => x.org === d.cdaUndo || x.contact === d.cdaUndo); return ask('Undo the final CDA?', '<p>Documents that wait for the CDA close again for them until you mark it final.</p>', 'Undo', () => { rec.final = null; log('CDA', 'Undid the final CDA of ' + cdaHolder(rec)); render(); refreshPanel(); }); }
+  if (d.cdaUndo) { const rec = D.cdas.find(x => x.org === d.cdaUndo || x.contact === d.cdaUndo); return ask('Undo the final CDA?', '<p>Documents marked “Only after CDA signature” close again for them until you mark it final.</p>', 'Undo', () => { rec.final = null; log('CDA', 'Undid the final CDA of ' + cdaHolder(rec)); render(); refreshPanel(); }); }
   if (d.cdaSave) {
     const key = d.cdaSave, o = org(key); let rec = D.cdas.find(x => o ? x.org === key : x.contact === key);
     if (!rec) { rec = {...(o ? {org: key} : {contact: key}), sent: null, downloaded: null, returned: null}; D.cdas.push(rec); }
@@ -132,8 +131,9 @@ document.addEventListener('click', e => {
   if (d.newRoom != null) return newRoomDrawer();
   if (d.saveRoom != null) {
     const name = $('#nr-name').value.trim(); if (!name) return notify('Give the room a name.');
-    const from = room($('#nr-from').value), st = D.settings;
-    const r = {id: newId('r'), name, welcome: from?.welcome || '', created: D.today, settings: from ? {...from.settings} : {identity: st.identity, downloads: st.downloads, watermark: st.watermark, colleagues: true, endedEmail: true, accessDays: st.accessDays}, cda: $('#nr-cda').value || from?.cda || null, items: from ? from.items.map(i => ({...i})) : [], notifiedAt: D.today};
+    const from = room($('#nr-from').value), st = D.settings, cda = cdaFromName($('#nr-cda').value);
+    if (cda === undefined) return notify('“' + $('#nr-cda').value.trim() + '” is not in your documents. Choose the CDA from the list, or leave it empty.', true);
+    const r = {id: newId('r'), name, welcome: from?.welcome || '', created: D.today, settings: from ? {...from.settings} : {downloads: st.downloads, watermark: st.watermark, colleagues: true, accessDays: st.accessDays}, cda: cda || from?.cda || null, items: from ? from.items.map(i => ({...i})) : [], notifiedAt: D.today};
     D.rooms.push(r); log('Room', 'Created ' + name); closeDrawer(); return go({view: 'room', roomId: r.id, roomTab: 'documents'});
   }
   if (d.roomTab) { closeDrawer(); return go({roomTab: d.roomTab}); }
@@ -142,7 +142,6 @@ document.addEventListener('click', e => {
   if (d.shareRoom) return shareDrawer(d.shareRoom);
   if (d.notifyRoom) return notifyDrawer(d.notifyRoom);
   if (d.notifySend) { const r = room(d.notifySend), n = $$('[data-notify-to]').filter(x => x.checked).length; r.notifiedAt = D.today; log('Room', 'Told ' + plural(n, 'person', 'people') + ' what changed in ' + r.name); closeDrawer(); render(); return notify('Sent to ' + plural(n, 'person', 'people') + '. Example data: no email leaves the prototype.'); }
-  if (d.waitAll) { const [rid, v] = d.waitAll.split('|'); room(rid).items.forEach(i => i.wait = v === '1'); return render(); }
   if (d.waitFolder) { const [rid, fid, v] = d.waitFolder.split('|'); room(rid).items.filter(i => doc(i.doc).folder === fid).forEach(i => i.wait = v === '1'); return render(); }
   if (d.itemRemove) { const [rid, did] = d.itemRemove.split('|'), r = room(rid); r.items = r.items.filter(i => i.doc !== did); render(); return notify(doc(did).name + ' removed from ' + r.name + '. It stays in Documents.'); }
   if (d.addDocs) return addDocsDrawer(d.addDocs);
@@ -160,7 +159,6 @@ document.addEventListener('click', e => {
   if (d.reopenRoom) { delete room(d.reopenRoom).closed; render(); return notify('Reopened. Extend anyone whose access ended meanwhile.'); }
   if (d.deleteRoom) { const r = room(d.deleteRoom); return ask('Delete ' + E(r.name) + '?', '<p>Everyone loses access, and its activity and questions are deleted. Documents stay in your library.</p>', 'Delete room', () => { D.rooms = D.rooms.filter(x => x !== r); D.shares = D.shares.filter(s => s.room !== r.id); go({view: 'rooms'}); }); }
   if (d.act) return go({act: d.act});
-  if (d.roomIdentity) { room(S.roomId).settings.identity = d.roomIdentity; return render(); }
   if (d.answer) {
     if (!paid()) return planGate('Answers are emailed to the person who asked, so they need Premium.');
     const q = D.questions.find(x => x.id === d.answer), t = $('#ans-' + q.id).value.trim(); if (!t) return notify('Write the answer first.');
@@ -168,6 +166,8 @@ document.addEventListener('click', e => {
   }
   // Viewer
   if (d.endPreview != null) return endPreview();
+  if (d.vAccount != null) { S.viewer.way = 'account'; return render(); }
+  if (d.vWayCode != null) { S.viewer.way = 'code'; return render(); }
   if (d.vCode != null) { S.viewer.codeSent = true; render(); notify('Prototype: a code would be emailed. Type any 6 digits.'); return setTimeout(() => $('#v-code')?.focus()); }
   if (d.vIn != null) { S.viewer.step = 'room'; return render(); }
   if (d.vDlCda != null) { S.viewer.cdaDl = true; render(); return notify('Prototype: the CDA would download.'); }
@@ -184,7 +184,6 @@ document.addEventListener('click', e => {
   if (d.plan) { D.plan = d.plan === 'Premium' ? 'premium' : 'free'; closeDrawer(); render(); return notify(d.plan === 'Premium' ? 'Premium is on.' : 'Now on Free: sharing and sending show the plans.'); }
   if (d.typeRemove) { D.settings.orgTypes = D.settings.orgTypes.filter(t => t !== d.typeRemove); return render(); }
   if (d.typeAdd != null) { const v = $('#type-add').value.trim(); if (v && !D.settings.orgTypes.includes(v)) D.settings.orgTypes.push(v); return render(); }
-  if (d.defaultIdentity) { D.settings.identity = d.defaultIdentity; return render(); }
   if (d.logPage) { S.logPage = +d.logPage; return render(); }
   if (d.deleteExample != null) return ask('Delete the example data?', '<p>Lumen Bio’s organisations, contacts, segments, statuses, labels, documents, rooms and updates are deleted, and you start empty. The log keeps its entries.</p>', 'Delete example data', () => {
     Object.assign(D, {orgs: [], contacts: [], segments: [], orgStatuses: [], contactStatuses: [], labels: [], documents: [], rooms: [], shares: [], cdas: [], views: [], downloads: [], questions: [], updates: [], example: false, folders: D.folders.filter(f => f.system)});
@@ -205,7 +204,7 @@ document.addEventListener('input', e => {
   if (d.f === 'q') { S.f.q = t.value; const pos = t.selectionStart; render(); const i = $('[data-f="q"]'); i.focus(); i.setSelectionRange(pos, pos); return; }
   if (d.logf === 'q') { S.logF.q = t.value; S.logPage = 1; const pos = t.selectionStart; render(); const i = $('[data-logf="q"]'); i.focus(); i.setSelectionRange(pos, pos); return; }
   if (t.id === 'aud-q') { S.aud.q = t.value; return redrawAudience(true); }
-  if (t.id === 'aud-msg' && S.aud) S.aud.message = t.value;
+  if (t.id === 'aud-msg' && S.aud) { S.aud.message = t.value; S.aud.msgEdited = true; }
   if (t.id === 'seg-new' && S.segDraft) S.segDraft.fresh = t.value;
   if (d.updTitle) upd(d.updTitle).title = t.value;
   if (d.updBody) upd(d.updBody).body = t.innerHTML;
@@ -228,6 +227,18 @@ document.addEventListener('change', e => {
   if (d.liColour) { const [k, id] = d.liColour.split('|'); return listChange(k, id, 'colour', t.value); }
   if (d.liName) { const [k, id] = d.liName.split('|'); return listChange(k, id, 'name', t.value); }
   if (d.owner) { org(d.owner).owner = t.value; return render(); }
+  if (d.cEdit) { // A contact's details, edited in its panel
+    const [cid, f] = d.cEdit.split('|'), c = contact(cid), v = t.value.trim(), was = c[f] || '';
+    if (f === 'first' && !v) { t.value = was; return notify('A contact needs a first name.', true); }
+    if (f === 'email' && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { t.value = was; return notify(v + ' is not an email address. The email stays ' + (was || 'empty') + '.', true); }
+    if (v === was) return;
+    c[f] = v; render();
+    if (f === 'org') { log('Contact', nameOf(c) + (v ? ' moved to ' + org(v).name : ' is now an individual') + (was ? ' (was ' + org(was).name + ')' : '')); notify(v ? nameOf(c) + ' is now in ' + org(v).name + '. Segments and the CDA follow the organisation.' : nameOf(c) + ' is now an individual, with their own CDA.'); }
+    else { log('Contact', 'Changed the ' + ({first: 'first name', last: 'last name'}[f] || f) + ' of ' + nameOf(c)); notify('Saved.');
+      // Typing on to the next field keeps its focus: only the heading and the lead change.
+      $('#drawer .line h2').textContent = nameOf(c); $('#drawer .drawer-lead').innerHTML = (c.title ? E(c.title) + ' · ' : '') + (c.org ? orgLink(org(c.org)) : 'Individual'); return; }
+    return refreshPanel();
+  }
   if (d.nextText || d.nextDate) { const o = org(d.nextText || d.nextDate), text = $('[data-next-text="' + o.id + '"]').value.trim(), date = $('[data-next-date="' + o.id + '"]').value; o.next = text ? {text, date: date || addDays(D.today, 7)} : null; return render(); }
   if (d.orgFile) { [...t.files].forEach(f => org(d.orgFile).files.push({name: f.name, size: fileSize(f.size)})); return refreshPanel(); }
   if (d.ufLabel != null) return go({uf: {...S.uf, label: t.value}});
@@ -246,12 +257,37 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;
-  if (f.matches('[data-room-settings]')) { const r = room(f.dataset.roomSettings), x = f.elements; Object.assign(r, {name: x.name.value.trim() || r.name, welcome: x.welcome.value, cda: x.cda.value || null}); Object.assign(r.settings, {accessDays: +x.days.value, downloads: x.downloads.checked, watermark: x.watermark.checked, colleagues: x.colleagues.checked, endedEmail: x.endedEmail.checked}); render(); return notify('Room settings saved.'); }
+  if (f.matches('[data-room-settings]')) { const r = room(f.dataset.roomSettings), x = f.elements, cda = cdaFromName(x.cda.value);
+    if (cda === undefined) { x.cda.focus(); return notify('“' + x.cda.value.trim() + '” is not in your documents. Choose the CDA from the list, or leave it empty for no CDA.', true); }
+    Object.assign(r, {name: x.name.value.trim() || r.name, welcome: x.welcome.value, cda}); Object.assign(r.settings, {accessDays: +x.days.value, downloads: x.downloads.checked, watermark: x.watermark.checked, colleagues: x.colleagues.checked}); render(); return notify('Room settings saved.'); }
   if (f.matches('[data-save-sender]')) { D.settings.sender = f.org.value.trim() || D.user.name; render(); return notify('Saved.'); }
   if (f.matches('[data-save-settings]')) { const x = f.elements; Object.assign(D.settings, {accessDays: +x.days.value, downloads: x.downloads.checked, watermark: x.watermark.checked, cdaRemindDays: +x.cda.value, updateLinkOpens: x.updateLinkOpens.checked}); return notify('Saved. New rooms use these.'); }
   if (f.matches('[data-save-prefs]')) { f.querySelectorAll('[data-pref]').forEach(x => D.prefs[x.dataset.pref] = x.checked); return notify('Preferences saved.'); }
   if (f.matches('[data-invite]')) return notify('Prototype: the invitation would be sent.');
   if (f.closest('.acct')) return notify('Prototype: your TrialAgents account would be updated.');
+});
+
+/* ---------- CDA field: type to search, or open the whole list ---------- */
+document.addEventListener('focusin', e => { if (e.target.matches?.('.combo input')) drawCombo(e.target, true); else if (!e.target.closest?.('.combo')) closeCombos(); });
+document.addEventListener('input', e => { if (e.target.matches?.('.combo input')) drawCombo(e.target); });
+document.addEventListener('mousedown', e => {
+  const t = e.target.closest?.('.combo-toggle, [data-combo-pick]'), combo = e.target.closest?.('.combo'); if (!combo) return closeCombos();
+  if (!t) return; e.preventDefault(); const input = combo.querySelector('input');
+  if (t.matches('.combo-toggle')) { const open = !combo.querySelector('.combo-list').hidden; if (open) closeCombos(); else { input.focus(); drawCombo(input, true); } return; }
+  input.value = t.dataset.comboPick; closeCombos(); input.focus();
+});
+document.addEventListener('keydown', e => {
+  const input = e.target.matches?.('.combo input') ? e.target : null; if (!input) return; const box = input.parentNode.querySelector('.combo-list'), opts = [...box.querySelectorAll('[data-combo-pick]')], at = opts.findIndex(o => o.classList.contains('active'));
+  if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); e.stopPropagation(); return closeCombos(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (box.hidden) drawCombo(input, true); const list = [...box.querySelectorAll('[data-combo-pick]')], i = Math.max(0, Math.min(list.length - 1, (at < 0 ? (e.key === 'ArrowDown' ? -1 : list.length) : at) + (e.key === 'ArrowDown' ? 1 : -1))); list.forEach((o, j) => o.classList.toggle('active', j === i)); list[i]?.scrollIntoView({block: 'nearest'}); return; }
+  if (e.key === 'Enter' && !box.hidden) { e.preventDefault(); const pick = opts[at] || (opts.length === 2 && input.value.trim() ? opts[1] : null); if (pick) input.value = pick.dataset.comboPick; closeCombos(); }
+}, true);
+
+/* ---------- A column's edit pen shows while the pointer is anywhere in that column ---------- */
+document.addEventListener('mouseover', e => {
+  const cell = e.target.closest?.('.combined-entity-row > .cell, .combined-entity-header > *'), canvas = cell?.closest('.combined-entity-canvas');
+  const head = canvas ? canvas.querySelector('.combined-entity-header')?.children[[...cell.parentNode.children].indexOf(cell)] : null, on = head?.querySelector('.head-edit') ? head : null;
+  $$('.col-hover').forEach(x => x !== on && x.classList.remove('col-hover')); on?.classList.add('col-hover');
 });
 
 /* ---------- Board: drag a card to another status ---------- */

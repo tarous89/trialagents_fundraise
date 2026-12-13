@@ -39,7 +39,7 @@ Answered by the user on 12 Dec 2026 are the product decisions in [SCOPE.md](SCOP
 | D2 | Office files in the viewer | Not converted: PDF and images are viewed in the page; other files are downloaded, or shown as *View only: ask the sender for a PDF* |
 | D3 | Plan and price | **Answered:** Free and Premium at €249 a month, including the team. Stored `premium`; lookup key `trialagents_fundraise_premium_eur_249_monthly_v1` |
 | D4 | Host | `fundraise.trialagents.com`; DNS is a one-time step for the user. Sender `fundraise@trialagents.com` only when `AUTH_FROM_EMAIL` is unset |
-| D5 | Viewer identity | Email code by default, 6 digits, 10 minutes, 5 attempts; the browser remembered 30 days |
+| D5 | Viewer identity | Both offered to everyone: an email code (6 digits, 10 minutes, 5 attempts) or a TrialAgents account under the same email; the browser remembered 30 days |
 | D6 | Example data | The fictional company Lumen Bio, as in PRODUCTION.md |
 | D7 | Listing developer and contact | As Feasibility's listing. The TrialAgents mark until Fundraise artwork exists |
 | D8 | Versions | Both plugins `0.1.0`, bumped together with the marketplace entry |
@@ -114,7 +114,7 @@ Copy Feasibility's `schema.sql`, `rules.mjs`, `store.mjs`, `billing.mjs`, `mail.
 - **Segments:** whole organisation includes a contact added later; exclusions; merge; remove; `add` creating by name.
 - **Statuses:** create inline by name; bulk set; rename, reorder, merge; remove moving rows; both lists independent.
 - **Updates:** draft revisions; comments; record; send resolving a segment audience; revoke one and all; sent update refused for edit.
-- **Rooms and access:** share skipping open access; heads-ups queued at 3 and 1 days; extend reschedules; access ends on its date; `accessEnded` and `teamAccessEnded`; close and reopen; revoke with and without email; re-share issues a new token and drops old mail.
+- **Rooms and access:** share skipping open access; heads-ups queued at 3 and 1 days; extend reschedules; access ends on its date; `teamAccessEnded` (no contact email after the end); close and reopen; revoke with and without email; re-share issues a new token and drops old mail.
 - **CDA:** Sent, Downloaded, Returned by the records; Final and Undo only by explicit action; Final carried to another room and unticked for one share; the `roomCdaFinal` email only when something waited; copies in the CDAs folder; reminders rescheduled when the days change.
 - **Notify:** only contacts who can see a changed item, and a locked item only after their CDA is final.
 - **Example:** every path that emails is refused; the example workspace has zero mail rows.
@@ -139,7 +139,7 @@ As Feasibility's step 4, with `viewer.js` (pdf.js, watermark layer, heartbeats).
    - an import;
    - segments and statuses made inline;
    - an update drafted, commented on and sent to a segment;
-   - a room with a CDA (*Everything waits* except one document), shared after the Free gate;
+   - a room with a CDA (every document *Only after CDA signature* except one), shared after the Free gate;
    - a contact gets in by email code, sees locked cards, downloads and uploads the CDA;
    - the team marks it Final;
    - the contact views a PDF with a watermark, downloads a stamped copy, asks a question and adds a colleague;
@@ -204,6 +204,23 @@ The user reviewed the prototype. Changes, in the prototype and in SCOPE (decisio
 - The assistants can do every action a team member can (a parity test in production); the log is append-only for everyone and the Logs page says so.
 Checks: `node prototype/capture.cjs` with no errors and no overflow at 1440, 1100 and 390 px; flows for sorting, the status and segment pickers (table and panel), *Add investor*, the board, upload, room downloads and their errors, *New update* and the viewer, with no page errors.
 
-### P3 · Review, round 2 · open
+### P3 · Review, round 2 · 13 Dec 2026 · done
+Changes, in the prototype and in SCOPE (revision 5, decisions 26–32), PRODUCTION (revision 3), NOTIFICATIONS (revision 2) and ASSISTANTS (revision 3):
+- *On their own* became *Individual* everywhere.
+- The pencils on the *Status* and *Segments* headings show only while the pointer is in that column (always on touch screens, and on keyboard focus).
+- *Table* / *Board* is a lighter switch at the right of the bar, apart from *Organisations* / *Contacts*.
+- The contact panel edits organisation (or *Individual*), email, title, phone and name in place, each saving on its own; an invalid email is refused with an error and the old value stays. The separate edit form is gone.
+- *Send through the app* became *Send via TrialAgents*.
+- Every message field opens written, with the sign-off: sending an update, sharing a room (it follows the room until the user edits it), telling people what changed, and reminders. Answers to questions start empty: the answer is the message.
+- The identity setting is gone from rooms and Settings › App: the viewer page offers *Send me a code* and *Sign in with TrialAgents* to everyone.
+- The room setting *Email people the day after their access ends* and the `accessEnded` email are gone: the heads-ups 3 days and 1 day before already give the date and how to ask for more time. The team's *Access ended* email stays.
+- *CDA first* became *Only after CDA signature* (documents, folders, *Add documents*) and *Available after CDA signature* (the contact's locked cards); rooms show *CDA required*. The CDA is chosen from a searchable list of documents (type to search, or open the list; arrows and Enter work), in the room's settings and in *New data room*; a name that is not a document is refused with an error.
+- The CDA card is one line, and the room-wide *Every document waits* / *Nothing waits* row is gone (folders keep *All* and *None*).
+- Title actions (such as *Upload* on Documents) stay at the right when the title wraps.
+- Billing: a richer gradient on the current plan, and coloured plan cards.
+- *Open in Claude* and *Open in ChatGPT* in the header use regular weight.
+Checks: `node prototype/capture.cjs` with no errors and no overflow at 1440, 1100 and 390 px; a flow for the column pencils, the contact panel edits and errors, the prefilled messages, the CDA wording and picker (search, keyboard, list, errors), *New data room*, the viewer sign-in both ways, billing, and Documents at 1035 px, with no page errors; round 1's flow still passes.
+
+### P3 · Review, round 3 · open
 Waiting for the user's review of the revised prototype.
 

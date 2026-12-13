@@ -1,6 +1,6 @@
 # TrialAgents Fundraise: emails and notifications
 
-Status: scope for review, revision 1 (12 Dec 2026). Production sends through the same outbox as Feasibility, Outsource and Pipeline (below).
+Status: scope for review, revision 2 (13 Dec 2026, after the second review of the prototype: the contact's *Access ended* email is gone, every message field opens written, and every contact can open with an email code or a TrialAgents account). Production sends through the same outbox as Feasibility, Outsource and Pipeline (below).
 
 ## Sender
 
@@ -24,7 +24,7 @@ Every email to a contact ends with: who sent it, why they received it, and that 
 
 ## Emails to contacts
 
-Sent only when someone acts, except those marked *automatic*. For the others, the user sees and can edit the message before anything is sent.
+Sent only when someone acts, except those marked *automatic*. For the others, the user sees and can edit the message before anything is sent. The message field opens already written, as the email would read, with the user's sign-off (*Kind regards*, name, organisation); the user changes it or sends it as it is. Answers to questions are the exception: the answer is the message, so its field starts empty.
 
 | Template | Sent when | To | Button |
 | --- | --- | --- | --- |
@@ -33,10 +33,9 @@ Sent only when someone acts, except those marked *automatic*. For the others, th
 | `roomUpdated` | *Notify people with access?* after documents change, ticked by default | Contacts with access who can see a changed document | Open the data room |
 | `roomReminder` | *Remind*: not opened yet, or CDA not final (asks for the CDA) | That contact | Open the data room / Open the CDA |
 | `roomCdaReminder` | *Automatic.* The CDA reminder days (Settings › App, default 7) after the first share with a CDA, while the CDA is neither returned nor final | Contacts of that organisation with access to a room that has a CDA | Open the CDA |
-| `roomCdaFinal` | Offered, ticked by default: the user marks a CDA final and something was waiting | Contacts of that organisation with access | Open the data room |
+| `roomCdaFinal` | Offered, ticked by default: the user marks a CDA final and documents marked *Only after CDA signature* were closed to someone | Contacts of that organisation with access | Open the data room |
 | `accessEnding` | *Automatic.* **3 days and 1 day before** a share's end date, 08:00 UTC | That contact | Open the data room |
 | `accessExtended` | *Extend* or *Reopen*, ticked by default | Each contact whose end date moved | Open the data room |
-| `accessEnded` | *Automatic*, on the day after the end date, when the room's setting is on (default on) | That contact | None |
 | `roomClosed` | *Close room*, ticked by default | Every contact whose access was open | None |
 | `accessRevoked` | *Revoke*, offered, off by default | Each contact revoked | None |
 | `questionAnswer` | The team answers a question | The contact who asked, and colleagues they added to the room | Open the question |
@@ -78,7 +77,7 @@ Feasibility's outbox:
 - Scheduled rows are dropped when they no longer apply:
   - `accessEnding` once the share is extended (rescheduled), revoked, closed or ended, or its date has passed;
   - `roomCdaReminder` once the CDA is returned or final, or the share no longer open;
-  - `accessEnded` and `teamAccessEnded` once the share was extended before its end date;
+  - `teamAccessEnded` once the share was extended before its end date;
   - `teamNextStep` once the next step is changed or cleared.
 - Link-bearing mail whose share token is no longer current (re-shared) is dropped.
 - Every sent email is recorded in the contact's communication log and in Settings › Logs.

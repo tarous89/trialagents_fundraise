@@ -21,7 +21,7 @@ function audienceBlock() {
     if (a.mode !== 'room') return '';
     const s = openShare(a.id, c.id); if (s) return '<small class="aud-note">Already has access until ' + day(s.ends) + ' · skipped</small>';
     const rm = room(a.id), st = rm.cda && roomWaits(rm) ? cdaStatus(cdaFor(c)) : null;
-    return rm.cda && roomWaits(rm) ? '<small class="aud-note">' + (st === 'Final' ? 'CDA final · sees everything' : st ? 'CDA ' + st.toLowerCase() + ' · waits for it' : 'Gets the CDA first') + '</small>' : '';
+    return rm.cda && roomWaits(rm) ? '<small class="aud-note">' + (st === 'Final' ? 'CDA final · sees everything' : st ? 'CDA ' + st.toLowerCase() + ' · not final yet' : 'Gets the CDA to sign') + '</small>' : '';
   };
   const list = people.map(c => '<label class="aud-person"><input type="checkbox" data-aud-exclude="' + c.id + '"' + (a.excluded.includes(c.id) ? '' : ' checked') + '><span>' + E(nameOf(c)) + '<small>' + (c.org ? E(orgName(c)) + ' · ' : '') + E(c.email) + '</small></span>' + note(c) + '</label>').join('');
   const n = count();
@@ -37,6 +37,8 @@ function redrawAudience(focus) {
 }
 const goLabel = (verb, n) => verb + ' ' + (n === 1 ? '1 person' : n + ' people');
 const goButton = verb => '<button type="button" class="primary" data-aud-go data-label="' + verb + ' N people"' + (count() ? '' : ' disabled') + '>' + goLabel(verb, count()) + '</button>';
+// Every email message starts written, as the email would read; a greeting is added for each person.
+const draftMsg = (...lines) => lines.join('\n\n') + '\n\nKind regards,\n' + D.user.name + '\n' + D.settings.sender;
 const greetHint = '<small class="muted field-hint">“Dear first name,” is added for each person unless your message starts with a greeting.</small>';
 const fromLine = () => '<p class="muted mail-from">From <strong>' + E(MAIL().senderName(D.settings.sender, D.user.name)) + '</strong> &lt;' + MAIL().ADDRESS + '&gt; · replies go to you</p>';
 const previewLink = (key, label) => '<button type="button" class="text-link mail-link" data-email-preview="' + key + '">' + i15(I.eye) + (label || 'Preview the email') + '</button>';
@@ -48,7 +50,7 @@ const UPD_KEYS = {title: u => u.title, state: u => ['draft', 'sent', 'recorded']
 const stateTag = u => u.state === 'draft' ? tag('Draft', 'warn') : u.state === 'sent' ? tag('Sent', 'good') : tag(u.shared.how, 'info');
 function renderUpdates() {
   const f = S.uf, rows = sortRows('updates', D.updates.filter(u => (!f.state || u.state === f.state) && (!f.label || u.labels.includes(f.label))).sort((a, b) => updDate(b).localeCompare(updDate(a))), UPD_KEYS);
-  return title('Updates', '<button type="button" class="primary" data-new-update>＋ New update</button>', 'Everything you share outside a data room: written updates, decks and files, sent through the app or shared in a meeting.') +
+  return title('Updates', '<button type="button" class="primary" data-new-update>＋ New update</button>', 'Everything you share outside a data room: written updates, decks and files, sent via TrialAgents or shared in a meeting.') +
     '<div class="inv-bar">' + seg([['', 'All'], ['draft', 'Drafts'], ['sent', 'Sent'], ['recorded', 'Shared elsewhere']], f.state, 'data-uf-state', 'Show') +
     '<label class="inline-select">Label <select data-uf-label><option value="">All labels</option>' + D.labels.map(l => '<option value="' + l.id + '"' + (f.label === l.id ? ' selected' : '') + '>' + E(l.name) + '</option>').join('') + '</select></label>' +
     '<span class="inv-tools">' + link('Edit labels', 'data-edit-labels') + '</span></div>' +
@@ -89,7 +91,7 @@ function renderUpdate(u) {
       '<h3 class="sub-h">Files</h3><div class="files">' + files + '<button type="button" class="file-btn" data-upd-files="' + u.id + '">' + i15(I.plus) + ' Add files</button></div><small class="muted">PDF, slides, Word, Excel or HTML, from Documents or your computer.</small></div></section>' +
       '<section class="panel internal"><div class="pad"><h3 class="sub-h">Internal notes <small class="muted">only your team sees these</small></h3><textarea rows="3" data-upd-notes="' + u.id + '" placeholder="Talking points, who asked for what">' + E(u.notes) + '</textarea></div></section>';
     side = panel('Share', '<div class="pad share-card"><p>' + (audienceText(u.audience) ? 'For <strong>' + E(audienceText(u.audience)) + '</strong> · ' + plural(recipients(u.audience).to.length, 'person', 'people') : 'Choose who gets it when you send it.') + '</p>' +
-      '<button type="button" class="primary block" data-send-update="' + u.id + '">' + i15(I.updates) + ' Send through the app</button><button type="button" class="block" data-record-update="' + u.id + '">' + i15(I.calendar) + ' Record as shared elsewhere</button>' +
+      '<button type="button" class="primary block" data-send-update="' + u.id + '">' + i15(I.updates) + ' Send via TrialAgents</button><button type="button" class="block" data-record-update="' + u.id + '">' + i15(I.calendar) + ' Record as shared elsewhere</button>' +
       '<small class="muted">Shown in a meeting, on a call or by your own email? Record it, so it appears on each person’s timeline.</small></div>') + comments +
       '<p class="small-note">' + link('Delete draft', 'data-delete-update="' + u.id + '"') + '</p>';
   } else {
@@ -97,8 +99,8 @@ function renderUpdate(u) {
       (u.notes || u.state === 'recorded' ? '<section class="panel internal"><div class="pad"><h3 class="sub-h">Internal notes <small class="muted">only your team sees these</small></h3><textarea rows="3" data-upd-notes="' + u.id + '">' + E(u.notes) + '</textarea></div></section>' : '');
     if (u.state === 'sent') {
       const opened = u.recipients.filter(x => x[1]).length;
-      side = panel('Sent ' + when(u.shared.date), '<div class="pad"><p class="muted">By ' + E(u.shared.by) + ' through the app · ' + (u.shared.inEmail ? 'full text in the email' : 'link in the email') + '<br>' + opened + ' of ' + u.recipients.length + ' opened</p>' +
-        u.recipients.map(([cid, op]) => { const c = contact(cid), rv = (u.revoked || []).includes(cid); return '<div class="recip"><span>' + contactLink(c) + '<small class="row-sub">' + (c.org ? E(orgName(c)) : 'On their own') + '</small></span><small class="' + (op ? 'ok' : 'muted') + '">' + (rv ? 'Link revoked' : op ? 'Opened ' + day(op) : 'Not opened') + '</small>' + (rv ? '' : link('Revoke', 'data-upd-revoke="' + u.id + '|' + cid + '"')) + '</div>'; }).join('') +
+      side = panel('Sent ' + when(u.shared.date), '<div class="pad"><p class="muted">By ' + E(u.shared.by) + ' via TrialAgents · ' + (u.shared.inEmail ? 'full text in the email' : 'link in the email') + '<br>' + opened + ' of ' + u.recipients.length + ' opened</p>' +
+        u.recipients.map(([cid, op]) => { const c = contact(cid), rv = (u.revoked || []).includes(cid); return '<div class="recip"><span>' + contactLink(c) + '<small class="row-sub">' + (c.org ? E(orgName(c)) : 'Individual') + '</small></span><small class="' + (op ? 'ok' : 'muted') + '">' + (rv ? 'Link revoked' : op ? 'Opened ' + day(op) : 'Not opened') + '</small>' + (rv ? '' : link('Revoke', 'data-upd-revoke="' + u.id + '|' + cid + '"')) + '</div>'; }).join('') +
         '<div class="btn-row"><button type="button" data-send-update="' + u.id + '">Send to more people</button><button type="button" data-copy-update="' + u.id + '">Copy as new draft</button></div></div>') + comments;
     } else {
       const sh = u.shared;
@@ -114,10 +116,10 @@ function renderUpdate(u) {
 function sendUpdateDrawer(uid) {
   const u = upd(uid); if (!paid()) return planGate('Sending updates to investors needs Premium.');
   if (u.state === 'draft' && !u.title.trim()) { notify('Give the update a title first.'); $('[data-upd-title]')?.focus(); return; }
-  if (!S.aud || S.aud.id !== uid) startAudience('update', uid, u.state === 'sent' ? {excluded: []} : u.audience, {inEmail: !!u.body});
+  if (!S.aud || S.aud.id !== uid) startAudience('update', uid, u.state === 'sent' ? {excluded: []} : u.audience, {inEmail: !!u.body, message: draftMsg('Here is our latest update: ' + u.title + '.')});
   const a = S.aud;
   drawer('Send · ' + E(u.title), (u.state === 'sent' ? '<p class="drawer-lead">Already sent to ' + plural(u.recipients.length, 'person', 'people') + '. Choose who else gets it.</p>' : '') + audienceBlock() +
-    '<label class="field">Message <small class="muted">(optional)</small><textarea rows="5" id="aud-msg" placeholder="A line or two before the update">' + E(a.message) + '</textarea></label>' + greetHint +
+    '<label class="field">Message<textarea rows="6" id="aud-msg">' + E(a.message) + '</textarea></label>' + greetHint +
     (u.body ? sw('data-aud-inemail', a.inEmail, 'Put the full text in the email') + '<small class="muted field-hint">' + (a.inEmail ? 'The email holds the whole update, with a View online link.' : 'The email holds your message and a View online link.') + ' Files always open online.</small>' : '') +
     '<div class="mail-actions">' + previewLink('updateShared') + '</div>' + fromLine(), goButton('Send to'));
 }

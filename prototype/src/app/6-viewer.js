@@ -3,12 +3,12 @@
 function previewPicker(rid) {
   const r = room(rid), sh = roomShares(r).filter(s => !s.colleagueOf || true);
   if (!sh.length) return notify('Share the room with someone first; the preview shows it as they see it.');
-  drawer('Preview as a contact · ' + E(r.name), '<p class="drawer-lead">See the room as this person sees it today: their CDA, what waits, their access and their questions.</p>' +
+  drawer('Preview as a contact · ' + E(r.name), '<p class="drawer-lead">See the room as this person sees it today: their CDA, what they can open, their access and their questions.</p>' +
     sh.map(s => { const c = contact(s.contact); return '<button type="button" class="pick-person" data-preview-as="' + s.id + '"><span>' + E(nameOf(c)) + '<small>' + (c.org ? E(orgName(c)) + ' · ' : '') + E(accessOf(s)) + '</small></span>' + i15(I.eye) + '</button>'; }).join(''));
 }
 function startPreview(sid) {
   const s = D.shares.find(x => x.id === sid), r = room(s.room);
-  S.viewer = {contact: s.contact, share: sid, roomId: s.room, docId: null, updateId: null, step: 'code', codeSent: false, identity: r.settings.identity, uploaded: false, asked: [], colleague: null, back: {view: S.view, roomId: S.roomId, roomTab: S.roomTab, updateId: S.updateId}};
+  S.viewer = {contact: s.contact, share: sid, roomId: s.room, docId: null, updateId: null, step: 'code', codeSent: false, way: 'code', uploaded: false, asked: [], colleague: null, back: {view: S.view, roomId: S.roomId, roomTab: S.roomTab, updateId: S.updateId}};
   closeDrawer(); S.surface = 'viewer'; render(); window.scrollTo(0, 0);
 }
 function endPreview() { const b = S.viewer.back || {view: 'rooms'}; S.surface = 'team'; Object.assign(S, b); render(); }
@@ -17,11 +17,12 @@ function renderViewer() {
   const v = S.viewer, c = contact(v.contact), s = D.shares.find(x => x.id === v.share), r = room(v.roomId);
   const bar = '<div class="preview-bar"><span>' + i15(I.eye) + ' Previewing as <strong>' + E(nameOf(c)) + '</strong>' + (c.org ? ' · ' + E(orgName(c)) : '') + '. Nothing here is saved or sent.</span><button type="button" data-end-preview>Return to the app</button></div>';
   let body;
-  if (v.step === 'code') body = v.identity === 'account'
-    ? '<section class="v-card"><h1>Sign in to open ' + E(r.name) + '</h1><p>' + E(D.settings.sender) + ' asks you to sign in with a TrialAgents account for this room. Use <strong>' + E(c.email) + '</strong>, the address it was shared with.</p><label class="field">Email<input value="' + E(c.email) + '" readonly></label><label class="field">Password<input type="password" value="••••••••••"></label><button type="button" class="primary block" data-v-in>Sign in</button><p class="muted small">No account yet? ' + link('Create one with this email', 'data-v-in') + '</p></section>'
-    : '<section class="v-card"><h1>' + E(D.settings.sender) + ' shared ' + E(r.name) + ' with you</h1>' + (v.codeSent
+  // Everyone can sign in either way: a code to the email it was shared with, or a TrialAgents account under that email.
+  if (v.step === 'code') body = '<section class="v-card"><h1>' + E(D.settings.sender) + ' shared ' + E(r.name) + ' with you</h1>' + (v.way === 'account'
+    ? '<p>Sign in with your TrialAgents account for <strong>' + E(c.email) + '</strong>, the address it was shared with.</p><label class="field">Email<input value="' + E(c.email) + '" readonly></label><label class="field">Password<input type="password" value="••••••••••"></label><button type="button" class="primary block" data-v-in>Sign in</button><p class="muted small">No account yet? ' + link('Create one with this email', 'data-v-in') + ' · ' + link('Use an email code instead', 'data-v-way-code') + '</p>'
+    : v.codeSent
       ? '<p>We sent a 6-digit code to <strong>' + E(mask(c.email)) + '</strong>. It works for 10 minutes.</p><label class="field">Code<input inputmode="numeric" maxlength="6" class="code-input" placeholder="••••••" id="v-code"></label><button type="button" class="primary block" data-v-in>Open</button><p class="muted small">' + link('Send a new code', 'data-v-code') + ' · ' + previewLink('contactCode', 'See the email') + '</p>'
-      : '<p>To make sure it is you, we send a code to the email address it was shared with: <strong>' + E(mask(c.email)) + '</strong>.</p><button type="button" class="primary block" data-v-code>Send me a code</button><p class="muted small">After that, this device remembers you for 30 days.</p>') + '</section>';
+      : '<p>To make sure it is you, we send a code to the email address it was shared with: <strong>' + E(mask(c.email)) + '</strong>.</p><button type="button" class="primary block" data-v-code>Send me a code</button><div class="v-or"><span>or</span></div><button type="button" class="block" data-v-account>Sign in with TrialAgents</button><p class="muted small">Either way, this device remembers you for 30 days.</p>') + '</section>';
   else if (!isOpen(s)) body = '<section class="v-card"><h1>Your access to ' + E(r.name) + ' ' + (accessOf(s) === 'Revoked' ? 'was revoked' : accessOf(s) === 'Closed' ? 'is closed' : 'ended on ' + dayY(s.ends)) + '</h1><p>Ask ' + E(s.by) + ' at ' + E(D.settings.sender) + ' if you need more time; reply to any email from the room.</p></section>';
   else if (v.docId) body = viewerDoc(v, c, s, r);
   else if (v.updateId) body = viewerUpdate(v, c);
@@ -38,7 +39,7 @@ function viewerRoom(v, c, s, r) {
     step(2, 'Sign it', '<small class="muted">With your usual signing process.</small>', returned) +
     step(3, 'Upload the signed copy', returned ? '<small class="ok">' + (v.uploaded ? 'Uploaded just now' : 'Uploaded by ' + E(cda.returned.by) + ' · ' + day(cda.returned.date)) + '. ' + E(D.settings.sender) + ' will confirm it.</small>' : '<label class="file-btn">' + i15(I.upload) + ' Upload<input type="file" data-v-upload hidden></label>', returned) + '</ol></section>' : '';
   const docs = groups.map(([f, is]) => '<h3 class="group-h">' + E(f.name) + '</h3><div class="v-docs">' + is.map(i => { const d = doc(i.doc), l = locked(i);
-    return '<button type="button" class="v-doc' + (l ? ' locked' : '') + '"' + (l ? ' disabled' : ' data-v-doc="' + d.id + '"') + '>' + (l ? '<span class="lock">' + icon(I.lock) + '</span>' : docIcon(d)) + '<span><strong>' + E(d.name) + '</strong><small>' + (l ? 'Opens once the CDA is final' : E(d.type) + ' · ' + ver(d).size + (!viewable(d) ? ' · download to open' : !i.download ? ' · view only' : '')) + '</small></span>' + (isNew(d) && !l ? '<em class="new">' + (d.versions.length > 1 ? 'New version' : 'New') + '</em>' : '') + '</button>'; }).join('') + '</div>').join('');
+    return '<button type="button" class="v-doc' + (l ? ' locked' : '') + '"' + (l ? ' disabled' : ' data-v-doc="' + d.id + '"') + '>' + (l ? '<span class="lock">' + icon(I.lock) + '</span>' : docIcon(d)) + '<span><strong>' + E(d.name) + '</strong><small>' + (l ? 'Available after CDA signature' : E(d.type) + ' · ' + ver(d).size + (!viewable(d) ? ' · download to open' : !i.download ? ' · view only' : '')) + '</small></span>' + (isNew(d) && !l ? '<em class="new">' + (d.versions.length > 1 ? 'New version' : 'New') + '</em>' : '') + '</button>'; }).join('') + '</div>').join('');
   const qs = D.questions.filter(q => q.share === s.id), mine = [...qs, ...v.asked];
   const others = D.shares.filter(x => x.contact === c.id && x.id !== s.id && isOpen(x)), ups = D.updates.filter(u => u.state === 'sent' && u.recipients.some(x => x[0] === c.id) && !(u.revoked || []).includes(c.id));
   return '<div class="v-head"><div><small class="muted">' + E(D.settings.sender) + '</small><h1>' + E(r.name) + '</h1><p>' + E(r.welcome) + '</p></div><div class="v-until">' + i15(I.clock) + ' Access until <strong>' + dayY(s.ends) + '</strong></div></div>' +

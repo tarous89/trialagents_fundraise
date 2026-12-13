@@ -49,7 +49,7 @@ const ROOM_KEYS = {name: r => r.name, docs: r => r.items.length, people: r => ro
 function renderRooms() {
   return title('Data rooms', '<button type="button" class="primary" data-new-room>＋ New room</button>', 'Each room is a set of documents from your library, shared with people for a limited time.') +
     list(RCOLS, [sortHead('rooms', 'name', 'Room'), sortHead('rooms', 'docs', 'Documents'), sortHead('rooms', 'people', 'People with access'), sortHead('rooms', 'opened', 'Opened'), sortHead('rooms', 'last', 'Last activity'), sortHead('rooms', 'questions', 'Questions')], sortRows('rooms', D.rooms, ROOM_KEYS).map(r => { const sh = roomShares(r), open = sh.filter(isOpen), last = sh.map(s => s.last).filter(Boolean).sort().pop(), q = roomQs(r).filter(x => !x.answer).length;
-      return row(RCOLS, ['<button type="button" class="item-link" data-room="' + r.id + '">' + E(r.name) + '</button><small class="row-sub">' + (r.closed ? 'Closed · ' : '') + (r.cda ? 'CDA first · ' : '') + (r.settings.identity === 'account' ? 'TrialAgents account' : 'Email code') + (r.settings.watermark ? ' · watermark' : '') + '</small>',
+      return row(RCOLS, ['<button type="button" class="item-link" data-room="' + r.id + '">' + E(r.name) + '</button><small class="row-sub">' + [r.closed ? 'Closed' : '', r.cda ? 'CDA required' : '', r.settings.watermark ? 'Watermark' : ''].filter(Boolean).join(' · ') + '</small>',
         String(r.items.length), String(open.length), sh.filter(s => s.opened).length + ' of ' + sh.length, last ? when(last) : '<span class="muted">—</span>', q ? tag(q + ' open', 'warn') : '<span class="muted">—</span>'], r.closed ? 'is-closed' : ''); }), 900, '', 'No data rooms yet. Create one from documents in your library.');
 }
 function renderRoom(r) {
@@ -62,17 +62,16 @@ function renderRoom(r) {
 }
 const RD_KEYS = {name: i => doc(i.doc).name, wait: i => i.wait ? 1 : 0, download: i => i.download ? 1 : 0, version: i => ver(doc(i.doc)).date};
 function roomDocs(r) {
-  const waits = r.items.filter(i => i.wait).length, cdaDoc = r.cda && doc(r.cda);
-  const cda = r.cda ? '<section class="panel cda-card"><div class="pad"><span class="kind" style="--k:' + KIND.cda[0] + '">' + icon(I.sign, 1.9) + '</span><div><strong>CDA first: ' + E(cdaDoc.name) + '</strong><small class="row-sub">People download it, sign it and upload it; you confirm it. Until then they see only the documents that do not wait. A CDA marked final counts for every room shared with that organisation.</small>' +
-    '<div class="preset-row"><span class="muted">' + waits + ' of ' + plural(r.items.length, 'document') + ' wait. Set all:</span><button type="button" data-wait-all="' + r.id + '|1"' + (waits === r.items.length ? ' aria-pressed="true"' : '') + '>Every document waits</button><button type="button" data-wait-all="' + r.id + '|0"' + (!waits ? ' aria-pressed="true"' : '') + '>Nothing waits</button></div><small class="row-sub">Or choose per folder or per document below.</small></div></div></section>'
-    : '<p class="small-note">No CDA for this room. ' + link('Require a CDA first', 'data-room-tab="setup"') + '</p>';
+  const cdaDoc = r.cda && doc(r.cda);
+  const cda = r.cda ? '<section class="panel cda-card"><div class="pad"><span class="kind" style="--k:' + KIND.cda[0] + '">' + icon(I.sign, 1.9) + '</span><div><strong>CDA: ' + E(cdaDoc.name) + '</strong><small class="row-sub">Documents marked “Only after CDA signature” open once you confirm the signed CDA.</small></div></div></section>'
+    : '<p class="small-note">No CDA for this room. ' + link('Require a CDA', 'data-room-tab="setup"') + '</p>';
   const groups = D.folders.map(f => [f, r.items.filter(i => doc(i.doc).folder === f.id)]).filter(([, is]) => is.length);
-  const ICOLS = 'grid-template-columns: minmax(260px, 2.4fr) ' + (r.cda ? '150px ' : '') + '120px 110px 44px;';
+  const ICOLS = 'grid-template-columns: minmax(260px, 2.4fr) ' + (r.cda ? '180px ' : '') + '120px 110px 44px;';
   return cda + groups.map(([f, is]) => { const w = is.filter(i => i.wait).length;
-    return '<h3 class="group-h">' + i15(I.folder) + E(f.name) + ' <small class="muted">' + is.length + '</small>' + (r.cda ? '<span class="group-acts"><small class="muted">' + w + ' of ' + is.length + ' wait for the CDA ·</small>' + link('All', 'data-wait-folder="' + r.id + '|' + f.id + '|1" aria-label="All in ' + E(f.name) + ' wait"') + link('None', 'data-wait-folder="' + r.id + '|' + f.id + '|0" aria-label="None in ' + E(f.name) + ' wait"') + '</span>' : '') + '</h3>' +
-    list(ICOLS, [sortHead('roomdocs', 'name', 'Document'), ...(r.cda ? [sortHead('roomdocs', 'wait', 'Waits for CDA')] : []), sortHead('roomdocs', 'download', 'Download'), sortHead('roomdocs', 'version', 'Version'), ''], sortRows('roomdocs', is, RD_KEYS).map(i => { const d = doc(i.doc);
+    return '<h3 class="group-h">' + i15(I.folder) + E(f.name) + ' <small class="muted">' + is.length + '</small>' + (r.cda ? '<span class="group-acts"><small class="muted">' + w + ' of ' + is.length + ' only after CDA signature ·</small>' + link('All', 'data-wait-folder="' + r.id + '|' + f.id + '|1" aria-label="Every document in ' + E(f.name) + ' only after CDA signature"') + link('None', 'data-wait-folder="' + r.id + '|' + f.id + '|0" aria-label="No document in ' + E(f.name) + ' waits for CDA signature"') + '</span>' : '') + '</h3>' +
+    list(ICOLS, [sortHead('roomdocs', 'name', 'Document'), ...(r.cda ? [sortHead('roomdocs', 'wait', 'After CDA signature')] : []), sortHead('roomdocs', 'download', 'Download'), sortHead('roomdocs', 'version', 'Version'), ''], sortRows('roomdocs', is, RD_KEYS).map(i => { const d = doc(i.doc);
       return row(ICOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button><small class="row-sub">' + E(d.type) + ' · ' + ver(d).size + '</small>' + offlineTag(d) + '</div></div>',
-        ...(r.cda ? [sw('data-item-wait="' + r.id + '|' + d.id + '"', i.wait, '<span class="sr">Waits for CDA</span>')] : []), sw('data-item-download="' + r.id + '|' + d.id + '"', i.download, '<span class="sr">Download</span>'),
+        ...(r.cda ? [sw('data-item-wait="' + r.id + '|' + d.id + '"', i.wait, '<span class="sr">Only available after CDA signature</span>')] : []), sw('data-item-download="' + r.id + '|' + d.id + '"', i.download, '<span class="sr">Download</span>'),
         'v' + ver(d).n + (ver(d).date > r.notifiedAt && d.versions.length > 1 ? ' ' + tag('New', 'info') : ''), '<button type="button" class="icon-btn" data-item-remove="' + r.id + '|' + d.id + '" aria-label="Remove ' + E(d.name) + ' from the room">' + i15(I.x) + '</button>']); }), 640); }).join('') +
     '<p class="small-note">Download off means view only, in the browser. Files that can’t be viewed online must stay downloadable.</p>' +
     '<div class="btn-row"><button type="button" data-add-docs="' + r.id + '">＋ Add documents</button></div>';
@@ -81,9 +80,9 @@ function addDocsDrawer(rid) {
   const r = room(rid), has = new Set(r.items.map(i => i.doc));
   drawer('Add documents · ' + E(r.name), '<label class="file-btn big">' + i15(I.upload) + ' Upload from your computer<input type="file" multiple data-room-upload="' + rid + '" hidden></label><small class="muted field-hint">Uploads go to your library too.</small>' +
     D.folders.filter(f => !f.system).map(f => { const ds = D.documents.filter(d => d.folder === f.id && !has.has(d.id)); return ds.length ? '<div class="pick-group"><small class="muted">' + E(f.name) + '</small>' + ds.map(d => '<label class="toggle doc-pick"><input type="checkbox" data-pick-doc="' + d.id + '"> ' + docIcon(d) + ' ' + E(d.name) + ' <small class="muted">v' + ver(d).n + '</small>' + offlineTag(d) + '</label>').join('') + '</div>' : ''; }).join('') +
-    (r.cda ? '<label class="toggle outcome-opt"><input type="checkbox" id="add-wait" checked> New documents wait for the CDA</label>' : '') +
+    (r.cda ? '<label class="toggle outcome-opt"><input type="checkbox" id="add-wait" checked> New documents are only available after CDA signature</label>' : '') +
     '<label class="toggle outcome-opt"><input type="checkbox" id="add-offline"> Let people download files that can’t be viewed online</label><small class="muted field-hint">Needed for Word, Excel, PowerPoint and HTML files: people cannot open them any other way. Other documents follow the room’s setting: ' + (r.settings.downloads ? 'downloadable' : 'view only') + '.</small>' +
-    aiNote('choose the documents for this room and which wait for the CDA', 'Suggest which documents from my library belong in the data room “' + r.name + '”, and which should wait for the CDA. Change it once I approve.'), '<button type="button" class="primary" data-add-docs-save="' + rid + '">Add to room</button>');
+    aiNote('choose the documents for this room and which are only available after CDA signature', 'Suggest which documents from my library belong in the data room “' + r.name + '”, and which should only be available after CDA signature. Change it once I approve.'), '<button type="button" class="primary" data-add-docs-save="' + rid + '">Add to room</button>');
 }
 const PCOLS = 'grid-template-columns: minmax(220px, 1.8fr) 150px 150px minmax(150px, 1.1fr) 110px 150px;';
 function roomPeople(r) {
@@ -120,27 +119,41 @@ function roomQuestions(r) {
 function roomSetup(r) {
   const s = r.settings, f = (label, ctl, hint) => '<label class="field">' + label + ctl + '</label>' + (hint ? '<small class="muted field-hint">' + hint + '</small>' : '');
   return '<form class="setup-form" data-room-settings="' + r.id + '">' + panel('Room', '<div class="pad">' + f('Name', '<input name="name" value="' + E(r.name) + '">') + f('Welcome message', '<textarea name="welcome" rows="3">' + E(r.welcome) + '</textarea>', 'Shown at the top of the room.') + '</div>') +
-    panel('Access', '<div class="pad">' + '<div class="field"><span>How people prove who they are</span>' + seg([['code', 'Email code'], ['account', 'TrialAgents account']], s.identity, 'data-room-identity', 'Identity') + '</div><small class="muted field-hint">' + (s.identity === 'code' ? 'A 6-digit code to their email each time they sign in on a new device. No account needed.' : 'They sign up with the email you shared with, then sign in. Use it for board rooms and long-running access.') + '</small>' +
-      f('Default access', '<select name="days">' + [7, 14, 30, 60, 90, 180].map(n => '<option value="' + n + '"' + (s.accessDays === n ? ' selected' : '') + '>' + n + ' days</option>').join('') + '</select>', 'You can pick another end date for each share, and extend it.') +
-      f('CDA first', '<select name="cda"><option value="">No CDA</option>' + D.documents.filter(d => d.folder !== 'fcda').map(d => '<option value="' + d.id + '"' + (r.cda === d.id ? ' selected' : '') + '>' + E(d.name) + '</option>').join('') + '</select>', 'The CDA document people download, sign and upload. Choose which documents wait for it on the Documents tab.') + '</div>') +
-    panel('Protection', '<div class="pad">' + sw('name="downloads"', s.downloads, 'New documents can be downloaded <small class="muted">(each document has its own Download switch)</small>') + sw('name="watermark"', s.watermark, 'Watermark pages with the viewer’s name, email and date') + sw('name="colleagues"', s.colleagues, 'Let people add colleagues from their organisation') + sw('name="endedEmail"', s.endedEmail, 'Email people the day after their access ends') + '</div>') +
+    panel('Access', '<div class="pad">' +
+      f('Default access', '<select name="days">' + [7, 14, 30, 60, 90, 180].map(n => '<option value="' + n + '"' + (s.accessDays === n ? ' selected' : '') + '>' + n + ' days</option>').join('') + '</select>', 'You can pick another end date for each share, and extend it. People sign in with a code sent to their email, or a TrialAgents account under that email.') +
+      f('CDA', cdaPicker('name="cda"', r.cda), 'The CDA people download, sign and upload. Leave empty for no CDA. Mark the documents that are only available after CDA signature on the Documents tab.') + '</div>') +
+    panel('Protection', '<div class="pad">' + sw('name="downloads"', s.downloads, 'New documents can be downloaded <small class="muted">(each document has its own Download switch)</small>') + sw('name="watermark"', s.watermark, 'Watermark pages with the viewer’s name, email and date') + sw('name="colleagues"', s.colleagues, 'Let people add colleagues from their organisation') + '</div>') +
     '<div class="btn-row"><button type="submit" class="primary">Save settings</button></div></form><p class="small-note">' + link('Delete room', 'data-delete-room="' + r.id + '"') + '</p>';
 }
+// The CDA: type to search your documents, or open the list. Signed CDAs (Documents › CDAs) are not offered.
+const cdaChoices = () => D.documents.filter(d => d.folder !== 'fcda');
+const cdaPicker = (attrs, id) => '<span class="combo"><input ' + attrs + ' role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" placeholder="No CDA · type to search your documents" value="' + E(id ? doc(id)?.name : '') + '"><button type="button" class="combo-toggle" tabindex="-1" aria-label="Show documents">' + i15('M6 9l6 6 6-6') + '</button><span class="combo-list" role="listbox" hidden></span></span>';
+// The list under a CDA field: No CDA, then the documents whose name, type or folder matches what is typed.
+function drawCombo(input, all) {
+  const box = input.parentNode.querySelector('.combo-list'), q = all ? '' : input.value.trim().toLowerCase(), folder = d => D.folders.find(f => f.id === d.folder)?.name || '';
+  const ds = cdaChoices().filter(d => !q || (d.name + ' ' + d.type + ' ' + folder(d)).toLowerCase().includes(q));
+  box.innerHTML = '<button type="button" role="option" data-combo-pick="">No CDA</button>' + ds.map(d => '<button type="button" role="option" data-combo-pick="' + E(d.name) + '"' + (d.name === input.value ? ' aria-selected="true"' : '') + '>' + docIcon(d) + '<span>' + E(d.name) + '<small>' + E(folder(d)) + '</small></span></button>').join('') + (ds.length ? '' : '<p class="pop-empty">No document matches “' + E(input.value.trim()) + '”.</p>');
+  box.hidden = false; input.setAttribute('aria-expanded', 'true');
+}
+const closeCombos = except => $$('.combo-list:not([hidden])').forEach(b => { if (b.parentNode !== except) { b.hidden = true; b.parentNode.querySelector('input').setAttribute('aria-expanded', 'false'); } });
+// Empty means no CDA; a name that is not a document is refused (undefined).
+const cdaFromName = v => { v = v.trim(); return !v ? null : cdaChoices().find(d => d.name.toLowerCase() === v.toLowerCase())?.id; };
 function newRoomDrawer() {
   drawer('New data room', '<label class="field">Name<input id="nr-name" placeholder="e.g. Series A diligence"></label><label class="field">Start from<select id="nr-from"><option value="">Empty room</option>' + D.rooms.map(r => '<option value="' + r.id + '">A copy of ' + E(r.name) + ' (documents and settings)</option>').join('') + '</select></label>' +
-    '<label class="field">CDA first<select id="nr-cda"><option value="">No CDA</option>' + D.documents.filter(d => d.folder !== 'fcda').map(d => '<option value="' + d.id + '"' + (d.id === 'dcda' ? '' : '') + '>' + E(d.name) + '</option>').join('') + '</select></label><small class="muted field-hint">Access lasts ' + D.settings.accessDays + ' days by default, with an email code. Change it in the room’s settings.</small>' +
-    aiNote('build the room from your library: the documents, their folders and which wait for the CDA. They never share it', 'Create a data room in TrialAgents Fundraise for my Series A from my library: pick the documents and which wait for the CDA. Do not share it.'), '<button type="button" class="primary" data-save-room>Create room</button>');
+    '<label class="field">CDA <small class="muted">(optional)</small>' + cdaPicker('id="nr-cda"', null) + '</label><small class="muted field-hint">Access lasts ' + D.settings.accessDays + ' days by default. Change it in the room’s settings.</small>' +
+    aiNote('build the room from your library: the documents, their folders and which are only available after CDA signature. They never share it', 'Create a data room in TrialAgents Fundraise for my Series A from my library: pick the documents and which are only available after CDA signature. Do not share it.'), '<button type="button" class="primary" data-save-room>Create room</button>');
 }
 
 /* ---------- Share, extend, revoke, remind, close, notify, CDA ---------- */
+const roomMsg = r => draftMsg('We have shared our ' + r.name + ' data room with you.' + (r.cda ? ' Some documents are available after CDA signature: you can download our CDA and upload the signed copy in the room.' : ''));
 function shareDrawer(rid, preset) {
   if (!paid()) return planGate('Sharing data rooms needs Premium.');
   const rooms = D.rooms.filter(r => !r.closed); rid = rid || rooms[0].id;
-  if (!S.aud || S.aud.mode !== 'room' || S.aud.id !== rid) startAudience('room', rid, preset || S.aud, {until: addDays(D.today, room(rid).settings.accessDays), message: S.aud?.message || ''});
+  if (!S.aud || S.aud.mode !== 'room' || S.aud.id !== rid) startAudience('room', rid, preset || S.aud, {until: addDays(D.today, room(rid).settings.accessDays), message: S.aud?.msgEdited ? S.aud.message : roomMsg(room(rid)), msgEdited: !!S.aud?.msgEdited});
   const a = S.aud, r = room(rid);
-  drawer('Share a data room', (preset || S.pickRoom ? '<label class="field">Room<select data-share-pick>' + rooms.map(x => '<option value="' + x.id + '"' + (x.id === rid ? ' selected' : '') + '>' + E(x.name) + '</option>').join('') + '</select></label>' : '<p class="drawer-lead"><strong>' + E(r.name) + '</strong> · ' + plural(r.items.length, 'document') + (r.cda ? ' · CDA first' : '') + '</p>') +
+  drawer('Share a data room', (preset || S.pickRoom ? '<label class="field">Room<select data-share-pick>' + rooms.map(x => '<option value="' + x.id + '"' + (x.id === rid ? ' selected' : '') + '>' + E(x.name) + '</option>').join('') + '</select></label>' : '<p class="drawer-lead"><strong>' + E(r.name) + '</strong> · ' + plural(r.items.length, 'document') + (r.cda ? ' · CDA required' : '') + '</p>') +
     audienceBlock() + '<label class="field">Access until<input type="date" id="share-until" value="' + a.until + '" min="' + addDays(D.today, 1) + '"></label><small class="muted field-hint">' + r.settings.accessDays + ' days from today by default. Heads-up emails go 3 days and 1 day before. You can extend it any time.</small>' +
-    '<label class="field">Message <small class="muted">(optional)</small><textarea rows="4" id="aud-msg" placeholder="Why you are sharing it">' + E(a.message) + '</textarea></label>' + greetHint +
+    '<label class="field">Message<textarea rows="6" id="aud-msg">' + E(a.message) + '</textarea></label>' + greetHint +
     '<div class="mail-actions">' + previewLink('roomShared') + '</div>' + fromLine(), goButton('Share with'));
   S.pickRoom = !!(preset || S.pickRoom);
 }
@@ -167,8 +180,8 @@ function revokeDrawer(sid) {
 function remindDrawer(sid) {
   if (!paid()) return planGate('Reminders email contacts, so they need Premium.');
   const s = D.shares.find(x => x.id === sid), c = contact(s.contact), r = room(s.room), cda = accessOf(s) === 'CDA pending';
-  drawer('Remind · ' + E(nameOf(c)), '<p class="drawer-lead">' + (cda ? 'The CDA for ' + E(c.org ? orgName(c) : nameOf(c)) + ' is ' + E((cdaStatus(cdaFor(c)) || 'not sent').toLowerCase()) + '. Most documents wait for it.' : E(c.first) + ' has not opened ' + E(r.name) + ' yet.') + '</p>' +
-    '<label class="field">Message<textarea rows="6" id="aud-msg">' + E(cda ? 'A reminder that ' + r.name + ' opens fully once our CDA is signed. You can download it and upload the signed copy from the room.\n\nKind regards,\n' + D.user.name : 'A reminder that ' + r.name + ' is ready for you until ' + dayY(s.ends) + '.\n\nKind regards,\n' + D.user.name) + '</textarea></label>' + greetHint + previewLink(cda ? 'roomCdaReminder' : 'roomReminder') + fromLine() +
+  drawer('Remind · ' + E(nameOf(c)), '<p class="drawer-lead">' + (cda ? 'The CDA for ' + E(c.org ? orgName(c) : nameOf(c)) + ' is ' + E((cdaStatus(cdaFor(c)) || 'not sent').toLowerCase()) + '. Some documents are only available after CDA signature.' : E(c.first) + ' has not opened ' + E(r.name) + ' yet.') + '</p>' +
+    '<label class="field">Message<textarea rows="6" id="aud-msg">' + E(cda ? draftMsg('A reminder that some documents in our ' + r.name + ' data room are available after CDA signature. You can download the CDA and upload the signed copy in the room.') : draftMsg('A reminder that our ' + r.name + ' data room is open to you until ' + dayY(s.ends) + '.')) + '</textarea></label>' + greetHint + previewLink(cda ? 'roomCdaReminder' : 'roomReminder') + fromLine() +
     (cda ? '<p class="small-note">CDA reminders also go automatically ' + D.settings.cdaRemindDays + ' days after sharing. Settings › App.</p>' : ''), '<button type="button" class="primary" data-remind-send="' + sid + '">Send reminder</button>');
 }
 function closeRoomDrawer(rid) {
@@ -179,10 +192,10 @@ function notifyDrawer(rid) {
   if (!paid()) return planGate('Telling people about changes emails them, so it needs Premium.');
   const r = room(rid), ch = roomChanges(r), people = roomShares(r).filter(isOpen);
   drawer('Tell people what changed · ' + E(r.name), '<h3 class="sub-h">Changes</h3>' + ch.map(([k, d], i) => '<label class="toggle"><input type="checkbox" data-change="' + i + '" checked> ' + E(d.name) + ' <small class="muted">' + k.toLowerCase() + (k === 'New version' ? ' · v' + ver(d).n : '') + '</small></label>').join('') +
-    '<h3 class="sub-h">To</h3>' + people.map(s => { const c = contact(s.contact), lock = accessOf(s) === 'CDA pending'; return '<label class="toggle"><input type="checkbox" data-notify-to="' + s.id + '" checked> ' + E(nameOf(c)) + ' <small class="muted">' + (c.org ? E(orgName(c)) : '') + (lock ? ' · CDA pending: sees only what does not wait' : '') + '</small></label>'; }).join('') +
-    '<label class="field">Message <small class="muted">(optional)</small><textarea rows="4" id="aud-msg" placeholder="What is new and why it matters"></textarea></label>' + greetHint + previewLink('roomUpdated') + fromLine(), '<button type="button" class="primary" data-notify-send="' + rid + '">Send</button>');
+    '<h3 class="sub-h">To</h3>' + people.map(s => { const c = contact(s.contact), lock = accessOf(s) === 'CDA pending'; return '<label class="toggle"><input type="checkbox" data-notify-to="' + s.id + '" checked> ' + E(nameOf(c)) + ' <small class="muted">' + (c.org ? E(orgName(c)) : '') + (lock ? ' · CDA pending: documents marked after CDA signature stay closed' : '') + '</small></label>'; }).join('') +
+    '<label class="field">Message<textarea rows="6" id="aud-msg">' + E(draftMsg('We have updated our ' + r.name + ' data room. What is new is listed below.')) + '</textarea></label>' + greetHint + previewLink('roomUpdated') + fromLine(), '<button type="button" class="primary" data-notify-send="' + rid + '">Send</button>');
 }
-// CDA: per organisation (or a contact on their own). Only a person marks it final; an assistant can when the user asks.
+// CDA: per organisation (or an individual contact). Only a person marks it final; an assistant can when the user asks.
 function cdaFinalDrawer(key) {
   const o = org(key), c = o ? null : contact(key), name = o ? o.name : nameOf(c), rec = D.cdas.find(x => o ? x.org === key : x.contact === key) || {sent: null};
   const waiting = D.shares.filter(s => isOpen(s) && (o ? contact(s.contact).org === key : s.contact === key) && accessOf(s) === 'CDA pending');

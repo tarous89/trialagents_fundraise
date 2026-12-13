@@ -12,7 +12,7 @@ window.FUNDRAISE_FIXTURE = {
     {id: 'm3', name: 'Ines Duarte', email: 'ines@lumenbio.example', role: 'Read-only', title: 'Chief Scientific Officer'},
   ],
   settings: {
-    sender: 'Lumen Bio', accessDays: 30, identity: 'code', downloads: true, watermark: false, cdaRemindDays: 7, updateLinkOpens: false,
+    sender: 'Lumen Bio', accessDays: 30, downloads: true, watermark: false, cdaRemindDays: 7, updateLinkOpens: false,
     orgTypes: ['Investor fund', 'Angel network', 'Pharma or corporate', 'Grant body', 'Advisory firm', 'Other'],
   },
   orgStatuses: [
@@ -83,14 +83,14 @@ window.FUNDRAISE_FIXTURE = {
     {id: 'dcda', folder: 'f1', name: 'Lumen Bio mutual CDA', type: 'Word', versions: [{n: 1, size: '95 KB', by: 'Maya Chen', date: '2026-11-15'}]},
   ],
   rooms: [
-    {id: 'r1', name: 'Teaser', welcome: 'Our non-confidential materials. Ask us anything here.', created: '2026-11-10', settings: {identity: 'code', downloads: true, watermark: false, colleagues: true, endedEmail: true, accessDays: 30}, cda: null,
+    {id: 'r1', name: 'Teaser', welcome: 'Our non-confidential materials. Ask us anything here.', created: '2026-11-10', settings: {downloads: true, watermark: false, colleagues: true, accessDays: 30}, cda: null,
       items: [{doc: 'd1', wait: false, download: true}, {doc: 'd2', wait: false, download: true}], notifiedAt: '2026-11-20'},
     {id: 'r2', name: 'Series A diligence', welcome: 'Welcome to the Lumen Bio Series A data room. Documents are watermarked. Questions go to the team privately.', created: '2026-11-15',
-      settings: {identity: 'code', downloads: true, watermark: true, colleagues: true, endedEmail: true, accessDays: 30}, cda: 'dcda',
+      settings: {downloads: true, watermark: true, colleagues: true, accessDays: 30}, cda: 'dcda',
       items: [{doc: 'd1', wait: false, download: true}, {doc: 'd4', wait: true, download: false}, {doc: 'd3', wait: true, download: true}, {doc: 'd5', wait: true, download: true}, {doc: 'd6', wait: true, download: true},
         {doc: 'd7', wait: true, download: false}, {doc: 'd8', wait: true, download: true}, {doc: 'd9', wait: true, download: true}, {doc: 'd10', wait: true, download: true}, {doc: 'd11', wait: true, download: true}],
       notifiedAt: '2026-12-01'},
-    {id: 'r3', name: 'Board room', welcome: 'Board papers and minutes.', created: '2026-09-20', settings: {identity: 'account', downloads: true, watermark: true, colleagues: false, endedEmail: true, accessDays: 90}, cda: null,
+    {id: 'r3', name: 'Board room', welcome: 'Board papers and minutes.', created: '2026-09-20', settings: {downloads: true, watermark: true, colleagues: false, accessDays: 90}, cda: null,
       items: [{doc: 'd12', wait: false, download: true}, {doc: 'd13', wait: false, download: true}, {doc: 'd3', wait: false, download: true}], notifiedAt: '2026-12-10'},
   ],
   // One share = one contact's access to one room. Colleagues added by a contact have `colleagueOf`.

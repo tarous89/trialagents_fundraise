@@ -1,6 +1,6 @@
 # TrialAgents Fundraise: the production app
 
-Status: scope for the production build, revision 2 (13 Dec 2026, after the first review of the prototype). It turns the product in [SCOPE.md](SCOPE.md) and [NOTIFICATIONS.md](NOTIFICATIONS.md) into a signed-in app with storage, email and a viewer page.
+Status: scope for the production build, revision 3 (13 Dec 2026, after the second review of the prototype). It turns the product in [SCOPE.md](SCOPE.md) and [NOTIFICATIONS.md](NOTIFICATIONS.md) into a signed-in app with storage, email and a viewer page.
 
 It copies **TrialAgents Feasibility** as it runs today (`tarous89/trialagents_feasibility` at `25a6d04`), which itself copies Outsource and carries every lesson listed in Feasibility's `docs/BUILD_PLAN.md`. Feasibility is the source of truth for behaviour this document does not describe. What is new in Fundraise, and has no counterpart there, is marked **New**.
 
@@ -79,13 +79,13 @@ The backend is chosen per file at upload and recorded on the file row, so adding
 
 ## Viewer identity
 
-**New.** Contacts need no TrialAgents account by default.
+**New.** Contacts need no TrialAgents account, and anyone who has one can use it. There is no identity setting: the page offers both ways to everyone.
 
 - **The link.** Each share and each update recipient has a 192-bit token, stored as its sha256 digest. The token finds the share (or update recipient) and the email it was sent to. A re-share issues a new token; the worker drops mail carrying an old one.
-- **Email code** (room setting *Email code*, the default). The page shows the email from the token, masked (`j•••@northpeak.example`), and *Send me a code*. `code.request` sends `contactCode` to that email only if it matches the share's contact, or a colleague added to the share; the answer is the same either way. Codes are 6 digits, stored as digests, valid 10 minutes, 5 attempts; at most 5 codes an hour per email and 30 per hour per IP address. `code.verify` sets a cookie `fundraise_viewer` (HttpOnly, Secure, SameSite=Lax, 30 days) holding a signed viewer session for that workspace and email.
-- **TrialAgents account** (room setting). The page sends the person to `/auth?mode=signup&return=/r/<token>`; the signed-in email must match, as in Feasibility.
+- **Email code.** The page shows the email from the token, masked (`j•••@northpeak.example`), and *Send me a code*. `code.request` sends `contactCode` to that email only if it matches the share's contact, or a colleague added to the share; the answer is the same either way. Codes are 6 digits, stored as digests, valid 10 minutes, 5 attempts; at most 5 codes an hour per email and 30 per hour per IP address. `code.verify` sets a cookie `fundraise_viewer` (HttpOnly, Secure, SameSite=Lax, 30 days) holding a signed viewer session for that workspace and email.
+- **TrialAgents account**, on the same page (*Sign in with TrialAgents*). It sends the person to `/auth?mode=signin&return=/r/<token>` (sign-up offered there); the signed-in email must match the share's contact or colleague, as in Feasibility. A matching TrialAgents session counts as a viewer session.
 - **Every viewer operation** needs both the token (or, on the person's page, the session's workspace) and a session whose email matches a contact or colleague with an open share. Neither is enough alone.
-- **Updates** follow the workspace's default identity check. With *Updates open from the emailed link without a code* (Settings › App, off by default), the update token alone opens that update, and nothing else.
+- **Updates** open the same way. With *Updates open from the emailed link without a code* (Settings › App, off by default), the update token alone opens that update, and nothing else.
 
 ## Database (schema `fundraise`)
 
@@ -97,7 +97,7 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 
 | Table | What it holds |
 | --- | --- |
-| `workspace` | `plan text CHECK (plan IN ('premium'))`. `settings`: `{currency:'EUR', dateFormat:'short', accessDays:30, identity:'code', downloads:true, watermark:false, cdaRemindDays:7, updateLinkOpens:false, orgTypes[], orgStatuses[], contactStatuses[], labels[]}`; each status and label `{id, name, colour}` in order |
+| `workspace` | `plan text CHECK (plan IN ('premium'))`. `settings`: `{currency:'EUR', dateFormat:'short', accessDays:30, downloads:true, watermark:false, cdaRemindDays:7, updateLinkOpens:false, orgTypes[], orgStatuses[], contactStatuses[], labels[]}`; each status and label `{id, name, colour}` in order |
 | `organisation` | `body = {name, type, website, location, focus, notes[]}`; columns `statuses text[]` (option ids, any number), `owner`, `next_step jsonb` (`{text, date, by}`), `archived_at`, `example` |
 | `contact` | `body = {firstName, lastName, title, email, phone, notes[]}`; columns `organisation_id` (nullable), `statuses text[]`, `archived_at`. Unique email per workspace among active contacts |
 | `segment` | `name`, `colour` |
@@ -109,7 +109,7 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | `document_version` | `document_id`, `n`, `file_id`, `by`, `at` |
 | `update` | `title`, `date`, `labels[]`, `audience jsonb` (as chosen: contacts, organisations with exclusions, segments, everyone), `body jsonb` (written content, sanitised HTML), `files jsonb` (file ids), `notes jsonb` (internal), `shared jsonb` (`{how: 'app'|'meeting'|'call'|'email'|'other', at, by, team[], inEmail}`), `revision`, `comments jsonb` |
 | `update_recipient` | `update_id`, `contact_id`, `token` (digest), `sent_at`, `revoked_at` |
-| `room` | `name`, `welcome`, `settings jsonb` (`identity, accessDays, downloads, watermark, colleagues, endedEmail`), `cda jsonb` (`{file_id}` or null), `closed_at`, `revision`, `notified_at` |
+| `room` | `name`, `welcome`, `settings jsonb` (`accessDays, downloads, watermark, colleagues`), `cda jsonb` (`{file_id}` or null), `closed_at`, `revision`, `notified_at` |
 | `room_item` | `room_id`, `folder` (the room's own path), `document_id`, `position`, `wait_for_cda`, `download` (boolean). Invariant, checked by `room.save` and `document.version`: an item whose file cannot be viewed online has `download = true` |
 | `share` | `room_id`, `contact_id`, `colleague_of` (a share id, for colleagues), `token` (digest), `starts_at`, `ends_on date`, `revoked_at`, `closed_at`, `skip_cda` (a share for which the user unticked the carried CDA) |
 | `cda` | Keyed by `organisation_id` or `contact_id`: `sent_at`, `downloaded jsonb`, `returned jsonb` (`{at, by, side, document_id}`), `final jsonb` (`{at, by, source, note, document_id}`), `reminded jsonb` |
@@ -148,13 +148,13 @@ Copied from Feasibility with the same columns: `workspace`, `member`, `invitatio
 | `update.revoke` | editor | One recipient or all |
 | `update.todocuments` | editor | Copies its files into a folder as documents |
 | `folder.save`, `folder.remove`, `document.save`, `document.version`, `document.move`, `document.remove` | editor | Remove refused while the document is in a room; versions are never deleted. A version whose type cannot be viewed online, for a document that is view only in a room, is refused with 422 `not_viewable` naming the rooms |
-| `room.save`, `room.copy`, `room.remove` | editor | `save` with `revision`: name, welcome, settings, CDA file, items with `wait_for_cda` and `download`. `waitAll` (`true`/`false`, optionally for one folder) sets every item at once. An item whose file cannot be viewed online with `download = false`, or added without `allowOffline`, is refused with 422 `not_viewable` naming the files. Remove only when never shared; otherwise close |
+| `room.save`, `room.copy`, `room.remove` | editor | `save` with `revision`: name, welcome, settings, CDA file, items with `wait_for_cda` (shown as *Only after CDA signature*) and `download`. `waitFolder` (`true`/`false` for one folder) sets every item in it at once. The CDA must be a file in the library outside the CDAs folder, else 422 `not_a_document`. An item whose file cannot be viewed online with `download = false`, or added without `allowOffline`, is refused with 422 `not_viewable` naming the files. Remove only when never shared; otherwise close |
 | `room.share` | editor, Premium, not example | Contacts, organisations (with exclusions) or segments; `endsOn`; `message`; `carryCda` (default true). Skips contacts with open access. Queues `roomShared` and schedules heads-ups |
 | `room.remind`, `room.notify` | editor, Premium, not example | `notify` sends `roomUpdated` to those who can see a changed item, and sets `notified_at` |
 | `access.extend` | editor; Premium and not example when emailing | One share or every open share of a room; `email` (default true). Reschedules heads-ups |
 | `access.revoke` | editor; Premium and not example when emailing | A share, an organisation's shares in a room, or all; `email` (default false) |
 | `room.close`, `room.reopen` | editor; Premium and not example when emailing | `email` (default true); reopen takes a new end date for shares that were closed |
-| `cda.final`, `cda.undo`, `cda.upload` | editor | As Feasibility: Final only by an explicit action (a person, or an assistant when the user asks; the audit keeps the source). `email` sends `roomCdaFinal` (a send op) only when something waited. A signed copy goes to the CDAs folder |
+| `cda.final`, `cda.undo`, `cda.upload` | editor | As Feasibility: Final only by an explicit action (a person, or an assistant when the user asks; the audit keeps the source). `email` sends `roomCdaFinal` (a send op) only when items with `wait_for_cda` were closed to someone. A signed copy goes to the CDAs folder |
 | `question.assign`, `question.answer`, `question.close` | editor; `answer` needs Premium, not example | One question at a time |
 | `settings.save` | owner | The App settings of SCOPE |
 | `preferences.save` | any member | `question, cda, colleague, firstOpen, accessEnded, nextStep, comment, weekly` (all on except `firstOpen` and `weekly`) |
@@ -187,7 +187,6 @@ Templates are those of [NOTIFICATIONS.md](NOTIFICATIONS.md), in `app/shared/emai
 | Email | When | Dropped when |
 | --- | --- | --- |
 | `accessEnding` | 08:00 UTC, 3 days and 1 day before `ends_on` | Extended (rescheduled), revoked, closed, ended, or the date has passed |
-| `accessEnded` | The day after `ends_on`, when the room's setting is on | Extended before then |
 | `roomCdaReminder` | `cdaRemindDays` after the first share with a CDA | Returned or Final, or no open share |
 | `teamAccessEnded` | The day after shares end, one per room per day | Every share extended |
 | `teamNextStep` | 08:00 UTC on the next step's date | Changed or cleared |
@@ -211,7 +210,7 @@ Seeded once per new workspace (`example.mjs`, in `ensureHome`): **Lumen Bio**, f
 - segments *Board*, *Existing shareholders*, *Series A targets*, *Scientific advisors*; organisation statuses *Prospect*, *In talks*, *Due diligence*, *Committed*, *Passed*; contact statuses *Champion*, *Met*, *Not responsive*;
 - updates: a sent quarterly update with opens, a meeting recorded with notes, and a draft with a comment;
 - documents in five folders with one document at version 2;
-- rooms *Teaser* (no CDA) and *Series A diligence* (CDA, *Everything waits* except the deck; one organisation Final, one Returned), with views, downloads, an answered and an open question, and one share ending in 2 days.
+- rooms *Teaser* (no CDA) and *Series A diligence* (CDA, every document *Only after CDA signature* except the deck; one organisation Final, one Returned), with views, downloads, an answered and an open question, and one share ending in 2 days.
 
 It never emails: every send path refuses it, and a test checks the example workspace has no mail rows. *Delete example data* removes it; there is no reset. It is excluded from Intel's Admin counts.
 

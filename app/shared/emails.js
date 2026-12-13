@@ -32,7 +32,7 @@ function layout({logo, eyebrow, title, preheader, body, footer}) {
     '</td></tr><tr><td style="padding:20px 30px 26px;border-top:1px solid #edf1ef"><p style="margin:0;color:#839087;font-size:12px;line-height:1.6">' + footer + '<br><a href="https://trialagents.com" style="color:#2f8f63;text-decoration:none">TrialAgents.com</a></p></td></tr>' +
     '</table></td></tr></table></body></html>';
 }
-const contactFooter = c => 'Sent by ' + E(c.org) + ' through TrialAgents Fundraise from ' + ADDRESS + '. Reply to this email to reach ' + E(c.user) + '.<br>This link is for you. Forwarding it does not give access: the page asks for a code sent to your email.';
+const contactFooter = c => 'Sent by ' + E(c.org) + ' through TrialAgents Fundraise from ' + ADDRESS + '. Reply to this email to reach ' + E(c.user) + '.<br>This link is for you. Forwarding it does not give access: the page asks for a code sent to your email, or your TrialAgents account.';
 const teamFooter = c => 'Sent by TrialAgents Fundraise for ' + E(c.org) + '. Choose which emails you get in Settings › Notifications.';
 const greet = name => p('Dear ' + E(name || 'colleague') + ',');
 // The user's own message, sent as written; a greeting is added for each recipient when the text has none.
@@ -46,7 +46,7 @@ const T = {
     render: c => ({eyebrow: 'Email code', title: 'Your code', preheader: 'Valid for 10 minutes.', body: p('Enter this code to open what ' + E(c.org) + ' shared with you:') + code(c.code) + small('It is valid for 10 minutes. If you did not ask for it, ignore this email.'), footer: contactFooter(c)})},
   roomShared: {audience: 'contact', label: 'Data room shared', when: 'Share, on a data room.', subject: c => c.org + ' shared ' + c.room + ' with you',
     render: c => ({eyebrow: 'Data room', title: c.room, preheader: c.org + ' shared a data room with you until ' + c.until + '.', body: own(c, greet(c.contact) + p(E(c.org) + ' has shared its <strong>' + E(c.room) + '</strong> data room with you.') + signoff(c)) + roomFacts(c) + button('Open the data room', c.link) +
-      small('To open it, you enter a code we send to this address. Access ends on ' + E(c.until) + '; you will be reminded 3 days and 1 day before.'), footer: contactFooter(c)})},
+      small('To open it, enter a code we send to this address, or sign in with a TrialAgents account under it. Access ends on ' + E(c.until) + '; you will be reminded 3 days and 1 day before.'), footer: contactFooter(c)})},
   roomUpdated: {audience: 'contact', label: 'Data room updated', when: 'Notify people with access, after documents are added or replaced.', subject: c => 'New in ' + c.room,
     render: c => ({eyebrow: 'Data room updated', title: 'New in ' + c.room, preheader: (c.changes || []).length + ' changes', body: own(c, greet(c.contact) + p(E(c.org) + ' has updated the <strong>' + E(c.room) + '</strong> data room.') + signoff(c)) +
       facts([['What is new', (c.changes || []).map(E).join('<br>')]]) + button('Open the data room', c.link), footer: contactFooter(c)})},
@@ -60,8 +60,6 @@ const T = {
     render: c => ({eyebrow: 'Access ending', title: 'Access ends ' + c.until, preheader: 'Contact ' + c.user + ' to extend it.', body: greet(c.contact) + p('Your access to ' + E(c.org) + '’s <strong>' + E(c.room) + '</strong> data room ends on <strong>' + E(c.until) + '</strong>. To extend it, reply to this email.') + button('Open the data room', c.link), footer: contactFooter(c)})},
   accessExtended: {audience: 'contact', label: 'Access extended', when: 'Extend or Reopen, ticked by default.', subject: c => 'Your access to ' + c.room + ' now lasts until ' + c.until,
     render: c => ({eyebrow: 'Access extended', title: c.room, preheader: 'Now open until ' + c.until + '.', body: own(c, greet(c.contact) + p(E(c.org) + ' has extended your access to <strong>' + E(c.room) + '</strong>.') + signoff(c)) + facts([['Before', E(c.previous)], ['Now until', '<strong>' + E(c.until) + '</strong>']]) + button('Open the data room', c.link), footer: contactFooter(c)})},
-  accessEnded: {audience: 'contact', label: 'Access ended', when: 'Automatic, the day after access ends, when the room’s setting is on.', subject: c => 'Your access to ' + c.room + ' has ended',
-    render: c => ({eyebrow: 'Access ended', title: c.room, preheader: 'Reply to ask for more time.', body: greet(c.contact) + p('Your access to ' + E(c.org) + '’s <strong>' + E(c.room) + '</strong> data room ended on ' + E(c.until) + '. Reply to this email if you need more time.'), footer: contactFooter(c)})},
   roomClosed: {audience: 'contact', label: 'Data room closed', when: 'Close room, ticked by default.', subject: c => c.room + ' is closed',
     render: c => ({eyebrow: 'Data room closed', title: c.room, preheader: 'The link no longer opens the room.', body: own(c, greet(c.contact) + p(E(c.org) + ' has closed the <strong>' + E(c.room) + '</strong> data room. Thank you for your time.') + signoff(c)), footer: contactFooter(c)})},
   accessRevoked: {audience: 'contact', label: 'Access revoked', when: 'Revoke, offered, off by default.', subject: c => 'Your access to ' + c.room,

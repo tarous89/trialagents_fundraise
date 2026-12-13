@@ -1,6 +1,6 @@
 # TrialAgents Fundraise in Claude and ChatGPT
 
-Status: scope for the build, revision 2 (13 Dec 2026, after the first review of the prototype). It copies how TrialAgents Feasibility works in both assistants (Claude plugin 0.1.2, ChatGPT app 0.1.2, Feasibility's `docs/ASSISTANTS.md` revision 2). Everything there applies unless this document names a difference: one server, the workspace first, the panel is the web app, panel addresses by content hash, the saved screen, sync, writes with `request_id`, errors with references, each host naming only itself, provenance, OAuth, plugins and packaging.
+Status: scope for the build, revision 3 (13 Dec 2026, after the second review of the prototype). It copies how TrialAgents Feasibility works in both assistants (Claude plugin 0.1.2, ChatGPT app 0.1.2, Feasibility's `docs/ASSISTANTS.md` revision 2). Everything there applies unless this document names a difference: one server, the workspace first, the panel is the web app, panel addresses by content hash, the saved screen, sync, writes with `request_id`, errors with references, each host naming only itself, provenance, OAuth, plugins and packaging.
 
 ## What is different from Feasibility
 
@@ -68,7 +68,7 @@ Actions that email someone (a contact, an invitee, TrialAgents support) go throu
 - `save_update` (draft only: title, labels, audience, written content, internal notes, files from Documents), `delete_update`, `comment_update`, `resolve_comment`, `record_update` (shared elsewhere; nothing is sent), `revoke_update`, `update_files_to_documents`
 - `upload_file` (a document, a new version, an update file, a signed CDA copy or an organisation's private file; up to 8 MB as base64 with its name, larger files in the panel), `remove_private_file`
 - `save_folder`, `remove_folder`, `move_document`, `rename_document`, `remove_document`
-- `save_room` (items with *Waits for CDA* and *Download*, `wait_all` for the room or a folder, folders, settings, the CDA file), `copy_room`, `remove_room`. Adding a file that cannot be viewed online needs `allow_offline: true`, which the assistant sets only after telling the user that people can only download it; otherwise the action is refused with `not_viewable`, as in the app
+- `save_room` (items with *Only after CDA signature* and *Download*, `wait_folder` for a folder, folders, settings, the CDA file), `copy_room`, `remove_room`. Adding a file that cannot be viewed online needs `allow_offline: true`, which the assistant sets only after telling the user that people can only download it; otherwise the action is refused with `not_viewable`, as in the app
 - `extend_access`, `revoke_access`, `close_room`, `reopen_room`, each **without** an email
 - `mark_cda_final` (when the user asks; no email; optional `note`), `undo_cda_final`
 - `assign_question`, `close_question`

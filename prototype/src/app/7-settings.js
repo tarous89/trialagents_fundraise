@@ -7,7 +7,7 @@ const PLANS = [{name: 'Free', price: '€0', note: 'Build your list, rooms and u
   {name: 'Premium', price: '€249', note: 'Share and send, with your team', features: ['Everything in Free', 'Share data rooms, with CDA, watermark and time limits', 'Send updates, reminders and answers', 'Who opened what, and for how long', 'Unlimited team members', 'Team audit log']}];
 // Team emails: each member chooses which they get. There are no room owners; every member can switch any of these on.
 const PREFS = [['question', 'teamQuestion'], ['cda', 'teamCdaReturned'], ['colleague', 'teamColleague'], ['firstOpen', 'teamFirstOpen'], ['accessEnded', 'teamAccessEnded'], ['nextStep', 'teamNextStep'], ['comment', 'teamComment'], ['weekly', 'teamWeekly']];
-const CONTACT_MAILS = ['contactCode', 'roomShared', 'roomUpdated', 'roomReminder', 'roomCdaReminder', 'roomCdaFinal', 'accessEnding', 'accessExtended', 'accessEnded', 'roomClosed', 'accessRevoked', 'questionReceipt', 'questionAnswer', 'colleagueAdded', 'updateShared'];
+const CONTACT_MAILS = ['contactCode', 'roomShared', 'roomUpdated', 'roomReminder', 'roomCdaReminder', 'roomCdaFinal', 'accessEnding', 'accessExtended', 'roomClosed', 'accessRevoked', 'questionReceipt', 'questionAnswer', 'colleagueAdded', 'updateShared'];
 const LOG_PAGE = 10;
 const field = (label, input, hint) => '<label class="field">' + label + input + '</label>' + (hint ? '<small class="muted field-hint">' + hint + '</small>' : '');
 function planCard(pl) {
@@ -31,7 +31,6 @@ function renderSettings() {
       panel('Update labels', '<div class="pad">' + listEditor('label') + '</div>') +
       panel('Organisation types', '<div class="pad"><div class="type-chips">' + st.orgTypes.map(t => '<span class="seg-chip">' + E(t) + '<button type="button" data-type-remove="' + E(t) + '" aria-label="Remove ' + E(t) + '">×</button></span>').join('') + '</div><div class="inline-add"><input id="type-add" placeholder="Add a type"><button type="button" data-type-add>Add</button></div></div>') +
       panel('Defaults for new rooms', '<form class="pad gearform" data-save-settings>' + field('Access lasts', '<select name="days">' + [7, 14, 30, 60, 90].map(n => '<option value="' + n + '"' + (st.accessDays === n ? ' selected' : '') + '>' + n + ' days</option>').join('') + '</select>', 'Everyone gets a heads-up 3 days and 1 day before it ends.') +
-        '<div class="field"><span>Identity</span>' + seg([['code', 'Email code'], ['account', 'TrialAgents account']], st.identity, 'data-default-identity', 'Identity') + '</div>' +
         sw('name="downloads"', st.downloads, 'Allow downloads') + sw('name="watermark"', st.watermark, 'Watermark pages') +
         field('Remind about an unreturned CDA after', '<select name="cda">' + [0, 3, 7, 14].map(n => '<option value="' + n + '"' + (st.cdaRemindDays === n ? ' selected' : '') + '>' + (n ? n + ' days' : 'Never') + '</option>').join('') + '</select>') +
         sw('name="updateLinkOpens"', st.updateLinkOpens, 'View online opens updates without an email code <small class="muted">(rooms always ask)</small>') + '<button class="primary">Save</button></form>') +
@@ -82,7 +81,7 @@ function emailPreview(key) {
   let dlg = $('#mailpreview');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'mailpreview'; dlg.className = 'mail-preview'; document.body.append(dlg); dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-mail-close]')) dlg.close(); }); }
   const to = t.audience === 'team' ? D.user : (S.aud && recipients(S.aud).to[0]) || contact('c1');
-  dlg.innerHTML = '<div class="mail-head"><div class="line"><h2>' + E(m.subject) + '</h2><button type="button" data-mail-close aria-label="Close">✕</button></div><dl class="mail-meta"><dt>From</dt><dd>' + E(m.from.replace(/"/g, '')) + '</dd>' + (m.replyTo ? '<dt>Reply to</dt><dd>' + E(m.replyTo) + '</dd>' : '') + '<dt>To</dt><dd>' + E((to.first ? nameOf(to) : to.name) + ' <' + to.email + '>') + (S.aud && t.audience === 'contact' && count() > 1 ? ' and ' + (count() - 1) + ' more, each on their own' : '') + '</dd><dt>Sent</dt><dd>' + E(t.when) + '</dd></dl></div><iframe title="Email preview" sandbox=""></iframe>';
+  dlg.innerHTML = '<div class="mail-head"><div class="line"><h2>' + E(m.subject) + '</h2><button type="button" data-mail-close aria-label="Close">✕</button></div><dl class="mail-meta"><dt>From</dt><dd>' + E(m.from.replace(/"/g, '')) + '</dd>' + (m.replyTo ? '<dt>Reply to</dt><dd>' + E(m.replyTo) + '</dd>' : '') + '<dt>To</dt><dd>' + E((to.first ? nameOf(to) : to.name) + ' <' + to.email + '>') + (S.aud && t.audience === 'contact' && count() > 1 ? ' and ' + (count() - 1) + ' more, each sent individually' : '') + '</dd><dt>Sent</dt><dd>' + E(t.when) + '</dd></dl></div><iframe title="Email preview" sandbox=""></iframe>';
   dlg.querySelector('iframe').srcdoc = m.html;
   if (!dlg.open) dlg.showModal();
 }

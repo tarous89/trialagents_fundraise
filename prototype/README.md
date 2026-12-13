@@ -50,7 +50,7 @@ Open `dist/index.html` with one of these after `#`:
 ## What is simulated
 
 - Emails: shown as previews; the notice names the recipients.
-- Email codes: any six digits are accepted.
+- Email codes: any six digits are accepted. *Sign in with TrialAgents* accepts the filled-in password.
 - Files: uploads take the file's name, type and size only; the document viewer shows placeholder pages with the watermark.
 - Downloads and *Open in Claude / ChatGPT*: a notice says what would happen.
 - Plans: switch between Free and Premium in Settings › Billing to see the limits.
