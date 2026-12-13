@@ -529,3 +529,7 @@ Asked after the first look at the live app:
 - Found by a flaky test: file tickets were compared after base64 decoding, so changing the signature's last character between values differing only in unused bits was accepted. Tickets are now compared as text; the test tries every last character.
 - `npm test` 49 pass.
 - Follow-up (user): the Investors columns keep their original widths, with the CDA column at 190 px; the table scrolls sideways (1290 px for organisations, 1330 px for contacts) and CDA document names wrap instead of being cut. At 1440 px the table scrolls about 200 px and the page itself does not overflow.
+
+### Intel #421 merged and deployed · 13 Dec 2026
+- With the user's go-ahead, #421 was merged (`9c70723`) after its checks passed, staged from `d5217a1`. It carries the CDA columns, the room actions at the top, the spacing fixes, the privacy page without the address, and text-compared tickets.
+- Live: the web app script served by Intel matches the build byte for byte; both MCP endpoints and their discovery documents answer. The schema change (`fundraise.cda.document`) is applied by the worker at start.
