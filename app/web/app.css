@@ -86,3 +86,4 @@ ul.affected{margin:4px 0 10px;padding-left:18px;display:grid;gap:2px}
 .drawer-lead+button,.drawer-lead+.btn-row{margin-top:4px}
 .example-actions{margin-top:10px}
 .cda-doc{align-items:flex-start;text-align:left}.cda-doc span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.cda-doc svg{flex:none;margin-top:2px}
+.assistant-btn{display:inline-flex;align-items:center;gap:8px}.assistant-btn svg,.assistant-btn img{width:16px;height:16px;flex:none}

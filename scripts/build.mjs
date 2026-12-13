@@ -34,13 +34,8 @@ if (/<script(?![^>]*\ssrc=)/i.test(html)) throw new Error('The page must not con
 const MARKS = {ChatGPT: mark(chatgpt), Claude: mark(claude)}
 // Until the connections are listed, the website's buttons open each assistant with the request (app.js handoff).
 const URLS = {Claude: 'https://claude.ai/new?q=', ChatGPT: 'https://chatgpt.com/?q='}
-// Settings › App on the website: how to connect each assistant (the panels do not carry it).
-const CONNECT_HOW = {
-  Claude: 'In Claude, open Customize › Connectors and add TrialAgents Fundraise, or add a custom connector with <code>https://mcp.trialagents.com/fundraise/claude</code>.',
-  ChatGPT: 'In ChatGPT, add TrialAgents Fundraise from Plugins, or add a custom MCP server with <code>https://mcp.trialagents.com/fundraise/chatgpt</code> and OAuth.',
-}
 const settings = (assistants, urls) => 'window.FUNDRAISE_ASSISTANTS=' + JSON.stringify(assistants) + ';window.FUNDRAISE_MARKS=' + JSON.stringify(Object.fromEntries(assistants.map(n => [n, MARKS[n]]))) + ';' +
-  (urls ? 'window.FUNDRAISE_ASSISTANT_URLS=' + JSON.stringify(Object.fromEntries(assistants.map(n => [n, URLS[n]]))) + ';window.FUNDRAISE_CONNECT_HOW=' + JSON.stringify(Object.fromEntries(assistants.map(n => [n, CONNECT_HOW[n]]))) + ';' : '') + '\n'
+  (urls ? 'window.FUNDRAISE_ASSISTANT_URLS=' + JSON.stringify(Object.fromEntries(assistants.map(n => [n, URLS[n]]))) + ';' : '') + '\n'
 const code = shared.join('\n;\n') + '\n;\n' + client + '\n;\n(async () => {\n' + app + '\n' + viewer + '\nawait main();\n})();\n'
 const js = '// TrialAgents Fundraise web app. Built by scripts/build.mjs from app/shared/*.js, app/web/client.js, app.js and viewer.js.\n' + settings(['ChatGPT', 'Claude'], true) + code
 // A syntax check of the whole script (esbuild parses it; the output is not used).

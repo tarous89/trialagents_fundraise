@@ -118,7 +118,7 @@ curl -s https://mcp.trialagents.com/.well-known/oauth-protected-resource/fundrai
 for p in about connectors support privacy terms; do curl -s -o /dev/null -w "$p %{http_code}\n" https://fundraise.trialagents.com/$p; done   # 200 each
 ```
 
-Then on the website: Settings › App shows Claude and ChatGPT with how to connect, and "Not connected" for each.
+Then on the website: Settings › App shows Claude and ChatGPT, each with "Not connected" and an Open in button with its logo.
 
 When a tool or panel request fails unexpectedly, the user sees "Fundraise could not complete the request (reference 1a2b3c4d)". Search the Intel service's log for the reference: the line names the assistant, the tool, the operation and the error class, with no arguments, records, IDs or emails.
 

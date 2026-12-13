@@ -291,8 +291,9 @@ test('Settings › App: how to connect each assistant, its connection to Fundrai
   })
   await signIn(page, 'connect.owner@lumen-connect.example')
   await go(page, 'setup/app')
-  await page.getByText('https://mcp.trialagents.com/fundraise/claude').waitFor()
-  await page.getByText('https://mcp.trialagents.com/fundraise/chatgpt').waitFor()
+  // No connection instructions; each assistant's button carries its logo.
+  for (const n of ['Claude', 'ChatGPT']) await page.locator('.assistant-settings-cards .assistant-btn[data-handoff="' + n + '"] svg').waitFor()
+  assert.equal(await page.getByText('mcp.trialagents.com').count(), 0)
   await page.locator('[data-disconnect="Claude"]').waitFor()
   assert.equal(await page.getByText('Not connected').count(), 1)
   assert.equal(await page.getByText('Coming soon').count(), 0)

@@ -1021,7 +1021,7 @@ function renderSettings() {
         field('Remind about an unreturned CDA after', '<select name="cda">' + [0, 3, 7, 14].map(n => '<option value="' + n + '"' + (st.cdaRemindDays === n ? ' selected' : '') + '>' + (n ? n + ' days' : 'Never') + '</option>').join('') + '</select>') +
         sw('name="updateLinkOpens"', st.updateLinkOpens, 'View online opens updates without an email code <small class="muted">(rooms always ask)</small>') + '<button class="primary">Save</button></form>') +
       (D.example && D.role === 'owner' ? panel('Example data', '<div class="pad"><p>This workspace starts with Lumen Bio, a fictional company, so you can try everything. Example data never emails anyone.</p><button type="button" data-delete-example>Delete example data</button></div>') : '') +
-      '<div class="assistant-settings-cards">' + (HOST ? panel(HOST.assistant, '<div class="pad"><p>You are using Fundraise inside ' + E(HOST.assistant) + ', signed in as ' + E(D.user.email) + '. ' + E(HOST.assistant) + ' does what you can do here, with your role, asks before anything is sent to a contact, and reads the log but never changes it.</p><p class="muted">To disconnect it, use ' + E(HOST.assistant) + '’s own connector settings.</p></div>') : '') + (HOST ? [] : ASSISTANTS).map(n => panel(n, '<div class="pad"><p>With your permission, ' + n + ' does everything you can do here, with your role: import and tidy your list, set statuses and segments, organise documents, build rooms, draft updates and answers. It asks you before anything is sent to a contact, and it reads the log but never changes it.</p><p class="muted">' + CONNECT_HOW[n] + ' Then sign in with this account. <a href="/connectors" target="_blank" rel="noopener">Connector guide</a></p>' + connection(n) + '<button type="button" data-handoff="' + n + '" data-prompt="">Open in ' + n + '</button></div>')).join('') + '</div>';
+      '<div class="assistant-settings-cards">' + (HOST ? panel(HOST.assistant, '<div class="pad"><p>You are using Fundraise inside ' + E(HOST.assistant) + ', signed in as ' + E(D.user.email) + '. ' + E(HOST.assistant) + ' does what you can do here, with your role, asks before anything is sent to a contact, and reads the log but never changes it.</p><p class="muted">To disconnect it, use ' + E(HOST.assistant) + '’s own connector settings.</p></div>') : '') + (HOST ? [] : ASSISTANTS).map(n => panel(n, '<div class="pad"><p>With your permission, ' + n + ' does everything you can do here, with your role: import and tidy your list, set statuses and segments, organise documents, build rooms, draft updates and answers. It asks you before anything is sent to a contact, and it reads the log but never changes it.</p>' + connection(n) + '<button type="button" class="assistant-btn" data-handoff="' + n + '" data-prompt="">' + (A[n] || '') + '<span>Open in ' + n + '</span></button></div>')).join('') + '</div>';
   }
   if (tab === 'Team') {
     if (!S.teamLoaded) { S.teamLoaded = true; C.team().then(render, e => notify(e.message, true)); }
@@ -1094,11 +1094,9 @@ function ask(heading, body, okLabel, fn) {
   dlg.showModal();
 }
 const ASSISTANT_URL = window.FUNDRAISE_ASSISTANT_URLS || {};
-// How to connect each assistant, and its connection to Fundraise on the website (Intel's /api/account/<assistant>?product=
+// Each assistant's connection to Fundraise on the website (Intel's /api/account/<assistant>?product=
 // fundraise): its status, and Disconnect, which revokes that assistant's access to Fundraise only. Nothing shows if it
 // cannot load. As Feasibility's Settings › App.
-// From scripts/build.mjs, on the website only: a panel names only its own host.
-const CONNECT_HOW = window.FUNDRAISE_CONNECT_HOW || {};
 const CONN = {};
 function connection(n) {
   if (!(n in CONN)) {

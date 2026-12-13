@@ -533,3 +533,6 @@ Asked after the first look at the live app:
 ### Intel #421 merged and deployed · 13 Dec 2026
 - With the user's go-ahead, #421 was merged (`9c70723`) after its checks passed, staged from `d5217a1`. It carries the CDA columns, the room actions at the top, the spacing fixes, the privacy page without the address, and text-compared tickets.
 - Live: the web app script served by Intel matches the build byte for byte; both MCP endpoints and their discovery documents answer. The schema change (`fundraise.cda.document`) is applied by the worker at start.
+
+### Settings › App assistant cards · 13 Dec 2026
+- At the user's request, the connection instructions (connector URLs, the connector guide link) are removed from the Claude and ChatGPT cards; plugin links come later. The cards keep the description, the connection status with Disconnect, and the Open in button, which now carries the assistant's logo. `FUNDRAISE_CONNECT_HOW` is gone from the build. `npm test` 49 pass.
