@@ -548,3 +548,4 @@ Asked after the first look at the live app:
   - `open_fundraise` now opens one record from its own field (`update`, `room` with `tab`, `organisation`, `contact`, `document`), and the contact and document reads point at their own pages. The app has two new addresses, `contact/<id>` and `doc/<id>`.
 - The example data's refusal now also looks at whom a share or update goes to, so a team's own room or update sent to example people is refused with the example text on every plan (it was refused by the plan on Free). `tests/review-cases.test.mjs` runs on Free and Premium.
 - `npm test` 51 pass.
+- Intel #423 merged (`c0bb7e2`) with the user's go-ahead after its checks passed; live: the ChatGPT panel served by Intel matches the build; both MCP endpoints, discovery and the ChatGPT authorize shim answer. Plugin ZIPs 0.1.0 rebuilt (the skills changed).
