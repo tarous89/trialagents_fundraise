@@ -454,3 +454,7 @@ Asked after the first look at the live app:
   - the annotation table, generated from the tool list;
   - the reviewer account and known limits.
 - `integration/intel-app/INTEL-EDITS.md` lists every edit, now generated from `edits.mjs`.
+
+### Part B pull requests · 13 Dec 2026 · open, not merged
+- Intel [#419](https://github.com/tarous89/intel_agent_app/pull/419), staged from `cd7225d`; `intel_mcp` [#171](https://github.com/tarous89/intel_mcp/pull/171). Merge order: Intel, then `intel_mcp`.
+- Checks are listed in `docs/RELEASE.md` › Checks run before the pull requests.

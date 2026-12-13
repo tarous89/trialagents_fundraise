@@ -5,7 +5,7 @@ Fundraise runs inside the Intel web service on Render, as Outsource, Pipeline, C
 | Part | What | Pull requests | State |
 | --- | --- | --- | --- |
 | A | The web app on `fundraise.trialagents.com` | Intel [#417](https://github.com/tarous89/intel_agent_app/pull/417) (and the review changes, [#418](https://github.com/tarous89/intel_agent_app/pull/418)) | Merged and deployed |
-| B | The assistants: MCP server for Claude and ChatGPT, their panels, OAuth wiring, the `mcp.trialagents.com` paths, public pages, plugins | Intel: INTEL_PR · `intel_mcp`: MCP_PR | Open, not merged |
+| B | The assistants: MCP server for Claude and ChatGPT, their panels, OAuth wiring, the `mcp.trialagents.com` paths, public pages, plugins | Intel [#419](https://github.com/tarous89/intel_agent_app/pull/419) (branch `claude/fundraise-assistants-1797184280`) · `intel_mcp` [#171](https://github.com/tarous89/intel_mcp/pull/171) (branch `claude/fundraise-ingress-1797184399`) | Open, not merged |
 
 Nothing is submitted to the Claude or ChatGPT directories by the build: submitting is the user's step, after the real-host tests below.
 
@@ -68,8 +68,8 @@ For `intel_mcp`, `integration/shared-mcp/fundraise_ingress.py` and its test are 
 
 ## Merge order (part B)
 
-1. **Intel** (INTEL_PR). Merging deploys the web service: the MCP endpoints, discovery documents, OAuth resources, public pages and the panels go live. Nothing in Render needs to change first.
-2. **intel_mcp** (MCP_PR), after Intel is live, so the forwarded paths exist. Merging deploys `mcp.trialagents.com`; until then the assistants cannot reach Fundraise, and nothing else changes.
+1. **Intel** ([#419](https://github.com/tarous89/intel_agent_app/pull/419)). Merging deploys the web service: the MCP endpoints, discovery documents, OAuth resources, public pages and the panels go live. Nothing in Render needs to change first.
+2. **intel_mcp** ([#171](https://github.com/tarous89/intel_mcp/pull/171)), after Intel is live, so the forwarded paths exist. Merging deploys `mcp.trialagents.com`; until then the assistants cannot reach Fundraise, and nothing else changes.
 
 ## One-time setup (part B)
 
