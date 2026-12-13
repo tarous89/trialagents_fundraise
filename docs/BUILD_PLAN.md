@@ -536,3 +536,4 @@ Asked after the first look at the live app:
 
 ### Settings › App assistant cards · 13 Dec 2026
 - At the user's request, the connection instructions (connector URLs, the connector guide link) are removed from the Claude and ChatGPT cards; plugin links come later. The cards keep the description, the connection status with Disconnect, and the Open in button, which now carries the assistant's logo. `FUNDRAISE_CONNECT_HOW` is gone from the build. `npm test` 49 pass.
+- Intel #422 merged (`f9b2b42`) with the user's go-ahead after its checks passed; live: the served web app script matches the build, and no connector URL is in it.
