@@ -44,7 +44,7 @@ Reused unchanged: the CDA statuses and the rule that only a person (or an assist
 | Object | Rules |
 | --- | --- |
 | Organisation | Name, type (from the user's list in Settings › App, starting with: investor fund, angel network, pharma or corporate, grant body, advisory firm, other), website, location, focus (free text), **organisation statuses** (any number), segments, owner (a team member), next step with a date, notes, private files (never shared), and its contacts |
-| Contact | First and last name, title, email, phone, the organisation they belong to or none, **contact statuses** (any number), segments, notes. Added by hand or imported by an assistant. Nobody's contact details are looked up on the web |
+| Contact | First and last name, title, email, phone, the organisation they belong to or none, **contact statuses** (any number), segments, notes. Added by hand or imported by an assistant. An assistant can also add professional names and email addresses it finds in public sources at a member's request |
 | Segment | A name the user creates. Members are organisations (all their contacts, including contacts added later, minus any the user unticks) or contacts. Used as a filter, a column, and an audience |
 | Status list | Two lists per workspace: organisation statuses and contact statuses. Each option has a name and a colour, in an order. An organisation can have any number of organisation statuses, and a contact any number of contact statuses, including none |
 | Update | Title, date, labels (the user's list), audience, content (written, or files), internal notes, and how it was shared: via TrialAgents, or recorded as shared elsewhere. Draft until sent or recorded; **a sent update is not edited** |

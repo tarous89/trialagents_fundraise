@@ -499,3 +499,8 @@ Asked after the first look at the live app:
 - Found while checking case 5: a room or update of the team's own sent to example people queued email to the example's addresses. `queueMail` now refuses any mail to an example contact (409, the example text), and the whole operation rolls back. Tested in `tests/server.test.mjs`.
 - `read_fundraise updates` and `list_fundraise_updates` now give each update's audience by name, as ASSISTANTS.md specifies, so "what did the board get" is answered from the list.
 - New `tests/review-cases.test.mjs` runs each case's tool calls on fresh example data for both hosts. `npm test` 47 pass; both ZIPs built and validated.
+
+### Contact lookup allowed · 13 Dec 2026
+- At the user's request, the restriction on looking up people's contact details is removed, with no new instruction in its place. It came out of the server instructions, two ChatGPT tool descriptions, the first-contact field, both skills, both READMEs, the ChatGPT listing and the Claude form.
+- The disclosures now say an assistant can add professional names and email addresses it finds in public sources at a member's request: the About and Privacy pages, the README people sections, and the Claude form's privacy answers. Also SCOPE and ASSISTANTS.
+- `npm test` 47 pass; both ZIPs built and validated.

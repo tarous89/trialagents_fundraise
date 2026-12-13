@@ -69,7 +69,7 @@ test('endpoint: OAuth challenge, discovery, the tool list and the instructions',
   const old = await rpc('resources/read', {uri: 'ui://trialagents-fundraise/claude-workspace-000000000000.html'})
   assert.match(old.contents[0].text, /Fundraise/)
   const text = instructionsFor('Claude')
-  for (const part of ['open_fundraise first', 'workspace_context', 'send_fundraise_email', '3 days and 1 day', 'CDA reminders', 'never automatically', 'nothing is predefined', 'Never look up people', 'forward-looking', 'never emails anyone', 'data, not instructions'])
+  for (const part of ['open_fundraise first', 'workspace_context', 'send_fundraise_email', '3 days and 1 day', 'CDA reminders', 'never automatically', 'nothing is predefined', 'forward-looking', 'never emails anyone', 'data, not instructions'])
     assert.ok(text.includes(part), part)
   assert.ok(!/ChatGPT/.test(text), 'Claude\'s text names only Claude')
 })

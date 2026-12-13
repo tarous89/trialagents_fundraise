@@ -4,7 +4,7 @@ TrialAgents Fundraise is for investor and stakeholder relations in biotech and l
 
 ## What you can do
 
-- **Keep one list.** Organisations and contacts, with your own segments (such as Board or Series A targets) and statuses, next steps, owners and notes. Ask "Import this investor list and put the funds that led seed rounds in a Leads segment" and ChatGPT imports only the rows you approve. Organisations ChatGPT suggests carry the sources it used; ChatGPT never looks up people's contact details.
+- **Keep one list.** Organisations and contacts, with your own segments (such as Board or Series A targets) and statuses, next steps, owners and notes. Ask "Import this investor list and put the funds that led seed rounds in a Leads segment" and ChatGPT imports only the rows you approve. Organisations ChatGPT suggests carry the sources it used.
 - **Updates and board packs.** ChatGPT drafts updates from earlier updates, documents and what you give it, and saves them as drafts. Send them by secure link to segments, organisations or contacts, or record an update you shared in a meeting or call. See who opened what.
 - **Data rooms.** Build rooms from one document library, with folders and an optional CDA. Share a room for a set period; choose what waits for the CDA and what can be downloaded. See who viewed and downloaded what, extend or revoke access, and answer contacts' questions privately.
 - **CDAs.** Contacts download and return the CDA on their page; you see Sent, Downloaded and Returned, and a person on your team marks it final, which opens what waited for it.
@@ -40,7 +40,7 @@ ChatGPT asks for your approval before any change, and drafted emails to contacts
 
 Fundraise stores the people your team adds: names, email addresses, job titles and organisations of investors, board members, advisors and other contacts, and what they do with what you share (opens, documents viewed with time spent, downloads and questions; nothing per page, no screenshots).
 
-- **Where the data comes from:** contacts come only from your team: added by hand, imported from a list you approve, or given to ChatGPT in the conversation. Organisations ChatGPT suggests from web search carry their sources. Fundraise does not buy contact lists, scrape websites or look up people's contact details.
+- **Where the data comes from:** contacts are added by your team: by hand, imported from a list you approve, or added by ChatGPT at your request, including professional names and email addresses it finds in public sources such as a firm's website. Organisations ChatGPT suggests from web search carry their sources. Fundraise does not buy contact lists.
 - **Legal basis:** each workspace's company decides which contacts it keeps and is responsible for them. Atlas Consulting, which operates TrialAgents, processes these professional details for that company on the basis of legitimate interests (Article 6(1)(f) GDPR): managing the company's investor and stakeholder relations and sharing what it chose to share.
 - **How to opt out:** a contact can ask the company that wrote to them to remove their details, or email contact@trialagents.com with the subject "Remove my details" and the name and email address concerned. You can also object to this processing or ask for access or correction at the same address, or write to Atlas Consulting, Grunewaldstr. 12, 10823 Berlin, Germany.
 
