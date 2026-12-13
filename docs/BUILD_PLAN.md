@@ -285,7 +285,7 @@ The user confirmed the removal of the contact's *Access ended* email and asked f
 - Commit `51f5e96`.
 
 ### Step 6 · Staging into Intel · 13 Dec 2026 · done (pull request open, not merged)
-- Branch `claude/fundraise-production-1797173669` of `tarous89/intel_agent_app`, from `main` at 8461518 (Feasibility merged). Staged twice; the second run made no edits.
+- Pull request https://github.com/tarous89/intel_agent_app/pull/417 (open, not merged), branch `claude/fundraise-production-1797173669` of `tarous89/intel_agent_app`, from `main` at 8461518 (Feasibility merged). Staged twice; the second run made no edits.
 - The hosting edits:
   - `proxy.ts` (`/` and `/r/<token>` on `fundraise.trialagents.com`);
   - the worker thread, behind its flag, started with Feasibility's after the CTIS catalog;
