@@ -528,3 +528,4 @@ Asked after the first look at the live app:
 - Spacing review of every screen, settings tab and main drawer. Buttons sat directly under text or fields (Sender, Defaults for new rooms, the Team invite), and list descriptions touched their first row. Shared CSS rules now keep 14 px between them, inside the assistants too.
 - Found by a flaky test: file tickets were compared after base64 decoding, so changing the signature's last character between values differing only in unused bits was accepted. Tickets are now compared as text; the test tries every last character.
 - `npm test` 49 pass.
+- Follow-up (user): the Investors columns keep their original widths, with the CDA column at 190 px; the table scrolls sideways (1290 px for organisations, 1330 px for contacts) and CDA document names wrap instead of being cut. At 1440 px the table scrolls about 200 px and the page itself does not overflow.
