@@ -39,7 +39,14 @@ const I = {
 // One colour and icon per kind of event, used on Overview, Investors and the panels.
 const KIND = {update: ['#3354ac', 'updates'], room: ['#2f8a64', 'share'], view: ['#1f7a8c', 'eye'], download: ['#1f7a8c', 'download'], question: ['#8538a4', 'question'],
   cda: ['#8a5a2b', 'sign'], access: ['#cd6835', 'clock'], change: ['#536478', 'tag'], note: ['#536478', 'note'], step: ['#536478', 'flag'], colleague: ['#536478', 'people']};
-const A = window.FUNDRAISE_MARKS || {ChatGPT: '', Claude: ''};
+const A = window.FUNDRAISE_MARKS || {};
+// The website offers every assistant (scripts/build.mjs sets the list); a panel inside an assistant knows only its own
+// host (window.fundraiseHost, app/web/panel-host.js): its name, its mark and nothing of the other.
+const HOST = window.fundraiseHost || null;
+const ASSISTANTS = HOST ? [HOST.assistant] : window.FUNDRAISE_ASSISTANTS || [];
+const whoAssists = (and = ' or ') => ASSISTANTS.join(and);
+// The website at the screen the panel shows (Open app), and any screen of it.
+const webUrl = hash => 'https://fundraise.trialagents.com/?workspace=' + encodeURIComponent(D.workspace) + (hash ? '#' + hash : '');
 const PAGES = [['overview', 'Overview'], ['investors', 'Investors'], ['updates', 'Updates'], ['rooms', 'Data rooms'], ['documents', 'Documents']];
 const CDA_STEPS = ['Sent', 'Downloaded', 'Returned', 'Final'];
 const S = {
@@ -126,7 +133,7 @@ function notify(msg, error) {
   if (msg == null) return; const n = $('#notice'); n.textContent = msg; n.classList.toggle('error', !!error); clearTimeout(notify.t); notify.t = setTimeout(() => n.textContent = '', error ? 9000 : 3200); }
 // A status chip opens the status picker; the same lists serve every organisation (or every contact).
 // The assistants are offered in the header, and as a note in each panel that adds something.
-const aiNote = (what, prompt) => '<p class="ai-note">' + i15(I.spark) + '<span>You can also ask ' + ['Claude', 'ChatGPT'].map(n => '<button type="button" class="text-link" data-handoff="' + n + '" data-prompt="' + E(prompt) + '">' + n + '</button>').join(' or ') + ' to ' + E(what) + '.</span></p>';
+const aiNote = (what, prompt) => '<p class="ai-note">' + i15(I.spark) + '<span>You can also ask ' + ASSISTANTS.map(n => '<button type="button" class="text-link" data-handoff="' + n + '" data-prompt="' + E(prompt) + '">' + n + '</button>').join(' or ') + ' to ' + E(what) + '.</span></p>';
 // Status and segment cells open their picker; each record can have several of each.
 // Lists of options a record can tick: organisation and contact statuses, update statuses, and an update's tags (labels).
 const statusList = kind => ({org: D.orgStatuses, contact: D.contactStatuses, update: D.updateStatuses, label: D.labels})[kind];
@@ -161,8 +168,8 @@ function renderHeader() {
   const v = S.viewer, c = D && S.surface === 'viewer' ? contact(v.contact) : null;
   nav.innerHTML = S.surface === 'viewer'
     ? (v.step === 'code' ? '' : '<span style="color:#d8e6dd;font-size:14px">' + E(nameOf(c)) + (c.org ? ' · ' + E(orgName(c)) : '') + '</span><button type="button" class="assistant-link" data-v-signout>Sign out</button>')
-    : ['ChatGPT', 'Claude'].map(n => '<a class="assistant-link" href="#" data-handoff="' + n + '" data-prompt="">' + (A[n] || '') + '<span>Open in ' + n + '</span></a>').join('');
-  nav.onclick = e => { const b = e.target.closest('[data-handoff],[data-v-signout]'); if (!b) return; e.preventDefault(); if (b.dataset.vSignout != null) { S.viewer.step = 'code'; S.viewer.codeSent = false; render(); } else handoff(b.dataset.handoff, b.dataset.prompt); };
+    : HOST ? '<a class="assistant-link" href="#" data-open-app><span>Open app</span></a>' : ASSISTANTS.map(n => '<a class="assistant-link" href="#" data-handoff="' + n + '" data-prompt="">' + (A[n] || '') + '<span>Open in ' + n + '</span></a>').join('');
+  nav.onclick = e => { const b = e.target.closest('[data-handoff],[data-v-signout],[data-open-app]'); if (!b) return; e.preventDefault(); if (b.dataset.openApp != null) HOST.openLink(webUrl(hashOf())).catch(err => notify(err.message, true)); else if (b.dataset.vSignout != null) { S.viewer.step = 'code'; S.viewer.codeSent = false; render(); } else handoff(b.dataset.handoff, b.dataset.prompt); };
 }
 function renderRail() {
   const on = k => S.view === k || (k === 'updates' && S.view === 'update') || (k === 'rooms' && S.view === 'room');
@@ -952,7 +959,7 @@ const SETTINGS = ['Personal', 'App', 'Team', 'Logs', 'Billing', 'Notifications',
 const SETTINGS_ICONS = {Personal: 'M3 21h18 M6 21V7l6-4 6 4v14 M9 9h1 M14 9h1 M9 13h1 M14 13h1 M10 21v-4h4v4', App: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.9l-2.8 2.8a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6h-4a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3L4.2 17a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14v-4a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L7 4.2a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3h4a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3L19.8 7a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1.1v4a1.7 1.7 0 0 0-1.6 1z',
   Team: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3.5 20a5.5 5.5 0 0 1 11 0 M16 5.5a3 3 0 0 1 0 5.8 M18 20a5 5 0 0 0-3.2-4.7', Logs: 'M3 12h4l2-7 4 14 2-7h6', Billing: 'M3 5h18v14H3z M3 10h18 M7 15h3',
   Notifications: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4', Support: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9a2.7 2.7 0 0 1 5.2 1c0 2-2.7 2.2-2.7 4 M12 18h.01'};
-const PLANS = [{name: 'Free', price: '€0', note: 'Build your list, rooms and updates', features: ['Organisations, contacts, statuses and segments', 'Documents, data rooms and update drafts', 'Record updates shared in meetings', 'Preview anything as a contact', 'Claude and ChatGPT']},
+const PLANS = [{name: 'Free', price: '€0', note: 'Build your list, rooms and updates', features: ['Organisations, contacts, statuses and segments', 'Documents, data rooms and update drafts', 'Record updates shared in meetings', 'Preview anything as a contact', 'Works with ' + (whoAssists(' and ') || 'your assistant')]},
   {name: 'Premium', price: '€249', note: 'Share and send, with your team', features: ['Everything in Free', 'Share data rooms, with CDA, watermark and time limits', 'Send updates, reminders and answers', 'Who opened what, and for how long', 'Unlimited team members', 'Team audit log']}];
 // Team emails: each member chooses which they get. There are no room owners; every member can switch any of these on.
 const PREFS = [['question', 'teamQuestion'], ['cda', 'teamCdaReturned'], ['colleague', 'teamColleague'], ['firstOpen', 'teamFirstOpen'], ['accessEnded', 'teamAccessEnded'], ['nextStep', 'teamNextStep'], ['comment', 'teamComment'], ['weekly', 'teamWeekly']];
@@ -965,13 +972,23 @@ function planCard(pl) {
     (cur ? '<button type="button" disabled>Your plan</button>' : up ? (owner ? '<button type="button" class="primary" data-checkout>Upgrade to Premium</button>' : '<button type="button" disabled>Ask the workspace owner</button>') : (owner && D.billing?.customer ? '<button type="button" data-billing-portal>Change in Manage billing</button>' : '<button type="button" disabled>Free</button>')) + '</div>';
 }
 function planGate(what) {
+  // Inside an assistant the plan is stated, never sold: the owner manages it on the website.
+  if (HOST) return drawer('Not included in this plan', '<p class="drawer-lead">' + E(what) + ' This workspace’s plan does not include it. ' + (D.role === 'owner' ? 'You manage the plan on the website.' : 'The workspace owner manages the plan on the website.') + '</p>', D.role === 'owner' ? '<button type="button" data-open-web="setup/billing">Open Billing on the website</button>' : '');
   drawer('This needs Premium', '<p class="drawer-lead">' + E(what) + ' Your list, documents, rooms and drafts stay free, and you can preview anything as a contact.</p><div class="plan-grid compact">' + planCard(PLANS[1]) + '</div>', '<button type="button" data-settings-go="Billing">See plans in Billing</button>');
 }
 function renderSettings() {
   const tab = S.settingsTab, si = d => '<svg aria-hidden="true" fill="none" height="18" viewBox="0 0 24 24" width="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' + d + '"></path></svg>';
   const menu = '<div class="pipeline-settings"><nav class="settings-tabs" aria-label="Settings sections">' + SETTINGS.map(n => '<button type="button" data-settings-section="' + n + '" aria-pressed="' + (tab === n) + '" class="' + (tab === n ? 'active' : '') + '">' + si(SETTINGS_ICONS[n]) + n + '</button>').join('') + '</nav></div>';
   let body = '';
-  if (tab === 'Personal' || tab === 'Support') body = '<iframe class="account-frame" title="' + tab + '" src="/pipeline-account?tab=' + (tab === 'Support' ? 'support' : 'account') + '"></iframe>';
+  if ((tab === 'Personal' || tab === 'Support') && !HOST) body = '<iframe class="account-frame" title="' + tab + '" src="/pipeline-account?tab=' + (tab === 'Support' ? 'support' : 'account') + '"></iframe>';
+  // Inside a panel the website's account page cannot be framed: the same details and support form, through the panel.
+  if (tab === 'Personal' && HOST) {
+    if (!S.account) { S.account = {}; C.query('account.read').then(x => { S.account = x; render(); }, e => notify(e.message, true)); }
+    const x = S.account;
+    body = panel('Your details', '<form class="pad gearform" data-save-account>' + field('First name', '<input name="first" value="' + E(x.firstName || '') + '" required>') + field('Last name', '<input name="last" value="' + E(x.lastName || '') + '" required>') +
+      field('Organization', '<input name="org" value="' + E(x.organization || '') + '">') + '<p class="muted">Signed in as ' + E(x.email || D.user.email) + '. Your password and email change on the website.</p><button class="primary">Save</button></form>');
+  }
+  if (tab === 'Support' && HOST) body = panel('Write to TrialAgents support', '<form class="pad gearform" data-send-support>' + field('Message', '<textarea name="message" rows="6" required></textarea>') + '<p class="muted">We answer at ' + E(D.user.email) + '.</p><button class="primary">Send</button></form>');
   if (tab === 'App') {
     const st = D.settings;
     body = panel('Sender', '<form class="pad gearform" data-save-sender>' + field('Company name', '<input name="org" value="' + E(st.sender) + '" placeholder="' + E(D.company) + '">') + '<p class="muted mail-from">Emails come from <strong>' + E(MAIL().senderName(st.sender, D.user.name)) + '</strong> &lt;' + MAIL().ADDRESS + '&gt;. Replies go to the team member who sent them.</p><button class="primary">Save</button></form>') +
@@ -985,12 +1002,13 @@ function renderSettings() {
         field('Remind about an unreturned CDA after', '<select name="cda">' + [0, 3, 7, 14].map(n => '<option value="' + n + '"' + (st.cdaRemindDays === n ? ' selected' : '') + '>' + (n ? n + ' days' : 'Never') + '</option>').join('') + '</select>') +
         sw('name="updateLinkOpens"', st.updateLinkOpens, 'View online opens updates without an email code <small class="muted">(rooms always ask)</small>') + '<button class="primary">Save</button></form>') +
       (D.example && D.role === 'owner' ? panel('Example data', '<div class="pad"><p>This workspace starts with Lumen Bio, a fictional company, so you can try everything. Example data never emails anyone.</p><button type="button" data-delete-example>Delete example data</button></div>') : '') +
-      '<div class="assistant-settings-cards">' + ['ChatGPT', 'Claude'].map(n => panel(n, '<div class="pad"><p>With your permission, ' + n + ' will do everything you can do here: import and tidy your list, set statuses and segments, organise documents, build rooms, draft updates and answers. It will ask you before anything is sent to a contact, and it can read the log but never change it.</p><p class="muted"><span class="tag info">Coming soon</span> The connection to ' + n + ' is being prepared. Until then, <button type="button" class="text-link" data-handoff="' + n + '" data-prompt="">Open in ' + n + '</button> copies a request to paste into a chat.</p></div>')).join('') + '</div>';
+      '<div class="assistant-settings-cards">' + (HOST ? panel(HOST.assistant, '<div class="pad"><p>You are using Fundraise inside ' + E(HOST.assistant) + ', signed in as ' + E(D.user.email) + '. ' + E(HOST.assistant) + ' does what you can do here, with your role, asks before anything is sent to a contact, and reads the log but never changes it.</p><p class="muted">To disconnect it, use ' + E(HOST.assistant) + '’s own connector settings.</p></div>') : '') + (HOST ? [] : ASSISTANTS).map(n => panel(n, '<div class="pad"><p>With your permission, ' + n + ' will do everything you can do here: import and tidy your list, set statuses and segments, organise documents, build rooms, draft updates and answers. It will ask you before anything is sent to a contact, and it can read the log but never change it.</p><p class="muted"><span class="tag info">Coming soon</span> The connection to ' + n + ' is being prepared. Until then, <button type="button" class="text-link" data-handoff="' + n + '" data-prompt="">Open in ' + n + '</button> copies a request to paste into a chat.</p></div>')).join('') + '</div>';
   }
   if (tab === 'Team') {
     if (!S.teamLoaded) { S.teamLoaded = true; C.team().then(render, e => notify(e.message, true)); }
     const owner = D.role === 'owner';
     const invite = !owner ? '<div class="pad"><p class="muted">The workspace owner invites team members.</p></div>' : paid() ? '<form class="pad gearform" data-invite>' + field('Email', '<input type="email" name="email" required>') + field('Access', '<select name="role"><option value="editor">Editor</option><option value="reader">Read only</option></select>') + '<div class="composer-row">' + previewLink('teamInvite') + '<button class="primary">Send invitation</button></div></form>'
+      : HOST ? '<div class="pad"><p>Inviting team members is not included in this workspace’s plan. The plan is managed on the website.</p></div>'
       : '<div class="pad"><p>Invite your team with Premium, €249 per month.</p><button class="primary" data-checkout>Upgrade · €249 / month</button></div>';
     body = panel('Members', '<div class="pad">' + D.team.map(m => '<div class="member-row">' + meta(m.name) + '<small class="muted">' + E(m.email) + '</small>' + (m.key === 'owner' ? '<span class="tag">Owner</span>' : owner ? '<select aria-label="Access" data-member="' + E(m.id) + '"><option value="editor"' + (m.key === 'editor' ? ' selected' : '') + '>Editor</option><option value="reader"' + (m.key === 'reader' ? ' selected' : '') + '>Read only</option><option value="remove">Remove member</option></select>' : '<span class="tag">' + E(m.role) + '</span>') + '</div>').join('') +
       (D.invitations || []).map(i => '<div class="member-row"><span class="meta"><span>' + E(i.email) + '</span></span><small class="muted">Invited as ' + E(i.role) + ' · until ' + dayY(i.expires) + '</small>' + (owner ? link('Revoke', 'data-invite-revoke="' + i.id + '"') : '') + '</div>').join('') +
@@ -1003,11 +1021,12 @@ function renderSettings() {
     const SOURCE = {web: 'App', viewer: 'Contact', email: 'Email', system: 'System'}, src = x => SOURCE[x] || x;
     const pick = (k, items, label) => '<label>' + label + '<select data-logf="' + k + '"><option value="">All</option>' + items.map(x => '<option value="' + E(x) + '"' + (x === f[k] ? ' selected' : '') + '>' + E(k === 'source' ? src(x) : x) + '</option>').join('') + '</select></label>';
     const describe = e => { const d = e.details || {}; return d.text || [d.name, d.title, d.room, d.holder, d.organisation, d.contact, d.to, d.record, d.segment, d.question, d.template && 'email ' + d.template].filter(Boolean).join(' · ') || ''; };
-    body = '<p class="small-note">The app writes an entry for every change, made by a person or an assistant. Nobody can edit or delete an entry, on the team or through Claude or ChatGPT.</p><div class="filters adaptive-bar"><div class="filter-line"><label>Search<input type="search" data-logf="q" value="' + E(f.q) + '" placeholder="Member, action or record"></label>' + pick('source', L?.facets.sources || [], 'Source') + pick('action', (L?.facets.actions || []).sort(), 'Action') + '</div></div>' +
+    body = '<p class="small-note">The app writes an entry for every change, made by a person or an assistant. Nobody can edit or delete an entry, on the team or through ' + (whoAssists() || 'an assistant') + '.</p><div class="filters adaptive-bar"><div class="filter-line"><label>Search<input type="search" data-logf="q" value="' + E(f.q) + '" placeholder="Member, action or record"></label>' + pick('source', L?.facets.sources || [], 'Source') + pick('action', (L?.facets.actions || []).sort(), 'Action') + '</div></div>' +
       panel('Audit history ' + (L ? '<span class="count">' + L.total + '</span>' : ''), !L ? '<p class="pad muted">Loading…</p>' : '<div class="log-list">' + (L.entries.map(e => '<div class="log-row"><small class="muted">' + dayY(e.happened_at.slice(0, 10)) + '</small><span>' + E(e.actor_name) + '</span>' + (['web', 'viewer', 'email', 'system'].includes(e.source) ? '<small class="muted">' + src(e.source) + '</small>' : tag(e.source, 'ai')) + '<strong>' + E(e.action) + '</strong><span>' + E(describe(e)) + '</span></div>').join('') || '<p class="pad muted">No entries match.</p>') + '</div>' +
         (L.pages > 1 ? '<nav class="pager" aria-label="Log pages">' + [...Array(L.pages)].map((_, i) => i + 1).filter(n => n === 1 || n === L.pages || Math.abs(n - L.page) <= 2).map(n => '<button type="button" data-log-page="' + n + '"' + (n === L.page ? ' class="on" aria-current="page"' : '') + '>' + n + '</button>').join('') + '</nav>' : ''), 'audit-panel');
   }
-  if (tab === 'Billing') body = (paid() ? '<section class="sub-card" aria-label="Your subscription"><div class="sub-main"><span class="sub-eyebrow">' + icon(I.check) + ' Current plan</span><h2>Fundraise Premium</h2><p class="sub-price"><strong>€249</strong><span>/ month · billed monthly</span></p><dl class="sub-facts"><div><dt>Paid through</dt><dd>' + (D.billing?.paidThrough ? dayY(D.billing.paidThrough.slice(0, 10)) : '—') + '</dd></div><div><dt>Team</dt><dd>' + plural(D.team.length, 'member') + ' · unlimited</dd></div></dl></div>' +
+  if (tab === 'Billing' && HOST) body = panel('Plan', '<div class="pad"><p class="drawer-lead">This workspace is on ' + (paid() ? 'Fundraise Premium' : 'Free') + '.</p><p>' + (paid() ? 'Its plan includes sharing rooms, sending updates and inviting your team.' : 'Its plan does not include emailing contacts or inviting your team.') + ' Plans are managed on the website.</p><button type="button" data-open-web="setup/billing">Open Billing on the website</button></div>');
+  else if (tab === 'Billing') body = (paid() ? '<section class="sub-card" aria-label="Your subscription"><div class="sub-main"><span class="sub-eyebrow">' + icon(I.check) + ' Current plan</span><h2>Fundraise Premium</h2><p class="sub-price"><strong>€249</strong><span>/ month · billed monthly</span></p><dl class="sub-facts"><div><dt>Paid through</dt><dd>' + (D.billing?.paidThrough ? dayY(D.billing.paidThrough.slice(0, 10)) : '—') + '</dd></div><div><dt>Team</dt><dd>' + plural(D.team.length, 'member') + ' · unlimited</dd></div></dl></div>' +
       '<div class="sub-side"><ul class="sub-incl">' + PLANS[1].features.slice(1).map(x => '<li>' + icon(I.check) + E(x) + '</li>').join('') + '</ul>' + (D.role === 'owner' && D.billing?.customer ? '<div class="sub-actions"><button type="button" class="primary" data-billing-portal>Manage billing</button></div>' : '') + '</div></section>' : '') +
     panel('Plans', '<p class="pad muted panel-lead">Everything that emails a contact needs Premium. Prices exclude VAT where it applies.</p><div class="plan-grid two">' + PLANS.map(planCard).join('') + '</div>');
   if (tab === 'Notifications') {
@@ -1055,9 +1074,10 @@ function ask(heading, body, okLabel, fn) {
   dlg.onclick = e => { if (e.target.closest('[data-ask-no]') || e.target === dlg) dlg.close(); if (e.target.closest('[data-ask-yes]')) { fn(); dlg.close(); } };
   dlg.showModal();
 }
-const ASSISTANT_URL = {Claude: 'https://claude.ai/new?q=', ChatGPT: 'https://chatgpt.com/?q='};
+const ASSISTANT_URL = window.FUNDRAISE_ASSISTANT_URLS || {};
 function handoff(name, prompt) {
   const text = prompt || 'Help me with ' + D.company + ' in TrialAgents Fundraise.';
+  if (HOST) return HOST.ask(text).catch(() => notify('Copy this into the chat: ' + text));
   drawer('Continue in ' + E(name), '<p class="drawer-lead">' + E(name) + ' opens in a new tab with this request. Until the TrialAgents Fundraise connection for ' + E(name) + ' is ready, it works from what you paste or upload there; bring drafts back here yourself. Nothing goes to a contact without your approval.</p><label class="field">Prepared request<textarea rows="5" id="handoff-text">' + E(text) + '</textarea></label>',
     '<button type="button" data-copy-handoff>Copy</button><button type="button" class="primary" data-open-assistant="' + E(name) + '">Open ' + E(name) + '</button>');
 }
@@ -1120,7 +1140,17 @@ const autosave = () => { clearTimeout(autosave.t); autosave.t = setTimeout(() =>
 async function openFile(op, input, purpose) {
   const r = await act(null, () => C.query(op, {...input, purpose}));
   if (r === FAIL) return;
+  if (HOST) return panelFile(r, purpose);
   if (purpose === 'view') window.open(C.fileUrl(r.ticket), '_blank', 'noopener'); else C.download(r.ticket);
+}
+// In a panel, files up to 8 MB come through the panel itself: an image is shown, anything else is saved; larger ones
+// open on the website.
+async function panelFile(r, purpose) {
+  const f = await act(null, () => C.fileData(r.ticket));
+  if (f === FAIL) return drawer(E(r.name), '<p class="drawer-lead">Files over 8 MB open on the website.</p>', '<button type="button" class="primary" data-open-web="documents">Open on the website</button>');
+  if (purpose === 'view' && f.type === 'Image') return drawer(E(f.name), '<div class="v-page img"><img alt="" src="' + E(f.content) + '" style="max-width:100%"></div>');
+  try { await (HOST.download ? HOST.download(f) : (() => { const a = document.createElement('a'); a.href = f.content; a.download = f.name; document.body.append(a); a.click(); a.remove(); })()); notify(f.name + ' saved.'); }
+  catch (e) { notify(e.message, true); }
 }
 const uploadOne = async (file, folderName) => {
   let folder = folderName ? D.folders.find(f => !f.system && f.name === folderName)?.id : undefined;
@@ -1344,6 +1374,8 @@ async function onClick(b, d) {
   // Settings
   if (d.settingsSection) return go({view: 'settings', settingsTab: d.settingsSection});
   if (d.settingsGo) { closeDrawer(); return go({view: 'settings', settingsTab: d.settingsGo}); }
+  if (HOST && (d.checkout != null || d.billingPortal != null)) { closeDrawer(); return HOST.openLink(webUrl('setup/billing')); }
+  if (d.openWeb != null) return HOST ? HOST.openLink(webUrl(d.openWeb)) : window.open(webUrl(d.openWeb), '_blank', 'noopener');
   if (d.checkout != null) { const r = await act(b, () => C.query('billing.checkout', {plan: 'premium'})); if (r !== FAIL) location.assign(r.url); return; }
   if (d.billingPortal != null) { const r = await act(b, () => C.query('billing.portal')); if (r !== FAIL) location.assign(r.url); return; }
   if (d.typeRemove) return run(b, 'orgtype.lists', {list: D.settings.orgTypes.filter(t => t !== d.typeRemove)});
@@ -1460,6 +1492,8 @@ async function onSubmit(f) {
     if (cda === undefined) { x.cda.focus(); return notify('“' + x.cda.value.trim() + '” is not in your documents. Choose the CDA from the list, or leave it empty for no CDA.', true); }
     return run(f.querySelector('[type=submit]'), 'room.save', {room: r.id, name: x.name.value.trim() || r.name, welcome: x.welcome.value, description: x.description.value, cda, settings: {accessDays: +x.days.value, downloads: x.downloads.checked, watermark: x.watermark.checked, colleagues: x.colleagues.checked}}, 'Room settings saved.', r.revision);
   }
+  if (f.matches('[data-save-account]')) return act(f.querySelector('button'), async () => { S.account = await C.write('account.save', {firstName: f.first.value.trim(), lastName: f.last.value.trim(), organization: f.org.value.trim()}); }, 'Saved.');
+  if (f.matches('[data-send-support]')) return act(f.querySelector('button'), async () => { await C.write('support.send', {message: f.message.value.trim()}); f.reset(); }, 'Sent. We answer by email.');
   if (f.matches('[data-save-sender]')) return run(f.querySelector('button'), 'settings.save', {orgName: f.org.value.trim()}, 'Saved.');
   if (f.matches('[data-save-settings]')) { const x = f.elements; return run(f.querySelector('button'), 'settings.save', {settings: {accessDays: +x.days.value, downloads: x.downloads.checked, watermark: x.watermark.checked, cdaRemindDays: +x.cda.value, updateLinkOpens: x.updateLinkOpens.checked}}, 'Saved. New rooms use these.'); }
   if (f.matches('[data-save-prefs]')) { const p = {}; f.querySelectorAll('[data-pref]').forEach(x => p[x.dataset.pref] = x.checked); return run(f.querySelector('[type=submit]'), 'preferences.save', p, 'Preferences saved.'); }
@@ -1559,7 +1593,7 @@ function live() {
   const connect = () => {
     if (ws === D.workspace && source) return;
     source?.close(); ws = D.workspace; seen = null;
-    if (!window.EventSource) return;
+    if (!window.EventSource || HOST) return;
     source = new EventSource('/api/fundraise/events?workspace=' + encodeURIComponent(ws));
     source.addEventListener('latest', e => saw(e.data));
   };
@@ -1595,12 +1629,14 @@ async function main() {
   else {
     try {
       let workspace = params.get('workspace');
-      if (params.get('invite')) { workspace = (await C.accept(params.get('invite'))).workspace; notify('Welcome to the team'); }
+      if (HOST) workspace = (await HOST.start)?.workspace || null;
+      else if (params.get('invite')) { workspace = (await C.accept(params.get('invite'))).workspace; notify('Welcome to the team'); }
       D = await C.load(workspace);
     } catch (e) {
       if (e.status !== 401) { renderHeader(); $('#app').innerHTML = '<section class="panel empty-panel"><div class="pad"><h2>Fundraise could not open</h2><p>' + E(e.message) + '</p><a class="button primary" href="/">Try again</a></div></section>'; }
       return;
     }
+    if (HOST) { const first = await HOST.start; fromHash(first?.hash || ''); render(); if (first?.drawer) openDraft(first.drawer); return; }
     if (params.get('section')) Object.assign(S, {view: 'settings', settingsTab: params.get('section')});
     history.replaceState(null, '', '/' + (D.workspaces.length > 1 && params.get('workspace') ? '?workspace=' + encodeURIComponent(D.workspace) : '') + location.hash);
     fromHash();
@@ -1608,4 +1644,45 @@ async function main() {
     live();
   }
 }
-window.fundraise = {S, get D() { return D; }, render, go, reload};
+/* ---------- Assistant panel ---------- */
+// Where a tool result points: another workspace, a screen (an in-app link, as fromHash reads) and a send drawer with the
+// assistant's draft.
+async function navigate(t) {
+  if (!D) return;
+  if (t.workspace && t.workspace !== D.workspace) D = await C.load(t.workspace);
+  else if (t.refresh) await reload();
+  closeDrawer();
+  if (t.hash) fromHash(t.hash);
+  render();
+  if (t.drawer) openDraft(t.drawer);
+}
+async function refresh(draw = true) { await reload(); if (S.view === 'settings' && S.settingsTab === 'Logs') S.logs = null; if (draw) render(); }
+// The assistant's draft in the send drawer, for the user to edit and send (opening it sends nothing).
+function openDraft(x) {
+  const aud = x.audience ? {segments: x.audience.segments || [], orgs: x.audience.orgs || [], contacts: x.audience.contacts || [], excluded: x.audience.excluded || []} : null;
+  const fill = (sel, text) => { const el = $(sel); if (el && text) { el.value = text; el.dispatchEvent(new Event('input', {bubbles: true})); el.focus(); } };
+  const s = x.share && D.shares.find(v => v.id === x.share);
+  if (x.kind === 'send_update' && upd(x.update)) { const u = upd(x.update); S.aud = null; startAudience('update', u.id, aud || (u.state === 'sent' ? {excluded: []} : u.audience), {inEmail: !!u.body || u.hasBody, message: x.message || draftMsg('Here is our latest update: ' + u.title + '.')}); go({view: 'update', updateId: u.id}); sendUpdateDrawer(u.id); }
+  else if (x.kind === 'share_room' && room(x.room)) { go({view: 'room', roomId: x.room, roomTab: 'people'}); S.aud = null; startAudience('room', x.room, aud || {}, {until: x.endsOn || addDays(D.today, room(x.room).settings.accessDays), message: x.message || roomMsg(room(x.room)), msgEdited: Boolean(x.message)}); shareDrawer(x.room); }
+  else if (x.kind === 'remind' && s) { remindDrawer(s.id); fill('#aud-msg', x.message); }
+  else if (x.kind === 'notify_room' && room(x.room)) { notifyDrawer(x.room); fill('#aud-msg', x.message); }
+  else if (x.kind === 'extend_access' && s) { extendDrawer(s.id); fill('#ext-date', x.endsOn); }
+  else if (x.kind === 'revoke_access' && s) { revokeDrawer(s.id); const e = $('#rev-email'); if (e) e.checked = true; }
+  else if (x.kind === 'close_room' && room(x.room)) closeRoomDrawer(x.room);
+  else if (x.kind === 'answer_question') { const q = D.questions.find(v => v.id === x.question); if (q) { go({view: 'room', roomId: q.room, roomTab: 'questions'}); fill('#ans-' + q.id, x.message); } }
+}
+// What the user is looking at, for the assistant: the screen, its selection and filters, and an open drawer's draft.
+function screen() {
+  if (!D) return {loading: true};
+  const dr = $('#drawer'), fields = {};
+  if (dr.open) for (const e of dr.querySelectorAll('textarea[id],input[id],select[id]')) fields[e.id] = e.type === 'checkbox' ? e.checked : e.value;
+  for (const e of $$('#app textarea[id]')) if (e.value) fields[e.id] = e.value;
+  return {workspace: D.workspace, company: D.company, screen: S.view, link: hashOf(),
+    room: S.view === 'room' ? {id: S.roomId, name: room(S.roomId)?.name, tab: S.roomTab} : undefined,
+    update: S.view === 'update' ? {id: S.updateId, title: upd(S.updateId)?.title} : undefined,
+    investors: S.view === 'investors' ? {showing: S.inv, layout: S.layout, filters: S.f, selected: S.sel} : undefined,
+    folder: S.view === 'documents' ? S.folder : undefined, settings: S.view === 'settings' ? S.settingsTab : undefined,
+    drawer: dr.open ? {title: dr.querySelector('h2')?.textContent || '', audience: S.aud ? {segments: S.aud.segments, orgs: S.aud.orgs, contacts: S.aud.contacts, excluded: S.aud.excluded} : undefined} : null,
+    text: Object.keys(fields).length ? fields : undefined};
+}
+window.fundraise = {S, get D() { return D; }, render, go, reload, navigate, refresh, screen};

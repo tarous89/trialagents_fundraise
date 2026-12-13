@@ -2,13 +2,15 @@
 //   dist/fundraise.html            the page served at https://fundraise.trialagents.com/ and /r/<token>
 //   dist/fundraise.js              the script it loads from /fundraise-assets/fundraise.js
 //   dist/pdf.min.mjs, pdf.worker.min.mjs   pdf.js for the document viewer, served from the same site (no CDN)
+//   dist/fundraise-claude.html     the same app as one self-contained MCP App view for Claude (app/web/claude.js)
 //   dist/emails/                   every email as HTML and text, with index.html to review them together
 // The page has no inline script, so the app route can serve it with script-src 'self'. Styles and the header are the
 // prototype's vendored Pipeline shell, Intel workspace and Feasibility base styles, with the Fundraise additions.
-// The Claude and ChatGPT panels (part B) are built here later.
+// The website offers every assistant; each panel knows only its own host (its name, mark and nothing of the other), and
+// its script is minified, so no comment names another assistant (tests/naming.test.mjs).
 import {readFile, writeFile, mkdir, copyFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
-import {transform} from 'esbuild'
+import {build, transform} from 'esbuild'
 const here = p => new URL(p, import.meta.url)
 const read = p => readFile(here(p), 'utf8')
 const dataUri = async p => 'data:image/png;base64,' + (await readFile(here(p))).toString('base64')
@@ -29,9 +31,13 @@ const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
   headerHtml + '<div class="layout"><aside id="rail"></aside><main id="app"></main></div><dialog class="drawer" id="drawer"></dialog><div id="notice" role="status" aria-live="polite"></div>' +
   '<script src="/fundraise-assets/fundraise.js" defer></script></html>'
 if (/<script(?![^>]*\ssrc=)/i.test(html)) throw new Error('The page must not contain inline scripts')
-const settings = 'window.FUNDRAISE_MARKS=' + JSON.stringify({ChatGPT: mark(chatgpt), Claude: mark(claude)}) + ';\n'
-const js = '// TrialAgents Fundraise web app. Built by scripts/build.mjs from app/shared/*.js, app/web/client.js, app.js and viewer.js.\n' + settings +
-  shared.join('\n;\n') + '\n;\n' + client + '\n;\n(async () => {\n' + app + '\n' + viewer + '\nawait main();\n})();\n'
+const MARKS = {ChatGPT: mark(chatgpt), Claude: mark(claude)}
+// Until the connections are listed, the website's buttons open each assistant with the request (app.js handoff).
+const URLS = {Claude: 'https://claude.ai/new?q=', ChatGPT: 'https://chatgpt.com/?q='}
+const settings = (assistants, urls) => 'window.FUNDRAISE_ASSISTANTS=' + JSON.stringify(assistants) + ';window.FUNDRAISE_MARKS=' + JSON.stringify(Object.fromEntries(assistants.map(n => [n, MARKS[n]]))) + ';' +
+  (urls ? 'window.FUNDRAISE_ASSISTANT_URLS=' + JSON.stringify(Object.fromEntries(assistants.map(n => [n, URLS[n]]))) + ';' : '') + '\n'
+const code = shared.join('\n;\n') + '\n;\n' + client + '\n;\n(async () => {\n' + app + '\n' + viewer + '\nawait main();\n})();\n'
+const js = '// TrialAgents Fundraise web app. Built by scripts/build.mjs from app/shared/*.js, app/web/client.js, app.js and viewer.js.\n' + settings(['ChatGPT', 'Claude'], true) + code
 // A syntax check of the whole script (esbuild parses it; the output is not used).
 await transform(js, {loader: 'js', target: 'es2022'})
 await mkdir(here('../dist/'), {recursive: true})
@@ -40,7 +46,16 @@ await writeFile(here('../dist/fundraise.js'), js)
 const require = createRequire(import.meta.url), pdfDir = require.resolve('pdfjs-dist/package.json').replace(/package\.json$/, 'build/')
 await copyFile(pdfDir + 'pdf.min.mjs', here('../dist/pdf.min.mjs').pathname)
 await copyFile(pdfDir + 'pdf.worker.min.mjs', here('../dist/pdf.worker.min.mjs').pathname)
-console.log('dist/fundraise.html', Math.round(html.length / 1024) + ' KB · dist/fundraise.js', Math.round(js.length / 1024) + ' KB · pdf.js')
+// A panel: the page with its scripts inline (an MCP App view is one HTML document and loads nothing), the host bridge first.
+const inline = code => '<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>'
+async function panel(assistant, entry) {
+  const bridge = (await build({entryPoints: [here(entry).pathname], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, legalComments: 'none'})).outputFiles[0].text
+  const script = (await transform(settings([assistant], false) + code, {minify: true, target: 'es2022', legalComments: 'none'})).code
+  return html.replace('<script src="/fundraise-assets/fundraise.js" defer></script>', () => inline(bridge) + inline(script))
+}
+const claudeHtml = await panel('Claude', '../app/web/claude.js')
+await writeFile(here('../dist/fundraise-claude.html'), claudeHtml)
+console.log('dist/fundraise.html', Math.round(html.length / 1024) + ' KB · dist/fundraise.js', Math.round(js.length / 1024) + ' KB · pdf.js · dist/fundraise-claude.html', Math.round(claudeHtml.length / 1024) + ' KB')
 
 // dist/emails/: every email as it is sent (example data), as the prototype writes them.
 new Function(shared[0])()

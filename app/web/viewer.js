@@ -125,6 +125,14 @@ async function mountDocuments() {
     if (box.dataset.mounted) continue; box.dataset.mounted = '1';
     try {
       let url = box.dataset.mountUrl;
+      // Inside an assistant's panel (Preview as a contact): images come through the panel; PDFs are drawn by pdf.js,
+      // which only the website loads, so they open there.
+      if (C.inPanel()) {
+        const f = box.dataset.mountType === 'Image' ? await C.fileData((await C.query('document.ticket', {document: box.dataset.mountDoc, purpose: 'view'})).ticket).catch(() => null) : null;
+        box.innerHTML = f ? '<div class="v-page img">' + mark(box.dataset.watermark || '') + '<img alt="" src="' + E(f.content) + '"></div>'
+          : '<div class="v-fallback"><p>Contacts see this document here, page by page' + (box.dataset.watermark ? ', with the watermark' : '') + '. In this panel, open it on the website.</p><button type="button" data-open-web="documents">Open on the website</button></div>';
+        continue;
+      }
       // Preview as a contact (the team): the file through the team's own ticket.
       if (!url) url = C.fileUrl((await C.query('document.ticket', {document: box.dataset.mountDoc, purpose: 'view'})).ticket);
       const wm = box.dataset.watermark || '';

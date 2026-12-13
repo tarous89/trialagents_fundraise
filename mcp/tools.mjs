@@ -211,13 +211,26 @@ export function unexpected(e, {tool, op, assistant, log = console.error} = {}) {
 // The panel runs the web app's own operations, as the person clicking (recorded as "<assistant> workspace"), except
 // accepting invitations and billing: the plan is stated in the panel, never sold, and plan changes happen on the website.
 const notFromPanel = new Set(['team.accept', 'billing.checkout', 'billing.portal'])
-export async function invokeWorkspaceRequest(args, run, {assistant, log} = {}) {
+// Files travel inside the panel's requests (it loads nothing from the website): panel.upload stores a file the person
+// chose (up to 8 MB, checked as the web app's upload), panel.file returns a file the person holds a ticket for.
+export async function invokeWorkspaceRequest(args, run, {assistant, log, files} = {}) {
   const parsed = workspaceRequest.safeParse(args ?? {})
   if (!parsed.success) return {isError: true, content: [{type: 'text', text: 'Invalid workspace request.'}], structuredContent: {status: 400}}
   const {request} = parsed.data
   try {
     if (notFromPanel.has(request.op)) throw Object.assign(new Error('Open the website to do this.'), {status: 403})
-    const result = await run(request)
+    let result
+    if (request.op === 'panel.upload' || request.op === 'panel.file') {
+      if (!files || !request.workspace) fail('Files are not available here; use the website.', 503)
+      const i = request.input && typeof request.input === 'object' ? request.input : {}
+      if (request.op === 'panel.upload') {
+        const bytes = Buffer.from(String(i.content_base64 ?? ''), 'base64')
+        if (!bytes.length) fail('The file is empty')
+        if (bytes.length > 8 * 1024 * 1024) fail('Files over 8 MB are uploaded on the website.', 413)
+        const f = await files.upload(request.workspace, String(i.name ?? 'file'), bytes)
+        result = {id: f.id, name: f.name, type: f.type, size: f.size}
+      } else result = await files.read(request.workspace, String(i.ticket ?? ''))
+    } else result = await run(request)
     return {content: [{type: 'text', text: 'Fundraise workspace data.'}], structuredContent: {result: result ?? {}}}
   } catch (e) {
     const status = e.status ?? 500
@@ -225,9 +238,9 @@ export async function invokeWorkspaceRequest(args, run, {assistant, log} = {}) {
     return {isError: true, content: [{type: 'text', text}], structuredContent: {status, ...(e.code ? {code: e.code} : {})}}
   }
 }
+function fail(message, status = 400) { throw Object.assign(new Error(message), {status}) }
 
 /* ---------- Helpers ---------- */
-const fail = (message, status = 400) => { throw Object.assign(new Error(message), {status}) }
 const needs = (a, keys, what) => { const missing = keys.filter(k => a[k] === undefined); if (missing.length) fail(what + ' needs ' + missing.join(', ')) }
 const omit = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)))
 async function workspaceOf(a, run) { return a.workspace ?? (await run({op: 'bootstrap'})).workspace }

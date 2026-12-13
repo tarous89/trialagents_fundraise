@@ -355,3 +355,34 @@ Asked after the first look at the live app:
   - sends: a share emails, while extending and marking a CDA final through the edit tool email nobody and through the send tool email once; deleting a room reports the contacts; billing is refused from the panel.
 - Plus `tests/parity.test.mjs`. `npm test`: 38 pass.
 - Next: the Claude panel (8), Intel wiring with OAuth and the MCP routes (9), the `mcp.trialagents.com` ingress (10), ChatGPT (11), naming (12), plugins and public pages (13), release documents (14).
+
+### Intel #418 merged · 13 Dec 2026
+- The review changes went live with the user's go-ahead (merge commit `4f46402`).
+
+### Step 8 · Claude panel · 13 Dec 2026 · done
+- `app/web/panel-host.js` and `claude.js` (copied from Feasibility's): the MCP Apps bridge.
+  - Requests go through the app-only `fundraise_workspace_request`; a reloaded conversation opens the person's workspace after 6 s.
+  - The view opens where each result points, including a send drawer with the draft.
+  - *Open app* opens the website at the same screen. The assistant buttons send the prepared request with `[Fundraise panel: …, panel_instance …]`.
+  - The screen is saved for `read_fundraise screen`, and chat changes appear within 5 s (polling `activity.latest`).
+- Files in the panel, which loads nothing from the website:
+  - `panel.upload` and `panel.file`, handled in the MCP layer with the person's own checks, up to 8 MB;
+  - an image is shown, other files are saved, and larger ones open on the website;
+  - in *Preview as a contact*, PDFs open on the website (pdf.js is only on the website).
+- `app.js` host branches:
+  - the header shows *Open app* only;
+  - the assistant notes name the host only;
+  - Settings › Personal and Support are small forms (`account.save`, `support.send`) instead of the website's frame;
+  - Billing and the plan gates state the plan and never sell it, and owners open Billing on the website;
+  - `navigate`, `refresh`, `openDraft` (every email action of ASSISTANTS.md) and `screen()`.
+- The build makes `dist/fundraise-claude.html` (one document, minified, with `FUNDRAISE_ASSISTANTS=["Claude"]`). The website's script gets the list of both assistants and their hand-off addresses from the build, so `app.js` names neither.
+- Check: `tests/claude-widget.test.mjs` passes. The panel runs in Chromium under Claude's sandbox CSP, behind a simulated host (ext-apps `AppBridge`) connected to the real endpoint and store, and it checks:
+  - the content-hashed address (old ones still read), `preferredDisplayMode`, the `claudemcpcontent.com` domain, and no display-mode request;
+  - *Open app* only, with its URL;
+  - Personal and Support in the panel; Billing and Team with no price or upgrade;
+  - *Ask Claude* carrying the panel instance;
+  - an image viewed and an upload stored through the panel;
+  - a chat change appearing without a reload;
+  - `open_fundraise` email opening the share drawer with Claude's draft, the user's edit reaching `read_fundraise screen`, and nothing sent until the user sends it (recorded as *Claude workspace*);
+  - no page errors, native dialogs, `window.openai`, or mention of the other assistant.
+- `npm test`: 39 pass.

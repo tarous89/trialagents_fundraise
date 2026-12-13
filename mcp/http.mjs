@@ -48,6 +48,16 @@ export function fileHelpers({db, storages, ticketKey, run}) {
       const r = await extractText(Buffer.concat(chunks), file.type)
       return {text: r.text, truncated: r.truncated || undefined}
     },
+    // A file by a ticket issued to this person (document.ticket, file.ticket), for the panel: up to 8 MB as a data URL.
+    async read(w, value) {
+      const t = readTicket(ticketKey, value)
+      if (t.workspace !== w || t.who !== 'm:' + user.id) throw Object.assign(new Error('This link is for someone else. Open the document again.'), {status: 403})
+      const [file] = await db.transaction(q => q('SELECT * FROM fundraise.file WHERE workspace_id=$1 AND id=$2', [w, t.file]))
+      if (!file) throw Object.assign(new Error('This file is no longer available'), {status: 404})
+      if (Number(file.size) > MAX_UPLOAD) throw Object.assign(new Error('Files over 8 MB open on the website.'), {status: 413, code: 'too_large'})
+      const chunks = []; for await (const c of storages.of(file).get(w, file)) chunks.push(c)
+      return {name: t.name || file.name, type: file.type, mime: file.mime, size: Number(file.size), content: 'data:' + file.mime + ';base64,' + Buffer.concat(chunks).toString('base64')}
+    },
   })
 }
 
@@ -72,7 +82,7 @@ export function fundraiseMcp({authorize, run, readWidget, audience = claudeResou
       const server = new Server({name: 'TrialAgents Fundraise', version}, {capabilities: {tools: {}, resources: {}}, instructions})
       server.setRequestHandler('tools/list', async () => ({tools: await tools()}))
       server.setRequestHandler('tools/call', async ({params}) => {
-        if (params.name === workspaceRequestTool) return invokeWorkspaceRequest(params.arguments, r => run(user, r, assistant + ' workspace'), {assistant})
+        if (params.name === workspaceRequestTool) return invokeWorkspaceRequest(params.arguments, r => run(user, r, assistant + ' workspace'), {assistant, files: files?.(user)})
         // workspace_context ties later calls to a workspace shown in this conversation. It is made from the person and the
         // host's conversation, never from the access token, which is refreshed mid-conversation.
         const session = params._meta?.['openai/session']

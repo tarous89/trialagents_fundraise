@@ -6,7 +6,13 @@ const API = '/api/fundraise'
 const ROLE = {owner: 'Owner', editor: 'Editor', reader: 'Read-only'}
 class ApiError extends Error { constructor(status, message, extra) { super(message); this.status = status; Object.assign(this, extra || {}) } }
 const uuid = () => crypto.randomUUID()
+// Inside an assistant's panel, requests run through the panel's own tool on the MCP connection (app/web/panel-host.js):
+// the same operations, as the signed-in person. Files travel inside them (panel.upload, panel.file), up to 8 MB each.
+const panelT = () => window.fundraiseTransport
+const PANEL_FILE = 8 * 1024 * 1024
 async function post(path, body) {
+  const T = panelT()
+  if (T) { try { return await T(body) } catch (e) { throw new ApiError(e.status ?? 0, e.message || 'Something went wrong. Try again.', e.code ? {code: e.code} : undefined) } }
   let res
   try { res = await fetch(path, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}) }
   catch { throw new ApiError(0, 'You appear to be offline. Try again.') }
@@ -18,6 +24,7 @@ async function post(path, body) {
 // Team members usually have an account and log in. Contacts never come here: the viewer page signs them in itself.
 // Intel's sign-in page returns only to a path and query, so the screen (the hash) waits in this tab until the app is back.
 function signIn() {
+  if (panelT()) return
   const back = location.pathname + location.search
   try { if (location.hash.length > 1) sessionStorage.setItem('fundraise.return', location.hash) } catch {}
   location.assign('/auth?mode=login&fundraise=1' + (back !== '/' ? '&return=' + encodeURIComponent(back) : ''))
@@ -80,6 +87,12 @@ const C = {
   accept: token => post(API, {op: 'team.accept', input: {token}, requestId: uuid()}),
   // Uploads: the file itself as the request body, streamed to storage; the answer names the stored file.
   async upload(file, params) {
+    if (panelT()) {
+      if (file.size > PANEL_FILE) throw new ApiError(413, file.name + ' is over 8 MB. Upload it on the website (Open app), then come back here.')
+      const bytes = new Uint8Array(await file.arrayBuffer()); let bin = ''
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+      return post(API, {op: 'panel.upload', workspace: params.workspace, input: {name: file.name, content_base64: btoa(bin)}, requestId: uuid()})
+    }
     const q = new URLSearchParams({...params, name: file.name})
     let res
     try { res = await fetch(API + '/upload?' + q, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/octet-stream'}, body: file}) }
@@ -90,7 +103,13 @@ const C = {
   },
   fileUrl: t => API + '/file/' + encodeURIComponent(t),
   // A download through the browser: the file route answers with Content-Disposition: attachment.
-  download(t) { const a = document.createElement('a'); a.href = C.fileUrl(t); a.rel = 'noopener'; document.body.append(a); a.click(); a.remove() },
+  download(t) {
+    if (panelT()) return C.fileData(t).then(f => window.fundraiseHost?.download ? window.fundraiseHost.download(f) : (() => { const a = document.createElement('a'); a.href = f.content; a.download = f.name; document.body.append(a); a.click(); a.remove() })())
+    const a = document.createElement('a'); a.href = C.fileUrl(t); a.rel = 'noopener'; document.body.append(a); a.click(); a.remove()
+  },
+  // In a panel: a file by its ticket as a data URL (up to 8 MB; larger ones are opened on the website).
+  fileData: t => post(API, {op: 'panel.file', workspace: C.state?.workspace, input: {ticket: t}}),
+  inPanel: () => Boolean(panelT()),
   // Contacts (viewer page)
   view: (op, input = {}) => post(API + '/view', {op, input}),
 }
