@@ -6,8 +6,100 @@
 // none of those contains a backtick or a ${…}. Texts with backticks or ${…} (SQL in admin-apps.ts) are escaped.
 // Each replacement names Fundraise, so an edit already made is recognised and skipped.
 
+// Step 9: the assistants' OAuth (resources, validation, lock, consent wording, connection checks, account routes), the
+// sign-up attribution of a connection, and the admin test of it. The MCP and .well-known routes are copied files.
+const STEP_9 = [
+  {file: 'app/lib/oauth-config.ts', why: 'the two Fundraise OAuth resources, the same polarity as feasibilityResource: () is Claude, (true) is ChatGPT',
+    find: `export function feasibilityResource(chatgpt=false){
+ return oauthResource().replace(/\\/mcp$/, '')+(chatgpt?'/feasibility/chatgpt':'/feasibility/claude');
+}`,
+    replace: `export function feasibilityResource(chatgpt=false){
+ return oauthResource().replace(/\\/mcp$/, '')+(chatgpt?'/feasibility/chatgpt':'/feasibility/claude');
+}
+
+/** TrialAgents Fundraise: served by this web service at /fundraise/claude and /fundraise/chatgpt, forwarded from the MCP hostname. */
+export function fundraiseResource(chatgpt=false){
+ return oauthResource().replace(/\\/mcp$/, '')+(chatgpt?'/fundraise/chatgpt':'/fundraise/claude');
+}`},
+  {file: 'app/lib/oauth-validation.ts', why: 'imports the Fundraise resources',
+    find: `outsourceResource, feasibilityResource, oauthClaudeResource, oauthResource, oauthResearchResource } from "./oauth-config";`,
+    replace: `outsourceResource, feasibilityResource, fundraiseResource, oauthClaudeResource, oauthResource, oauthResearchResource } from "./oauth-config";`},
+  {file: 'app/lib/oauth-validation.ts', why: 'authorization requests for the Fundraise resources are accepted only while Fundraise is on',
+    find: `      ...(process.env.FEASIBILITY_ENABLED!=='false'?[feasibilityResource(),feasibilityResource(true)]:[]),
+`,
+    replace: `      ...(process.env.FEASIBILITY_ENABLED!=='false'?[feasibilityResource(),feasibilityResource(true)]:[]),
+      ...(process.env.FUNDRAISE_ENABLED!=='false'?[fundraiseResource(),fundraiseResource(true)]:[]),
+`},
+  {file: 'app/lib/oauth-account-lock.ts', why: 'imports the Fundraise resources',
+    find: `import {pipelineResource,ctisResource,outsourceResource,feasibilityResource,oauthClaudeResource,oauthResearchResource} from './oauth-config';`,
+    replace: `import {pipelineResource,ctisResource,outsourceResource,feasibilityResource,fundraiseResource,oauthClaudeResource,oauthResearchResource} from './oauth-config';`},
+  {file: 'app/lib/oauth-account-lock.ts', why: 'Fundraise token issuance is serialized with disconnection, as the other products\', while Fundraise is on',
+    find: `||(process.env.FEASIBILITY_ENABLED!=='false'&&(resource===feasibilityResource()||resource===feasibilityResource(true))))await tx.execute(`,
+    replace: `||(process.env.FEASIBILITY_ENABLED!=='false'&&(resource===feasibilityResource()||resource===feasibilityResource(true)))||(process.env.FUNDRAISE_ENABLED!=='false'&&(resource===fundraiseResource()||resource===fundraiseResource(true))))await tx.execute(`},
+  {file: 'app/oauth/authorize/route.ts', why: 'imports the Fundraise resources from their own module (tests replace oauth-config)',
+    find: `import { feasibilityResource } from "@/app/lib/feasibility-resource";
+`,
+    replace: `import { feasibilityResource } from "@/app/lib/feasibility-resource";
+import { fundraiseResource } from "@/app/lib/fundraise-resource";
+`},
+  {file: 'app/oauth/authorize/route.ts', why: 'the consent page checks the Claude connection for /fundraise/claude and the ChatGPT connection for /fundraise/chatgpt, for that resource only',
+    find: `  const isFeasibility=[feasibilityResource(),feasibilityResource(true)].includes(parameters.resource);
+  const connected=(parameters.resource===oauthClaudeResource()||parameters.resource===pipelineResource(true)||parameters.resource===ctisResource()||parameters.resource===outsourceResource()||parameters.resource===feasibilityResource())
+    ? await hasClaudeConnection(user.id,true,parameters.clientId,isPipeline||isCtis||isOutsource||isFeasibility?parameters.resource:undefined)
+    : await hasChatGPTConnection(user.id,true,parameters.clientId,isPipeline||isCtis||isOutsource||isFeasibility?parameters.resource:undefined);
+  return consentPage(requestId, client.clientName, callbackHost, user.email,connected,isPipeline,isCtis,isOutsource,isFeasibility);`,
+    replace: `  const isFeasibility=[feasibilityResource(),feasibilityResource(true)].includes(parameters.resource);
+  const isFundraise=[fundraiseResource(),fundraiseResource(true)].includes(parameters.resource);
+  const connected=(parameters.resource===oauthClaudeResource()||parameters.resource===pipelineResource(true)||parameters.resource===ctisResource()||parameters.resource===outsourceResource()||parameters.resource===feasibilityResource()||parameters.resource===fundraiseResource())
+    ? await hasClaudeConnection(user.id,true,parameters.clientId,isPipeline||isCtis||isOutsource||isFeasibility||isFundraise?parameters.resource:undefined)
+    : await hasChatGPTConnection(user.id,true,parameters.clientId,isPipeline||isCtis||isOutsource||isFeasibility||isFundraise?parameters.resource:undefined);
+  return consentPage(requestId, client.clientName, callbackHost, user.email,connected,isPipeline,isCtis,isOutsource,isFeasibility,isFundraise);`},
+  {file: 'app/oauth/authorize/route.ts', why: 'the Fundraise wording is swapped in after the template is filled, as Feasibility\'s',
+    find: `function consentPage(requestId: string, clientName: string, callbackHost: string, email: string,connected=false,isPipeline=false,isCtis=false,isOutsource=false,isFeasibility=false) {`,
+    replace: `function consentPage(requestId: string, clientName: string, callbackHost: string, email: string,connected=false,isPipeline=false,isCtis=false,isOutsource=false,isFeasibility=false,isFundraise=false) {`},
+  {file: 'app/oauth/authorize/route.ts', why: 'the Fundraise wording replaces the research wording',
+    find: `isFeasibility?feasibilityWording(content):content,status,callbackOrigin)`,
+    replace: `isFeasibility?feasibilityWording(content):isFundraise?fundraiseWording(content):content,status,callbackOrigin)`},
+  {file: 'app/oauth/authorize/route.ts', why: 'the Fundraise consent wording (docs/ASSISTANTS.md › OAuth and connection); it discloses the emails Fundraise sends on its own, without showing them first',
+    find: `function feasibilityWording(content:string){return FEASIBILITY_WORDING.reduce((text,[from,to])=>text.replace(from,to),content)}
+`,
+    replace: `function feasibilityWording(content:string){return FEASIBILITY_WORDING.reduce((text,[from,to])=>text.replace(from,to),content)}
+// TrialAgents Fundraise (investor relations), swapped in the same way. Its email codes, reminders and notifications are
+// sent without being shown first, so the consent page says so.
+const FUNDRAISE_WORDING:[string,string][]=[
+  ['Save your search results, projects and custom views for later use in TrialAgents.','Manage your investor and stakeholder relations in TrialAgents Fundraise within your role: keep your list of organisations and contacts with segments and statuses, draft and send updates, and share data rooms with CDAs, access periods and questions. Emails drafted for your contacts are sent only when you approve them. Fundraise also sends email codes, access reminders, CDA reminders and team notifications on its own, without showing them to you first; they follow your workspace settings.'],
+  ['access and save research in this account','read and update your TrialAgents Fundraise workspace within your role'],
+];
+function fundraiseWording(content:string){return FUNDRAISE_WORDING.reduce((text,[from,to])=>text.replace(from,to),content)}
+`},
+  {file: 'app/api/account/claude/route.ts', why: 'imports the Fundraise resources',
+    find: `import {pipelineResource,outsourceResource,feasibilityResource} from '@/app/lib/oauth-config';`,
+    replace: `import {pipelineResource,outsourceResource,feasibilityResource,fundraiseResource} from '@/app/lib/oauth-config';`},
+  {file: 'app/api/account/claude/route.ts', why: 'Settings › App on fundraise.trialagents.com shows and removes the Claude connection to Fundraise (?product=fundraise)',
+    find: `product==='feasibility'?feasibilityResource():undefined};`,
+    replace: `product==='feasibility'?feasibilityResource():product==='fundraise'?fundraiseResource():undefined};`},
+  {file: 'app/api/account/chatgpt/route.ts', why: 'imports the Fundraise resources',
+    find: `import {pipelineResource,outsourceResource,feasibilityResource} from '@/app/lib/oauth-config';`,
+    replace: `import {pipelineResource,outsourceResource,feasibilityResource,fundraiseResource} from '@/app/lib/oauth-config';`},
+  {file: 'app/api/account/chatgpt/route.ts', why: 'the same for the ChatGPT connection to Fundraise',
+    find: `product==='feasibility'?feasibilityResource(true):undefined};`,
+    replace: `product==='feasibility'?feasibilityResource(true):product==='fundraise'?fundraiseResource(true):undefined};`},
+  {file: 'app/lib/email.ts', why: 'a sign-up while connecting Claude or ChatGPT to Fundraise is a Fundraise sign-up via that assistant',
+    find: String.raw`  [/\/feasibility\/chatgpt\/?$/, "feasibility", "chatgpt"],
+];`,
+    replace: String.raw`  [/\/feasibility\/chatgpt\/?$/, "feasibility", "chatgpt"],
+  [/\/fundraise\/claude\/?$/, "fundraise", "claude"],
+  [/\/fundraise\/chatgpt\/?$/, "fundraise", "chatgpt"],
+];`},
+  {file: 'tests/admin-app-visibility.test.mjs', why: 'the sign-up email names Fundraise from its two connector resources',
+    find: `  assert.equal(accountProduct('https://fundraise.trialagents.com/auth?mode=signup&fundraise=1&return=%2Fr%2Fabc'), 'TrialAgents Fundraise');`,
+    replace: `  assert.equal(accountProduct('https://fundraise.trialagents.com/auth?mode=signup&fundraise=1&return=%2Fr%2Fabc'), 'TrialAgents Fundraise');
+  assert.equal(accountProduct(connector('https://mcp.trialagents.com/fundraise/claude')), 'TrialAgents Fundraise (via Claude)');
+  assert.equal(accountProduct(connector('https://mcp.trialagents.com/fundraise/chatgpt')), 'TrialAgents Fundraise (via ChatGPT)');`},
+]
+
 // Step 6: hosting, worker, Admin, sign-up email, billing, sign-in page, memory check and CI paths.
-export const EDITS = [
+const STEP_6 = [
   // proxy.ts
   {file: 'proxy.ts', why: 'fundraise.trialagents.com: the team app at / and a contact\'s page at /r/<token>; other paths are the shared site\'s (that is how /auth works there). Public pages (/about and the rest) come with part B',
     find: `    const url=request.nextUrl.clone();url.pathname="/feasibility-info/"+feasibilityInfo[1];return NextResponse.rewrite(url);
@@ -284,3 +376,5 @@ export async function accountAppProjects(id: string, sql: Sql = getSql()) {
     find: `{feasibilityLogin==='site' ? (`,
     replace: `{fundraiseLogin==='contact' ? (mode==="signup"?"Create a TrialAgents account with the email address it was shared with.":"Sign in with the email address it was shared with.") : fundraiseLogin ? (mode==="signup"?"Create your TrialAgents account to start with TrialAgents Fundraise.":"Sign in to TrialAgents Fundraise.") : feasibilityLogin==='site' ? (`},
 ];
+
+export const EDITS = [...STEP_6, ...STEP_9]

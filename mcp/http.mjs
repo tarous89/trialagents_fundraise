@@ -64,7 +64,7 @@ export function fileHelpers({db, storages, ticketKey, run}) {
 // authorize(token, audience) -> user {id, email, firstName, lastName} or null
 // run(user, request, source) -> the store's execute; readWidget() -> this host's bundled panel. contextKey: a server secret
 // for workspace_context and panel instances. files(user) -> {upload, text} (fileHelpers above), or none.
-export function fundraiseMcp({authorize, run, readWidget, audience = claudeResource, version = '0.1.0', contextKey = 'trialagents-fundraise-workspace', files}) {
+export function fundraiseMcp({authorize, run, readWidget, audience = claudeResource, version = '0.1.0', contextKey = 'trialagents-fundraise-workspace', files, fetcher = fetch}) {
   const assistant = assistantFor(audience), instructions = instructionsFor(assistant)
   const meta = assistant === 'ChatGPT' ? chatgptMeta : claudeMeta(audience), template = templateUriFor(assistant)
   let panel = null
@@ -90,7 +90,7 @@ export function fundraiseMcp({authorize, run, readWidget, audience = claudeResou
         // A panel instance names one shown panel; the signature ties it to this conversation.
         const sign = (w, id) => createHmac('sha256', contextKey).update(JSON.stringify(['fundraise-panel-v1', context, w, id])).digest('base64url').slice(0, 22)
         const panelOk = (w, instance) => { const [id, signature] = String(instance ?? '').split('.'); return Boolean(id) && signature === sign(w, id) }
-        const reply = await invoke(params.name, params.arguments, r => run(user, r, assistant), {context, assistant, panelOk, files: files?.(user)})
+        const reply = await invoke(params.name, params.arguments, r => run(user, r, assistant), {context, assistant, panelOk, files: files?.(user), fetcher})
         const shown = reply._meta?.fundraise
         if (shown?.workspace) {
           const id = randomUUID(), instance = id + '.' + sign(shown.workspace, id)

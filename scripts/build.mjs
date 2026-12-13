@@ -55,7 +55,9 @@ async function panel(assistant, entry) {
 }
 const claudeHtml = await panel('Claude', '../app/web/claude.js')
 await writeFile(here('../dist/fundraise-claude.html'), claudeHtml)
-console.log('dist/fundraise.html', Math.round(html.length / 1024) + ' KB · dist/fundraise.js', Math.round(js.length / 1024) + ' KB · pdf.js · dist/fundraise-claude.html', Math.round(claudeHtml.length / 1024) + ' KB')
+const chatgptHtml = await panel('ChatGPT', '../app/web/chatgpt.js')
+await writeFile(here('../dist/fundraise-chatgpt.html'), chatgptHtml)
+console.log('dist/fundraise.html', Math.round(html.length / 1024) + ' KB · dist/fundraise.js', Math.round(js.length / 1024) + ' KB · pdf.js · panels: Claude', Math.round(claudeHtml.length / 1024) + ' KB, ChatGPT', Math.round(chatgptHtml.length / 1024) + ' KB')
 
 // dist/emails/: every email as it is sent (example data), as the prototype writes them.
 new Function(shared[0])()

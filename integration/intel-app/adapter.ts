@@ -93,3 +93,27 @@ import {liveHub} from './server/live.mjs';
 const listener=()=>process.env.FUNDRAISE_LISTEN_DATABASE_URL?.trim()?postgres(process.env.FUNDRAISE_LISTEN_DATABASE_URL.trim(),{max:1,idle_timeout:0}):getSql();
 export const fundraiseLive=liveHub((channel:string,fn:(payload:string)=>void)=>listener().listen(channel,fn));
 export const fundraiseWebhook=(event:unknown)=>billing.webhook(db,event);
+
+// Claude and ChatGPT: MCP endpoints at https://mcp.trialagents.com/fundraise/claude and /fundraise/chatgpt, forwarded here
+// by the MCP service (intel_mcp fundraise_ingress.py). An access token issued for that resource with the MCP scope signs
+// the person in; every tool runs through runFundraise as them, recorded as that assistant. The panel is the bundled web
+// app (public/fundraise-assets/fundraise-<host>.html); its files travel through the panel's own tool (mcp/http.mjs).
+import {introspectAccessToken} from '@/app/lib/oauth-server';
+import {fundraiseResource,oauthIssuer,OAUTH_SCOPE} from '@/app/lib/oauth-config';
+import {fundraiseMcp,fileHelpers,protectedResource} from './mcp/http.mjs';
+async function authorize(token:string,audience:string){
+  const info=await introspectAccessToken(token);
+  if(!info.active||!info.sub||!String(info.scope).split(' ').includes(OAUTH_SCOPE)||info.resource!==audience)return null;
+  const [row]=await getSql()`SELECT id,email,first_name AS "firstName",last_name AS "lastName" FROM users WHERE id=${info.sub}`;
+  return row??null;
+}
+const panelHtml=(name:string)=>()=>readFile(path.join(process.cwd(),'public/fundraise-assets/'+name),'utf8');
+let mcpFiles:ReturnType<typeof fileHelpers>|null=null;
+const helpers=()=>mcpFiles??=fileHelpers({db,storages:files(),ticketKey:contextKey(),run:runFundraise});
+type Handler=(request:Request)=>Promise<Response>;
+let claude:Handler|null=null,chatgpt:Handler|null=null;
+export const fundraiseClaudeMcp=(request:Request)=>(claude??=fundraiseMcp({authorize,run:runFundraise,readWidget:panelHtml('fundraise-claude.html'),audience:fundraiseResource(),contextKey:contextKey(),files:helpers()}))(request);
+export const fundraiseChatGPTMcp=(request:Request)=>(chatgpt??=fundraiseMcp({authorize,run:runFundraise,readWidget:panelHtml('fundraise-chatgpt.html'),audience:fundraiseResource(true),contextKey:contextKey(),files:helpers()}))(request);
+// The authorization server is the shared service's MCP OAuth issuer (<issuer>/oauth/intel), as for Feasibility.
+export const fundraiseClaudeResourceMetadata=()=>protectedResource(oauthIssuer()+'/oauth/intel',fundraiseResource());
+export const fundraiseChatGPTResourceMetadata=()=>protectedResource(oauthIssuer()+'/oauth/intel',fundraiseResource(true));

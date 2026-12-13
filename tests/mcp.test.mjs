@@ -13,8 +13,9 @@ import {PDFDocument, StandardFonts} from 'pdf-lib'
 import {hostDb} from './host-db.mjs'
 import {fundraise} from '../app/server/store.mjs'
 import {storageFor} from '../app/server/storage.mjs'
-import {fundraiseMcp, fileHelpers, protectedResource, claudeResource, claudeDomain} from '../mcp/http.mjs'
-import {invoke, invokeWorkspaceRequest, instructionsFor} from '../mcp/tools.mjs'
+import {fundraiseMcp, fileHelpers, protectedResource, claudeResource, chatgptResource, claudeDomain} from '../mcp/http.mjs'
+import {invoke, invokeWorkspaceRequest, instructionsFor, fetchAttachment} from '../mcp/tools.mjs'
+import {chatgptOperations} from '../mcp/chatgpt-operations.mjs'
 
 const pg = new PGlite(), db = hostDb(pg), storages = storageFor(db)
 const ticketKey = 'test-ticket-key'
@@ -235,4 +236,100 @@ test('email only through the send tool: shares, access changes with and without 
   assert.equal(panel.structuredContent.result.workspace, w)
   // Direct calls (no context) with bad arguments are refused before anything runs.
   assert.equal((await invoke('edit_fundraise', {request_id: rid(), action: 'nope'}, r => store(people.other, r))).structuredContent.status, 400)
+})
+
+// ChatGPT at /fundraise/chatgpt: one tool per operation onto the same handlers, attachments from ChatGPT's file store only.
+const downloads = []
+const fakeStore = async (url, opts) => {
+  downloads.push(url)
+  const u = new URL(url)
+  if (u.pathname === '/redirect') return new Response(null, {status: 302, headers: {location: 'https://files.blob.core.windows.net/x/cda.pdf'}})
+  if (u.pathname === '/elsewhere') return new Response(null, {status: 302, headers: {location: 'https://evil.example/cda.pdf'}})
+  if (u.pathname === '/big') return new Response(Buffer.alloc(16), {headers: {'content-length': String(9 * 1024 * 1024)}})
+  return new Response(await pdf('Attached ' + u.pathname), {headers: {'content-disposition': 'attachment; filename="from-header.pdf"'}})
+}
+const chatgpt = fundraiseMcp({authorize: async (token, audience) => audience === chatgptResource ? people[token] ?? null : null,
+  run: store, readWidget: async () => '<!doctype html><title>Fundraise ChatGPT</title>', files, audience: chatgptResource, fetcher: fakeStore})
+async function gpt(method, params, token = 'other') {
+  const res = await chatgpt(new Request(chatgptResource, {method: 'POST', headers: {authorization: 'Bearer ' + token, 'content-type': 'application/json', accept: 'application/json, text/event-stream'},
+    body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params})}))
+  const raw = await res.text(); assert.equal(res.status, 200, raw)
+  const json = JSON.parse(raw.startsWith('{') ? raw : raw.split('\n').find(l => l.startsWith('data: ')).slice(6)); assert.ifError(json.error); return json.result
+}
+const attached = (path, name) => ({download_url: 'https://files.oaiusercontent.com' + path, file_id: 'file-' + path.slice(1), mime_type: 'application/pdf', ...(name ? {file_name: name} : {})})
+
+test('ChatGPT: a tool per operation, annotations, file parameters, the template on open_fundraise only, attachments and refusals', async () => {
+  const {tools} = await gpt('tools/list', {})
+  const by = Object.fromEntries(tools.map(t => [t.name, t]))
+  assert.equal(tools[0].name, 'open_fundraise'); assert.ok(by.send_fundraise_email && by.fundraise_workspace_request)
+  assert.equal(tools.length, chatgptOperations.size + 3)
+  for (const t of tools) {
+    assert.match(t.name, /^[a-z]+(_[a-z]+)*$/); assert.ok(t.name.split('_').includes('fundraise'), t.name)
+    if (t.name !== 'open_fundraise') assert.ok(!t._meta.ui?.resourceUri && !t._meta['openai/outputTemplate'], t.name + ' has no template')
+    if (chatgptOperations.has(t.name)) assert.ok(t.inputSchema.required.includes('workspace_context'), t.name)
+    for (const f of t._meta['openai/fileParams'] ?? []) assert.equal(t.inputSchema.properties[f].type, 'object', t.name + ' ' + f)
+    assert.ok(!/Claude/.test(t.description), t.name + ' names only ChatGPT')
+  }
+  assert.match(by.open_fundraise._meta['openai/outputTemplate'], /^ui:\/\/trialagents-fundraise\/chatgpt-workspace-[0-9a-f]{12}\.html$/)
+  assert.equal(by.open_fundraise._meta.ui.resourceUri, by.open_fundraise._meta['openai/outputTemplate'])
+  assert.equal(by.fundraise_workspace_request._meta['openai/visibility'], 'private'); assert.equal(by.fundraise_workspace_request._meta['openai/widgetAccessible'], true)
+  assert.equal(by.list_fundraise_rooms.annotations.readOnlyHint, true)
+  assert.deepEqual(by.add_fundraise_note.annotations, {readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false})
+  assert.equal(by.remove_fundraise_room.annotations.destructiveHint, true)
+  assert.equal(by.send_fundraise_email.annotations.openWorldHint, true)
+  assert.deepEqual(by.upload_fundraise_document._meta['openai/fileParams'], ['file'])
+  assert.deepEqual(by.save_fundraise_room._meta['openai/fileParams'], ['file'])
+  assert.deepEqual(by.change_fundraise_access.inputSchema.properties.access_action.enum, ['extend', 'revoke', 'close', 'reopen'])
+  assert.ok(!Object.values(by).some(t => t.name !== 'send_fundraise_email' && Object.values(t.inputSchema.properties).some(p => /\bemail\b/i.test(p.description ?? '') && t.annotations.openWorldHint)), 'only the send tool may email')
+  const {resources} = await gpt('resources/list', {})
+  assert.equal(resources[0].uri, by.open_fundraise._meta['openai/outputTemplate']); assert.equal(resources[0]._meta['openai/widgetDomain'], 'https://fundraise.trialagents.com')
+  const text = instructionsFor('ChatGPT')
+  assert.ok(text.includes('attach') && !/Claude/.test(text), 'ChatGPT\'s text names only ChatGPT')
+
+  // The same store, through ChatGPT's tools. Changes are logged as ChatGPT.
+  const opened = (await gpt('tools/call', {name: 'open_fundraise', arguments: {}})).structuredContent.result, w = opened.workspace, ctx = opened.workspace_context
+  const C = (name, args) => gpt('tools/call', {name, arguments: {workspace_context: ctx, workspace: w, ...args}})
+  const ok = async (name, args) => { const r = await C(name, args); assert.ok(!r.isError, name + ': ' + r.content[0].text); return result(r) }
+  const rooms = await ok('list_fundraise_rooms', {})
+  assert.ok(rooms && typeof rooms === 'object')
+  const note = await ok('add_fundraise_organisation', {request_id: rid(), name: 'Tidewater Capital', sources: ['You']})
+  await ok('add_fundraise_note', {request_id: rid(), organisation: note.organisation, text: 'Met at the conference.'})
+  await ok('archive_fundraise_record', {request_id: rid(), record_action: 'archive', organisation: note.organisation})
+  let D = await store(people.other, {op: 'bootstrap', workspace: w})
+  assert.ok(D.orgs.find(o => o.id === note.organisation).archived)
+  await ok('archive_fundraise_record', {request_id: rid(), record_action: 'restore', organisation: note.organisation})
+  const audit = (await pg.query("SELECT DISTINCT source FROM fundraise.audit WHERE workspace_id=$1 AND actor=$2", [w, people.other.id])).rows.map(x => x.source)
+  assert.ok(audit.includes('ChatGPT'))
+
+  // Attachments: a document from ChatGPT's file store, named as attached; a CDA for a room; a file on a draft update.
+  const up = await ok('upload_fundraise_document', {request_id: rid(), upload_to: 'library', file: attached('/term-sheet', 'Term sheet.pdf')})
+  D = await store(people.other, {op: 'bootstrap', workspace: w})
+  assert.equal(D.documents.find(d => d.id === up.document).name, 'Term sheet')
+  const seedRoom = await ok('save_fundraise_room', {request_id: rid(), name: 'Bridge', file: attached('/redirect')})
+  D = await store(people.other, {op: 'bootstrap', workspace: w})
+  const cda = D.documents.find(d => d.id === D.rooms.find(r => r.id === seedRoom.room).cda)
+  assert.equal(cda.name, 'from-header', 'a redirect to ChatGPT\'s storage is followed; the name comes from the download')
+  const draft = await ok('save_fundraise_update', {request_id: rid(), title: 'Bridge update', file: attached('/kpis', 'KPIs.pdf')})
+  D = await store(people.other, {op: 'bootstrap', workspace: w})
+  const kpis = D.documents.find(d => d.id === draft.document_added)
+  assert.equal(kpis.name, 'KPIs'); assert.equal(D.folders.find(f => f.id === kpis.folder).name, 'Updates')
+  assert.ok(D.updates.find(u => u.id === draft.update).files.some(f => f.doc === kpis.id))
+
+  // Refused before anything runs or downloads: a missing field, a field the tool does not take, a bad choice, a file
+  // that is not an attachment or not on ChatGPT's store, too large, and a file on an email that cannot carry one.
+  const n = downloads.length
+  const refuse = async (name, args, pattern, status = 400) => { const r = await C(name, args); assert.equal(r.isError, true, name); assert.equal(r.structuredContent.status, status, r.content[0].text); assert.match(r.content[0].text, pattern) }
+  await refuse('add_fundraise_note', {request_id: rid(), organisation: note.organisation}, /needs text/)
+  await refuse('add_fundraise_note', {request_id: rid(), organisation: note.organisation, text: 'x', action: 'remove_room'}, /does not take action/)
+  await refuse('archive_fundraise_record', {request_id: rid(), record_action: 'delete', organisation: note.organisation}, /archive, restore/)
+  await refuse('send_fundraise_email', {request_id: rid(), action: 'remind', room: seedRoom.room, message: 'x', file: attached('/x')}, /Only an answer/)
+  assert.equal(downloads.length, n)
+  await refuse('upload_fundraise_document', {request_id: rid(), upload_to: 'library', file: {download_url: 'https://evil.example/x.pdf', file_id: 'f'}}, /not on ChatGPT's file store/)
+  await refuse('upload_fundraise_document', {request_id: rid(), upload_to: 'library', file: {download_url: 'http://files.oaiusercontent.com/x', file_id: 'f'}}, /not https/)
+  await refuse('upload_fundraise_document', {request_id: rid(), upload_to: 'library', file: 'Term sheet.pdf'}, /attach|object|file/i)
+  await refuse('upload_fundraise_document', {request_id: rid(), upload_to: 'library', file: attached('/elsewhere')}, /evil\.example/)
+  await refuse('upload_fundraise_document', {request_id: rid(), upload_to: 'library', file: attached('/big')}, /8 MB/, 413)
+  assert.ok(!downloads.some(u => u.includes('evil.example')), 'nothing is fetched from another host')
+  // fetchAttachment alone: the name falls back to the download's.
+  assert.equal((await fetchAttachment(attached('/plain'), fakeStore)).name, 'from-header.pdf')
 })
