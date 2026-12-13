@@ -1002,7 +1002,7 @@ function renderSettings() {
         field('Remind about an unreturned CDA after', '<select name="cda">' + [0, 3, 7, 14].map(n => '<option value="' + n + '"' + (st.cdaRemindDays === n ? ' selected' : '') + '>' + (n ? n + ' days' : 'Never') + '</option>').join('') + '</select>') +
         sw('name="updateLinkOpens"', st.updateLinkOpens, 'View online opens updates without an email code <small class="muted">(rooms always ask)</small>') + '<button class="primary">Save</button></form>') +
       (D.example && D.role === 'owner' ? panel('Example data', '<div class="pad"><p>This workspace starts with Lumen Bio, a fictional company, so you can try everything. Example data never emails anyone.</p><button type="button" data-delete-example>Delete example data</button></div>') : '') +
-      '<div class="assistant-settings-cards">' + (HOST ? panel(HOST.assistant, '<div class="pad"><p>You are using Fundraise inside ' + E(HOST.assistant) + ', signed in as ' + E(D.user.email) + '. ' + E(HOST.assistant) + ' does what you can do here, with your role, asks before anything is sent to a contact, and reads the log but never changes it.</p><p class="muted">To disconnect it, use ' + E(HOST.assistant) + '’s own connector settings.</p></div>') : '') + (HOST ? [] : ASSISTANTS).map(n => panel(n, '<div class="pad"><p>With your permission, ' + n + ' will do everything you can do here: import and tidy your list, set statuses and segments, organise documents, build rooms, draft updates and answers. It will ask you before anything is sent to a contact, and it can read the log but never change it.</p><p class="muted"><span class="tag info">Coming soon</span> The connection to ' + n + ' is being prepared. Until then, <button type="button" class="text-link" data-handoff="' + n + '" data-prompt="">Open in ' + n + '</button> copies a request to paste into a chat.</p></div>')).join('') + '</div>';
+      '<div class="assistant-settings-cards">' + (HOST ? panel(HOST.assistant, '<div class="pad"><p>You are using Fundraise inside ' + E(HOST.assistant) + ', signed in as ' + E(D.user.email) + '. ' + E(HOST.assistant) + ' does what you can do here, with your role, asks before anything is sent to a contact, and reads the log but never changes it.</p><p class="muted">To disconnect it, use ' + E(HOST.assistant) + '’s own connector settings.</p></div>') : '') + (HOST ? [] : ASSISTANTS).map(n => panel(n, '<div class="pad"><p>With your permission, ' + n + ' does everything you can do here, with your role: import and tidy your list, set statuses and segments, organise documents, build rooms, draft updates and answers. It asks you before anything is sent to a contact, and it reads the log but never changes it.</p><p class="muted">' + CONNECT_HOW[n] + ' Then sign in with this account. <a href="/connectors" target="_blank" rel="noopener">Connector guide</a></p>' + connection(n) + '<button type="button" data-handoff="' + n + '" data-prompt="">Open in ' + n + '</button></div>')).join('') + '</div>';
   }
   if (tab === 'Team') {
     if (!S.teamLoaded) { S.teamLoaded = true; C.team().then(render, e => notify(e.message, true)); }
@@ -1041,7 +1041,7 @@ function renderSettings() {
 /* ---------- Email previews ---------- */
 function mailCtx(key) {
   const a = S.aud, r = room(a?.mode === 'room' ? a.id : S.roomId) || D.rooms[0] || {id: '', name: 'Series A diligence', items: [], cda: null, settings: {}}, u = (a?.mode === 'update' ? upd(a.id) : upd(S.updateId)) || D.updates[0] || {title: 'Q1 investor update', body: ''};
-  const first = a ? recipients(a).to[0] : null, c = first || (S.surface === 'viewer' ? contact(S.viewer.contact) : D.contacts[0]) || {first: 'Elena', last: 'Marsh', email: 'elena@example.com', org: ''};
+  const first = a ? recipients(a).to[0] : null, c = first || (S.surface === 'viewer' ? contact(S.viewer.contact) : D.contacts[0]) || {first: 'Elena', last: 'Marsh', email: 'elena@northpeak.example', org: ''};
   const msg = $('#drawer[open] #aud-msg')?.value || '', q = D.questions.find(x => x.room === r.id) || D.questions[0] || {text: 'Which CDMO is lined up for the GMP batch?', share: '', doc: ''};
   const s = D.shares.find(x => x.room === r.id && x.contact === c.id);
   const until = $('#drawer[open] #share-until')?.value || $('#drawer[open] #ext-date')?.value || s?.ends || addDays(D.today, D.settings.accessDays);
@@ -1054,7 +1054,7 @@ function emailPreview(key) {
   const m = MAIL().render(key, mailCtx(key), $('link[rel=icon]')?.href || ''), t = MAIL().T[key];
   let dlg = $('#mailpreview');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'mailpreview'; dlg.className = 'mail-preview'; document.body.append(dlg); dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-mail-close]')) dlg.close(); }); }
-  const to = t.audience === 'team' ? D.user : (S.aud && recipients(S.aud).to[0]) || D.contacts[0] || {first: 'Elena', last: 'Marsh', email: 'elena@example.com'};
+  const to = t.audience === 'team' ? D.user : (S.aud && recipients(S.aud).to[0]) || D.contacts[0] || {first: 'Elena', last: 'Marsh', email: 'elena@northpeak.example'};
   dlg.innerHTML = '<div class="mail-head"><div class="line"><h2>' + E(m.subject) + '</h2><button type="button" data-mail-close aria-label="Close">✕</button></div><dl class="mail-meta"><dt>From</dt><dd>' + E(m.from.replace(/"/g, '')) + '</dd>' + (m.replyTo ? '<dt>Reply to</dt><dd>' + E(m.replyTo) + '</dd>' : '') + '<dt>To</dt><dd>' + E((to.first ? nameOf(to) : to.name) + ' <' + to.email + '>') + (S.aud && t.audience === 'contact' && count() > 1 ? ' and ' + (count() - 1) + ' more, each sent individually' : '') + '</dd><dt>Sent</dt><dd>' + E(t.when) + '</dd></dl></div><iframe title="Email preview" sandbox=""></iframe>';
   dlg.querySelector('iframe').srcdoc = m.html;
   if (!dlg.open) dlg.showModal();
@@ -1075,6 +1075,28 @@ function ask(heading, body, okLabel, fn) {
   dlg.showModal();
 }
 const ASSISTANT_URL = window.FUNDRAISE_ASSISTANT_URLS || {};
+// How to connect each assistant, and its connection to Fundraise on the website (Intel's /api/account/<assistant>?product=
+// fundraise): its status, and Disconnect, which revokes that assistant's access to Fundraise only. Nothing shows if it
+// cannot load. As Feasibility's Settings › App.
+// From scripts/build.mjs, on the website only: a panel names only its own host.
+const CONNECT_HOW = window.FUNDRAISE_CONNECT_HOW || {};
+const CONN = {};
+function connection(n) {
+  if (!(n in CONN)) {
+    CONN[n] = null;
+    fetch('/api/account/' + n.toLowerCase() + '?product=fundraise', {credentials: 'same-origin'}).then(r => r.ok ? r.json() : null)
+      .then(j => { CONN[n] = typeof j?.connected === 'boolean' ? j.connected : undefined; if (S.view === 'settings') render(); }, () => { CONN[n] = undefined; });
+  }
+  return CONN[n] === true ? '<p class="muted conn-line">Connected · <button type="button" class="text-link" data-disconnect="' + E(n) + '">Disconnect</button></p>'
+    : CONN[n] === false ? '<p class="muted conn-line">Not connected</p>' : '';
+}
+function disconnect(t, n) {
+  ask('Disconnect ' + E(n) + '?', '<p>' + E(n) + ' will need your permission again before it can use your Fundraise workspace. Nothing in the workspace changes.</p>', 'Disconnect', () => act(t, async () => {
+    const r = await fetch('/api/account/' + n.toLowerCase() + '?product=fundraise', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({confirm: true})});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Disconnection could not be completed. Try again.');
+    CONN[n] = false; render();
+  }, n + ' disconnected'));
+}
 function handoff(name, prompt) {
   const text = prompt || 'Help me with ' + D.company + ' in TrialAgents Fundraise.';
   if (HOST) return HOST.ask(text).catch(() => notify('Copy this into the chat: ' + text));
@@ -1382,6 +1404,7 @@ async function onClick(b, d) {
   if (d.typeAdd != null) { const v = $('#type-add').value.trim(); if (v && !D.settings.orgTypes.some(t => t.toLowerCase() === v.toLowerCase())) return run(b, 'orgtype.lists', {list: [...D.settings.orgTypes, v]}); return; }
   if (d.logPage) { S.logPage = +d.logPage; return render(); }
   if (d.inviteRevoke) return act(b, async () => { await C.write('team.revoke', {id: d.inviteRevoke}); await C.team(); render(); }, 'Invitation revoked.');
+  if (d.disconnect) return disconnect(b, d.disconnect);
   if (d.deleteExample != null) return ask('Delete the example data?', '<p>Lumen Bio’s organisations, contacts, segments, statuses, labels, documents, rooms and updates are deleted, and you start empty. The log keeps its entries.</p>', 'Delete example data', async () => {
     const r = await run(null, 'example.remove', {}, 'Example data deleted.'); if (r !== FAIL) { S.folder = 'all'; S.logs = null; go({view: 'overview'}); } });
 }

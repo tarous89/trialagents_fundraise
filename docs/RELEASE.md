@@ -1,17 +1,31 @@
-# Releasing TrialAgents Fundraise on fundraise.trialagents.com (part A: the web app)
+# Releasing TrialAgents Fundraise
 
-Fundraise runs inside the Intel web service on Render, as Outsource, Pipeline, CTIS and Feasibility do.
-- There is no new service, no new database and no new required environment variable.
-- The Intel app serves the page, the four APIs and the live-update stream.
-- A thread of the shared background process sends email.
+Fundraise runs inside the Intel web service on Render, as Outsource, Pipeline, CTIS and Feasibility do: the Intel app serves the page, the APIs, the live-update stream and the MCP endpoints, and a thread of the shared background process sends email. There is no new service, no new database and no new required environment variable.
 
-Part A is the web app. The assistants (MCP server, panels, OAuth wiring, the `mcp.trialagents.com` ingress, plugins) are part B and come in a later pull request. Until then:
-- the *Open in Claude* and *Open in ChatGPT* buttons open the assistant with a prompt;
-- Settings › Assistants says the connection is coming soon.
+| Part | What | Pull requests | State |
+| --- | --- | --- | --- |
+| A | The web app on `fundraise.trialagents.com` | Intel [#417](https://github.com/tarous89/intel_agent_app/pull/417) (and the review changes, [#418](https://github.com/tarous89/intel_agent_app/pull/418)) | Merged and deployed |
+| B | The assistants: MCP server for Claude and ChatGPT, their panels, OAuth wiring, the `mcp.trialagents.com` paths, public pages, plugins | Intel: INTEL_PR · `intel_mcp`: MCP_PR | Open, not merged |
 
-**Pull request:** https://github.com/tarous89/intel_agent_app/pull/417 (branch `claude/fundraise-production-1797173669`), merged on 13 Dec 2026 as `86ff2a1`.
+Nothing is submitted to the Claude or ChatGPT directories by the build: submitting is the user's step, after the real-host tests below.
 
 ## What is where
+
+### The assistants (part B)
+
+| Part | In `intel_agent_app` | From this repository |
+| --- | --- | --- |
+| MCP endpoints | `app/fundraise/claude/route.ts` and `app/fundraise/chatgpt/route.ts` (Streamable HTTP, Bearer tokens from the TrialAgents authorization server). Each audience gets its own tools, instructions and panel. | `mcp/`, `integration/intel-app/app/fundraise/` |
+| MCP server code | `app/lib/fundraise/mcp/` (`tools.mjs`, `chatgpt-operations.mjs`, `http.mjs`), with the adapter's `fundraiseClaudeMcp` and `fundraiseChatGPTMcp` | `mcp/*.mjs`, `integration/intel-app/adapter.ts` |
+| Discovery | `/.well-known/oauth-protected-resource/fundraise/claude` and `/chatgpt`, naming `<issuer>/oauth/intel` and scope `mcp:tools` | `integration/intel-app/app/.well-known/` |
+| OAuth | The two Fundraise resources in `oauth-config.ts`, accepted in `oauth-validation.ts` while Fundraise is on; the consent page wording for Fundraise; ChatGPT's `/oauth/fundraise/authorize` and `/token` shims, which fill a missing `resource` | `edits.mjs` (step 9), `integration/intel-app/app/oauth/` |
+| Account routes | `/api/account/claude` and `/api/account/chatgpt` take `?product=fundraise`: the website's Settings › App shows each connection and Disconnect | `edits.mjs` |
+| Panels | `public/fundraise-assets/fundraise-claude.html` and `fundraise-chatgpt.html`: the whole web app in one document, served as the MCP App resource (`ui://trialagents-fundraise/<host>-workspace-<hash>.html`). Data and files up to 8 MB go through the app-only tool `fundraise_workspace_request`. | `npm run build` (`app/web/panel-host.js`, `claude.js`, `chatgpt.js`) |
+| Public pages | `/about`, `/connectors`, `/support`, `/privacy`, `/terms` on `fundraise.trialagents.com` (`proxy.ts` rewrites them to `app/fundraise-info/[section]`), public, no sign-in | `integration/intel-app/app/fundraise-info/`, `edits.mjs` (step 13) |
+| `mcp.trialagents.com` | `intel_mcp`: `FundraiseIngress` forwards exactly `/fundraise/claude`, `/fundraise/chatgpt` and their discovery documents to the Intel web service; every other path stays the shared MCP app's | `integration/shared-mcp/` |
+| Plugins | Not in Intel. `plugins/claude/` (`trialagents-fundraise`, skill `fundraise`), `.claude-plugin/marketplace.json`, `plugins/chatgpt/` (`plugin.json`, `mcp.json`, skill, icons); ZIPs from `scripts/package-plugins.py` | this repository |
+
+### The web app (part A)
 
 | Part | In `intel_agent_app` | From this repository |
 | --- | --- | --- |
@@ -37,6 +51,8 @@ Part A is the web app. The assistants (MCP server, panels, OAuth wiring, the `mc
 
 Every edit to Intel's own files, with its reason, is listed in `integration/intel-app/INTEL-EDITS.md`.
 
+`FUNDRAISE_ENABLED=false` on the Intel web service turns off the page, the APIs, the MCP endpoints and their discovery documents (404), the OAuth resources, the worker thread and the Stripe branch. Every edit to Intel's own files, with its reason, is listed in `integration/intel-app/INTEL-EDITS.md`.
+
 ## Staging a revision
 
 ```bash
@@ -44,29 +60,22 @@ npm install && npm test
 npm run build && node scripts/stage-app.mjs /path/to/intel_agent_app
 ```
 
-The script:
-- checks all 49 edits before writing any (each text must be found once; an edit already made is skipped);
-- replaces `app/lib/fundraise/` and `public/fundraise-assets/`;
-- writes `SOURCE.md` with this repository's full commit.
+The script checks all 66 edits before writing any (each text must be found once; an edit already made is skipped), replaces `app/lib/fundraise/` and `public/fundraise-assets/`, copies the routes and Intel tests, and writes `SOURCE.md` with this repository's full commit. Running it twice gives the same tree. If Intel has moved on and an edit no longer applies, the script stops and names the file: fix the edit's `find` text here, never the staged copy.
 
-Running it twice gives the same tree. If Intel has moved on and an edit no longer applies, the script stops and names the file. Fix the edit's `find` text here, never the staged copy.
+Some Fundraise edits extend lines that Feasibility's `edits.mjs` wrote (the app lists in `admin-apps.ts`, `SignupApp`, the `start-render.mjs` condition, the Admin test expectations). Re-staging Feasibility needs its finds updated to include `fundraise`.
 
-Some Fundraise edits extend lines that Feasibility's `edits.mjs` wrote: the app lists in `admin-apps.ts`, `SignupApp`, the `start-render.mjs` condition and the Admin test expectations. Re-staging Feasibility after this pull request needs its finds updated to include `fundraise`.
+For `intel_mcp`, `integration/shared-mcp/fundraise_ingress.py` and its test are copied to `src/intel_mcp/` and `tests/`, and `bootstrap.py` wraps the app in `FundraiseIngress` inside Feasibility's.
 
-## Merge order
+## Merge order (part B)
 
-1. **This repository**: already on `main`; the pull request names the commit (`app/lib/fundraise/SOURCE.md`).
-2. **Intel** (`tarous89/intel_agent_app`, the pull request above). Merging deploys the web service:
-   - the routes go live;
-   - the worker thread starts and applies the schema;
-   - on the first Fundraise request the service sets up Stripe.
+1. **Intel** (INTEL_PR). Merging deploys the web service: the MCP endpoints, discovery documents, OAuth resources, public pages and the panels go live. Nothing in Render needs to change first.
+2. **intel_mcp** (MCP_PR), after Intel is live, so the forwarded paths exist. Merging deploys `mcp.trialagents.com`; until then the assistants cannot reach Fundraise, and nothing else changes.
 
-   Nothing in Render needs to change before the merge.
-3. **DNS and the Render domain** (one-time setup, below), after the deploy is live. Until then `fundraise.trialagents.com` does not resolve, and nothing else changes for Intel users.
+## One-time setup (part B)
 
-Part B (assistants) comes later as its own pull requests in `intel_agent_app` and `intel_mcp`.
+Nothing. `mcp.trialagents.com` and `fundraise.trialagents.com` already resolve; no variable is required. Optional: `FUNDRAISE_CONTEXT_KEY` (part A) is also the key behind `workspace_context` and panel instances; changing it later asks open conversations to show the panel again.
 
-## One-time setup
+### Part A one-time setup (done for the release of #417)
 
 1. **DNS and the Render domain** (new host):
    - In Render, open the Intel web service › Settings › Custom Domains and add `fundraise.trialagents.com`.
@@ -94,6 +103,24 @@ Part B (assistants) comes later as its own pull requests in `intel_agent_app` an
 4. **Resend**: nothing new. Email goes from `AUTH_FROM_EMAIL` with the display name `"<company> via TrialAgents"`. Contact emails reply to the person who acted.
 
 ## Checks after deploying
+
+From any machine (the build environment cannot reach `*.trialagents.com`, so these are run by hand):
+
+```bash
+curl -si -X POST https://mcp.trialagents.com/fundraise/claude | head -5
+# 401, WWW-Authenticate: Bearer resource_metadata="https://mcp.trialagents.com/.well-known/oauth-protected-resource/fundraise/claude"
+curl -s https://mcp.trialagents.com/.well-known/oauth-protected-resource/fundraise/claude
+# resource https://mcp.trialagents.com/fundraise/claude, authorization_servers [<issuer>/oauth/intel], scopes_supported ["mcp:tools"]
+curl -si -X POST https://mcp.trialagents.com/fundraise/chatgpt | head -5
+curl -s https://mcp.trialagents.com/.well-known/oauth-protected-resource/fundraise/chatgpt
+for p in about connectors support privacy terms; do curl -s -o /dev/null -w "$p %{http_code}\n" https://fundraise.trialagents.com/$p; done   # 200 each
+```
+
+Then on the website: Settings › App shows Claude and ChatGPT with how to connect, and "Not connected" for each.
+
+When a tool or panel request fails unexpectedly, the user sees "Fundraise could not complete the request (reference 1a2b3c4d)". Search the Intel service's log for the reference: the line names the assistant, the tool, the operation and the error class, with no arguments, records, IDs or emails.
+
+### The web app, after any deploy
 
 From any machine:
 
@@ -133,7 +160,116 @@ Then in a browser (Stripe in test mode first):
 
 If something is wrong, `FUNDRAISE_ENABLED=false` on the Intel web service turns Fundraise off without a deploy of code. The data stays in the `fundraise` schema.
 
-## Checks run before the pull request
+## Claude
+
+Package: `plugins/claude/` (manifest 0.1.0, `.mcp.json` → `https://mcp.trialagents.com/fundraise/claude`, the `fundraise` skill, README, icon), marketplace `.claude-plugin/marketplace.json`. `claude plugin validate plugins/claude` and `claude plugin validate .` pass. Build the directory ZIP with `python3 scripts/package-plugins.py --host claude` (→ `dist/trialagents-fundraise-claude-0.1.0.zip`).
+
+### Private test with real accounts
+
+Use two test accounts you own: A, the team member on a Premium test plan; B, a second address of yours as a contact.
+
+1. Claude (web or desktop) › Settings › Connectors › Add custom connector: `https://mcp.trialagents.com/fundraise/claude`. Sign in as A; the consent page names TrialAgents Fundraise and says email codes, access reminders, CDA reminders and team notifications are sent without being shown first.
+2. "Open my Fundraise workspace." The panel opens beside the chat on the example data; the header has Open app only, which opens the website at the same screen.
+3. Open Series A diligence and ask "Who is most active in this room?": Claude reads the screen.
+4. On Updates, click New update › Ask Claude; the request lands in the chat with where you are.
+5. Ask Claude to add an organisation with its sources; it appears in the panel within a few seconds, with "Suggested by Claude · Sources", logged as Claude.
+6. Ask Claude to draft a share of Series A diligence for Northpeak; the send drawer opens with the draft. Edit it; sending from the example data is refused.
+7. Ask Claude to mark Halden Bio Partners' CDA final: it does so with `edit_fundraise` `mark_cda_final`, without emailing (Logs says Claude); ask it to undo that. In the panel, a person can mark it final too (logged as Claude workspace).
+8. Documents: a PDF opens on the website (Open on the website); an image previews in the panel; a download is saved. Settings › Billing states the plan with no prices or plan buttons. Personal and Support work inside the panel.
+9. Delete the example data, then (A's plan, B as the contact) approve one share from Claude; B receives it and Logs shows Claude.
+10. Run the five positive and three negative cases of `docs/CLAUDE-SUBMISSION.md`, each in a fresh chat, on a fresh workspace.
+11. On the website as A: Settings › App shows Claude as connected; Disconnect removes it and the next call asks to sign in again.
+
+In Claude Code: `/plugin install trialagents-fundraise --marketplace tarous89/trialagents_fundraise`; Claude answers in text with links.
+
+### Submitting
+
+Upload the ZIP and fill the form from `docs/CLAUDE-SUBMISSION.md` (listing, pricing paragraph, privacy answers, starter prompts, reviewer account, the 5 + 3 cases, release notes).
+
+## ChatGPT
+
+Package: `plugins/chatgpt/` (`plugin.json` with the listing copy, three prompts, 5 + 3 review cases, `commerce: false`; `mcp.json` with OAuth by dynamic client registration and the Fundraise `authorizationUrl` and `tokenUrl`, which fill a missing `resource`; the skill; README; four icons).
+
+| Deliverable | Build |
+| --- | --- |
+| Private browser test ZIP | `python3 scripts/package-plugins.py --host chatgpt --browser-app-id "$FUNDRAISE_TEST_APP_ID"` |
+| Public submission ZIP | `python3 scripts/package-plugins.py --host chatgpt` (→ `dist/trialagents-fundraise-chatgpt-submission-0.1.0.zip`, no `.app.json`) |
+
+### Private test with real accounts
+
+Same accounts A and B.
+
+1. ChatGPT on the web › Settings › Apps › Add custom MCP server: name TrialAgents Fundraise, URL `https://mcp.trialagents.com/fundraise/chatgpt`, OAuth with dynamic client registration. Put the app ID it gives in `FUNDRAISE_TEST_APP_ID`, build the browser ZIP and import it.
+2. New chat: "Open my Fundraise workspace." Sign in as A; the workspace opens full screen on the example data, with Open app only.
+3. Open Series A diligence and ask "Who is most active in this room?": ChatGPT calls `read_fundraise_screen`.
+4. Ask ChatGPT to add an organisation: it appears in the open workspace within seconds without the workspace being shown again; Logs says ChatGPT.
+5. Ask for a share draft: the send drawer opens with it. Edit it, ask "what does my draft say?", press Share: the example data refuses.
+6. Ask ChatGPT to mark Halden Bio Partners' CDA final (`mark_fundraise_cda_final`), then to undo it (`undo_fundraise_cda_final`); nobody is emailed.
+7. Documents: a download is saved through ChatGPT; Settings › Billing states the plan only.
+8. In your own workspace: attach a PDF and ask ChatGPT to add it to the library, then to a draft update; attach a CDA and ask for it on a new room; share the room with B after ChatGPT shows the recipients and text; answer B's question from ChatGPT with an attached file.
+9. Run the five positive and three negative prompts from `plugin.json`, each in a fresh chat, checking each "Verify" line, on a fresh workspace.
+10. Settings › App on the website: ChatGPT connected; Disconnect works.
+
+### Submitting
+
+1. Build the submission ZIP and create the submission for `https://mcp.trialagents.com/fundraise/chatgpt` in the OpenAI developer platform; fill the form from `plugin.json`.
+2. Portal only: a recording of the five positive cases, and the reviewer account (below).
+3. **Rescan the tools in the submission dashboard after every deploy**, and check their annotations against the table below before submitting.
+4. Once published, set the listing links in `URLS` in `scripts/build.mjs` (the page reads them as `FUNDRAISE_ASSISTANT_URLS`), rebuild and stage; the website's Open in buttons then open the apps.
+
+### Tool annotations
+
+| MCP tool | Read only | Destructive | Open world |
+| --- | --- | --- | --- |
+| `open_fundraise`, `list_fundraise_organisations`, `read_fundraise_organisation`, `list_fundraise_contacts`, `read_fundraise_contact`, `list_fundraise_segments`, `list_fundraise_statuses`, `list_fundraise_tags`, `list_fundraise_updates`, `read_fundraise_update`, `list_fundraise_documents`, `read_fundraise_document`, `list_fundraise_rooms`, `read_fundraise_room`, `read_fundraise_activity`, `list_fundraise_questions`, `read_fundraise_team`, `read_fundraise_logs`, `read_fundraise_screen` | Yes | No | No |
+| `add_fundraise_organisation`, `add_fundraise_contact`, `import_fundraise_contacts`, `create_fundraise_segment`, `add_to_fundraise_segment`, `add_fundraise_note`, `record_fundraise_update`, `copy_fundraise_room` | No | No | No |
+| `update_fundraise_organisation`, `update_fundraise_contact`, `archive_fundraise_record`, `remove_fundraise_record`, `remove_from_fundraise_segment`, `edit_fundraise_segments`, `edit_fundraise_statuses`, `set_fundraise_status`, `edit_fundraise_tags`, `edit_fundraise_organisation_types`, `set_fundraise_next_step`, `set_fundraise_owner`, `save_fundraise_update` (`file`), `delete_fundraise_update`, `resolve_fundraise_comment`, `revoke_fundraise_update`, `upload_fundraise_document` (`file`), `edit_fundraise_documents`, `remove_fundraise_private_file`, `save_fundraise_room` (`file`), `remove_fundraise_room`, `change_fundraise_access`, `mark_fundraise_cda_final`, `undo_fundraise_cda_final`, `save_fundraise_settings`, `save_fundraise_preferences`, `manage_fundraise_team`, `delete_fundraise_example_data` | No | Yes | No |
+| `comment_fundraise_update` | No | No | Yes |
+| `manage_fundraise_question`, `send_fundraise_email` (`file`) | No | Yes | Yes |
+| `fundraise_workspace_request` | — | — | — (app-only, `openai/visibility: private`, never offered to the model) |
+
+`comment_fundraise_update` and `manage_fundraise_question` are open world because a comment tells the draft's author, and an assigned question tells the assignee, by email when they chose to be told. Claude's `edit_fundraise` is open world for the same reason. `file` marks the tools with `openai/fileParams`. The connection requests the `mcp:tools` scope; Fundraise checks the member's role on every operation.
+
+Attachments are downloaded only from ChatGPT's file store (`*.oaiusercontent.com`, `*.openai.com`, `*.oaistatic.com`, then `*.blob.core.windows.net` after a redirect), over https, at most 4 hops and 8 MB, and only for the four tools marked `file`.
+
+## Reviewer account
+
+One TrialAgents account for both directories, on Premium, whose workspace has the Lumen Bio example data as seeded: Fjord Bio Fund and Tidewater Capital are not in the list, there is no Leads segment and no Prospect status, Halden Bio Partners has returned its CDA for Series A diligence and it is not final, and Series A diligence has views, downloads, shares ending within days and an open question about the CDMO. The example data never emails anyone. The cases change it, so after rehearsing start from a new account (the example data cannot be re-seeded in a workspace). The activity log keeps the rehearsal's entries; that is expected.
+
+## Known limits of this release
+
+- **Contact sign-in.** A contact confirms their address with an email code, or a TrialAgents account under that address; Intel accounts are not email-verified, so for the account route the link is what protects a room.
+- **Files in the assistants** go through the panel or an attachment, up to 8 MB each; larger files are uploaded on the website.
+- **Directory links.** Until each app is published and its link is set in `URLS` in `scripts/build.mjs`, the website's "Open in" buttons open a new chat with the prepared request, without selecting the Fundraise app.
+- **Documents in a bucket.** If `FUNDRAISE_S3_*` is set, name the bucket's provider and region on the privacy page and in the submission answers before submitting.
+
+## Checks run before the pull requests
+
+### Part B
+
+In this repository, `npm test` passes all 45 tests, adding to part A's:
+- MCP, both hosts: 5 (Claude's endpoint, the workspace gate, edits, email only through the send tool, and ChatGPT's tools, attachments and refusals);
+- the panels in Chromium: 2 (Claude and ChatGPT);
+- naming: 3 (tools and instructions, panels, plugin packages);
+- tool parity: 1;
+- Settings › App connections: 1.
+
+`python3 scripts/package-plugins.py` builds both ZIPs; `claude plugin validate plugins/claude` and `claude plugin validate .` pass.
+
+On the Intel branch, after staging twice (the second run made no edits):
+- `npx tsc --noEmit` passes.
+- eslint on every added and edited file: no problems.
+- `npx next build` passes, with the MCP routes, discovery documents, OAuth shims and `fundraise-info`.
+- Intel tests against a local PostgreSQL 16 pass, 44: `oauth-*` (with the new `oauth-fundraise-consent`), `admin-*`, `combined-billing-setup`, `combined-routing`, `early-access-contact-email`, `mcp-entry`, `research-import-proxy`, `signup-email-page`, `stripe-environments`.
+- A smoke run of the built app (`next start`):
+  - `POST /fundraise/claude` and `/fundraise/chatgpt` answer 401 with `WWW-Authenticate` naming their discovery documents;
+  - both discovery documents name the resource, `<issuer>/oauth/intel` and `mcp:tools`;
+  - `/about`, `/connectors`, `/support`, `/privacy` and `/terms` answer 200 on the Fundraise host, and render in Chromium at 1440 and 390 px with no errors or overflow;
+  - both panel documents are served.
+
+In `intel_mcp`, the ingress tests (Fundraise, Feasibility, Outsource, CTIS) pass, 20, and the full suite passes, 589 (6 skipped).
+
+### Part A, before #417
 
 In this repository, `npm test` passes all 31 tests:
 - server: 14;

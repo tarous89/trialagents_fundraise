@@ -101,7 +101,7 @@ function fundraiseWording(content:string){return FUNDRAISE_WORDING.reduce((text,
 // Step 6: hosting, worker, Admin, sign-up email, billing, sign-in page, memory check and CI paths.
 const STEP_6 = [
   // proxy.ts
-  {file: 'proxy.ts', why: 'fundraise.trialagents.com: the team app at / and a contact\'s page at /r/<token>; other paths are the shared site\'s (that is how /auth works there). Public pages (/about and the rest) come with part B',
+  {file: 'proxy.ts', why: 'fundraise.trialagents.com: the team app at / and a contact\'s page at /r/<token>; other paths are the shared site\'s (that is how /auth works there)',
     find: `    const url=request.nextUrl.clone();url.pathname="/feasibility-info/"+feasibilityInfo[1];return NextResponse.rewrite(url);
   }
 `,
@@ -377,4 +377,21 @@ export async function accountAppProjects(id: string, sql: Sql = getSql()) {
     replace: `{fundraiseLogin==='contact' ? (mode==="signup"?"Create a TrialAgents account with the email address it was shared with.":"Sign in with the email address it was shared with.") : fundraiseLogin ? (mode==="signup"?"Create your TrialAgents account to start with TrialAgents Fundraise.":"Sign in to TrialAgents Fundraise.") : feasibilityLogin==='site' ? (`},
 ];
 
-export const EDITS = [...STEP_6, ...STEP_9]
+// Step 13: the public pages at fundraise.trialagents.com/about, /connectors, /support, /privacy and /terms (the page is a
+// copied file, app/fundraise-info/[section]/page.tsx), as Feasibility's.
+const STEP_13 = [
+  {file: 'proxy.ts', why: 'fundraise.trialagents.com: the public pages have short addresses, as Feasibility\'s',
+    find: `    const url=request.nextUrl.clone();url.pathname="/fundraise-app";return NextResponse.rewrite(url);
+  }
+`,
+    replace: String.raw`    const url=request.nextUrl.clone();url.pathname="/fundraise-app";return NextResponse.rewrite(url);
+  }
+  // Its public pages have short addresses, as Feasibility's: /about, /connectors, /support, /privacy and /terms.
+  const fundraiseInfo=hostname==="fundraise.trialagents.com"&&/^\/(about|connectors|support|privacy|terms)\/?$/.exec(pathname);
+  if(fundraiseInfo){
+    const url=request.nextUrl.clone();url.pathname="/fundraise-info/"+fundraiseInfo[1];return NextResponse.rewrite(url);
+  }
+`},
+];
+
+export const EDITS = [...STEP_6, ...STEP_9, ...STEP_13]

@@ -67,7 +67,7 @@ edit('set_fundraise_owner', 'set_owner', 'Set the owner', 'Set the owner of orga
 // Updates
 edit('save_fundraise_update', 'save_update', 'Save a draft update', 'Save a draft update (title, tags, audience, written content, internal notes, documents), never sent. A file the user attached is added to the draft and the library. A shared update keeps what was shared: only its internal notes change.', [], ['update', 'title', 'labels', 'audience', 'body', 'notes', 'files', 'date', 'file'])
 edit('delete_fundraise_update', 'delete_update', 'Delete an update', 'Delete a draft update.', ['update'])
-edit('comment_fundraise_update', 'comment_update', 'Comment on an update', 'Add a team comment to a draft update; its author is told.', ['update', 'text'], [], {effect: 'add'})
+edit('comment_fundraise_update', 'comment_update', 'Comment on an update', 'Add a team comment to a draft update; its author is told by email, if they chose to be.', ['update', 'text'], [], {effect: 'add', world: true})
 edit('resolve_fundraise_comment', 'resolve_comment', 'Resolve a comment', 'Resolve a comment on an update.', ['update', 'comment'])
 edit('record_fundraise_update', 'record_update', 'Record an update shared elsewhere', 'Record an update shared in a meeting, call or own email, with who was there. Nothing is sent.', ['how', 'date'], ['update', 'title', 'audience', 'team', 'notes', 'labels'], {effect: 'add'})
 edit('revoke_fundraise_update', 'revoke_update', 'Revoke an update', 'Revoke the links of a sent update, for one contact or everyone. Nobody is emailed.', ['update'], ['contact'])
@@ -85,8 +85,8 @@ edit('change_fundraise_access', null, 'Change access without email', 'Extend acc
   {pick: {param: 'access_action', values: {extend: () => 'extend_access', revoke: () => 'revoke_access', close: () => 'close_room', reopen: () => 'reopen_room'}}, describe: {access_action: 'extend, revoke, close or reopen.'}})
 edit('mark_fundraise_cda_final', 'mark_cda_final', 'Mark a CDA final', 'Mark an organisation\'s (or an individual\'s) CDA final when the user asks; a CDA never becomes final by itself. What waited for it opens. Nobody is emailed: to email them, use send_fundraise_email with action mark_cda_final after showing the user the message.', [], ['organisation', 'contact', 'note'])
 edit('undo_fundraise_cda_final', 'undo_cda_final', 'Undo a final CDA', 'Undo a final CDA when the user asks: what waits for it is held again. Nobody is emailed.', [], ['organisation', 'contact'])
-edit('manage_fundraise_question', null, 'Assign or close a question', 'Assign a contact\'s question to a team member (or nobody), or close it without an answer. Answers go through send_fundraise_email.', ['question_action', 'question'], ['assignee'],
-  {pick: {param: 'question_action', values: {assign: () => 'assign_question', close: () => 'close_question'}}, describe: {question_action: 'assign or close.'}})
+edit('manage_fundraise_question', null, 'Assign or close a question', 'Assign a contact\'s question to a team member (or nobody; the assignee is told by email, if they chose to be), or close it without an answer. Answers go through send_fundraise_email.', ['question_action', 'question'], ['assignee'],
+  {pick: {param: 'question_action', values: {assign: () => 'assign_question', close: () => 'close_question'}}, describe: {question_action: 'assign or close.'}, world: true})
 // Settings and the team
 edit('save_fundraise_settings', 'save_settings', 'Save workspace settings', 'Workspace owner: the company name contacts see and the defaults for new rooms.', [], ['company_name', 'settings'])
 edit('save_fundraise_preferences', 'save_preferences', 'Save your notification emails', 'Your own notification emails (questions, CDAs, colleagues, first opens, access ended, next steps, comments, weekly summary).', ['preferences'])

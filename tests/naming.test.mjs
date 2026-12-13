@@ -34,3 +34,14 @@ test('each panel names only its own host; the website offers both', async () => 
   assert.ok(claude.includes('FUNDRAISE_ASSISTANTS=["Claude"]') && chatgpt.includes('FUNDRAISE_ASSISTANTS=["ChatGPT"]'))
   assert.ok(/Claude/.test(web) && /ChatGPT/.test(web), 'the website offers both assistants')
 })
+
+test('each plugin package names only its own host', async () => {
+  const {readdir} = await import('node:fs/promises')
+  for (const [dir, other] of [['claude', others.Claude], ['chatgpt', others.ChatGPT]]) {
+    const base = new URL('../plugins/' + dir + '/', import.meta.url)
+    for (const name of await readdir(base, {recursive: true})) {
+      if (/\.png$/.test(name) || !/\.(md|json)$/.test(name)) continue
+      assert.ok(!other.test(await readFile(new URL(name, base), 'utf8')), dir + '/' + name + ' names another host')
+    }
+  }
+})

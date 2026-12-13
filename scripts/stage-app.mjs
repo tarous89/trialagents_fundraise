@@ -16,7 +16,7 @@ const host = path.resolve(target), src = path.resolve('integration/intel-app')
 const exists = f => access(f).then(() => true, () => false)
 const count = (s, part) => s.split(part).length - 1
 import {readdir} from 'node:fs/promises'
-const ASSETS = ['fundraise.html', 'fundraise.js', 'pdf.min.mjs', 'pdf.worker.min.mjs', 'fundraise-claude.html', ...(await access('dist/fundraise-chatgpt.html').then(() => ['fundraise-chatgpt.html'], () => []))]
+const ASSETS = ['fundraise.html', 'fundraise.js', 'pdf.min.mjs', 'pdf.worker.min.mjs', 'fundraise-claude.html', 'fundraise-chatgpt.html']
 for (const f of ASSETS) if (!(await exists('dist/' + f))) throw Error('dist/' + f + ' is missing: run npm run build first')
 
 // 1. Edits to Intel's files: all checked before any is written, so a checkout that has moved on is left unchanged.

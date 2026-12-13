@@ -193,8 +193,9 @@ const workspaceRequest = z.strictObject({request: z.strictObject({op: s.regex(/^
 const descriptor = name => ({name, title: titles[name], description: descriptions[name],
   inputSchema: z.toJSONSchema(schemas[name], {target: 'draft-7', io: 'input'}), securitySchemes: oauth,
   _meta: {securitySchemes: oauth, ...(showsPanel.has(name) ? {ui: {resourceUri: claudeWidgetUri}} : {})},
-  annotations: name === 'send_fundraise_email' ? {readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true}
-    : writes.has(name) ? {readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false} : read})
+  // edit_fundraise emails nobody outside the team, but a comment, an assigned question or a team change can notify a
+  // member by email (their preferences), so it is open world, as Feasibility's update_feasibility_project is.
+  annotations: writes.has(name) ? {readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true} : read})
 export const toolList = [...Object.keys(titles).map(descriptor),
   {name: workspaceRequestTool, title: 'Workspace panel request', description: 'Run a request from the open Fundraise panel.',
     inputSchema: z.toJSONSchema(workspaceRequest, {target: 'draft-7', io: 'input'}), securitySchemes: oauth,

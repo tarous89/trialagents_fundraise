@@ -1,0 +1,19 @@
+{
+  "name": "trialagents-fundraise",
+  "owner": {
+    "name": "Atlas Consulting",
+    "email": "contact@trialagents.com",
+    "url": "https://trialagents.com"
+  },
+  "metadata": {
+    "description": "TrialAgents Fundraise plugin for Claude: investor and stakeholder relations for biotech companies, with updates and data rooms, in a workspace beside the chat."
+  },
+  "plugins": [
+    {
+      "name": "trialagents-fundraise",
+      "source": "./plugins/claude",
+      "description": "Investor and stakeholder relations for biotech and life-sciences companies: keep investors, board members, advisors and grant bodies in one list, draft and send updates, and share data rooms with CDAs, access periods and questions with your team in TrialAgents Fundraise.",
+      "version": "0.1.0"
+    }
+  ]
+}

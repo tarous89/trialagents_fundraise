@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "trialagents-fundraise": {
+      "type": "http",
+      "url": "https://mcp.trialagents.com/fundraise/claude"
+    }
+  }
+}

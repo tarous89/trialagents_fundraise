@@ -279,6 +279,30 @@ test('logs: filters and pages', async () => {
   assert.deepEqual(problems, [])
 })
 
+test('Settings › App: how to connect each assistant, its connection to Fundraise and Disconnect', async () => {
+  const {page} = await open()
+  // Intel's /api/account/<assistant>?product=fundraise, as the website has it.
+  const state = {Claude: true, ChatGPT: false}, asked = []
+  await page.route('**/api/account/*', async route => {
+    const u = new URL(route.request().url()), n = u.pathname.endsWith('/claude') ? 'Claude' : 'ChatGPT'
+    asked.push(route.request().method() + ' ' + u.pathname + u.search)
+    if (route.request().method() === 'POST') { state[n] = false; return route.fulfill({json: {disconnected: true}}) }
+    return route.fulfill({json: {connected: state[n]}})
+  })
+  await signIn(page, 'connect.owner@lumen-connect.example')
+  await go(page, 'setup/app')
+  await page.getByText('https://mcp.trialagents.com/fundraise/claude').waitFor()
+  await page.getByText('https://mcp.trialagents.com/fundraise/chatgpt').waitFor()
+  await page.locator('[data-disconnect="Claude"]').waitFor()
+  assert.equal(await page.getByText('Not connected').count(), 1)
+  assert.equal(await page.getByText('Coming soon').count(), 0)
+  await page.click('[data-disconnect="Claude"]'); await page.click('#ask [data-ask-yes]')
+  await notice(page).filter({hasText: 'Claude disconnected'}).waitFor()
+  assert.equal(await page.getByText('Not connected').count(), 2)
+  assert.ok(asked.every(a => a.endsWith('?product=fundraise')) && asked.includes('POST /api/account/claude?product=fundraise'), asked.join())
+  assert.deepEqual(problems, [])
+})
+
 const SCREENS = ['overview', 'investors', 'contacts', 'board', 'updates', 'documents', 'rooms', 'setup/app', 'setup/team', 'setup/logs', 'setup/billing', 'setup/notifications']
 test('updates, rooms and folders edited in place: statuses and tags, descriptions, room and library folders, the CDA section, deleting a shared room', async () => {
   const {page, ctx} = await open()

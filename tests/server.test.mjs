@@ -504,7 +504,7 @@ test('the outbox: retries with backoff, Resend idempotency key and the deploymen
   fail = false
   const calls = []
   const send = resendSender({apiKey: 're_test', from: 'TrialAgents <hello@trialagents.com>', fetch: async (url, init) => { calls.push({url, init}); return {ok: true} }})
-  await send({id: 'abc', to: 'x@example.com', from: '"Lumen Bio via TrialAgents" <fundraise@trialagents.com>', subject: 'S', html: '<p>H</p>', text: 'H'})
+  await send({id: 'abc', to: 'x@contact.example', from: '"Lumen Bio via TrialAgents" <fundraise@trialagents.com>', subject: 'S', html: '<p>H</p>', text: 'H'})
   assert.equal(calls[0].init.headers['Idempotency-Key'], 'fundraise/abc')
   assert.equal(JSON.parse(calls[0].init.body).from, '"Lumen Bio via TrialAgents" <hello@trialagents.com>')
   // A delivered email is in the log and the contact's communication log; its link and message are not kept.

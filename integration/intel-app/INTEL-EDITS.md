@@ -19,7 +19,13 @@ an edit already made is recognised and skipped.
 | `app/api/fundraise/file/[ticket]/route.ts` | 〃 | a file by ticket, with Range and the watermark |
 | `app/api/fundraise/events/route.ts` | 〃 | live updates (Server-Sent Events) |
 | `scripts/fundraise-worker.mjs` | `integration/intel-app/worker.mjs` | schema at start, outbox email every 15 s, weekly summaries |
-| `public/fundraise-assets/` | `dist/` | `fundraise.html`, `fundraise.js`, `pdf.min.mjs`, `pdf.worker.min.mjs` |
+| `public/fundraise-assets/` | `dist/` | `fundraise.html`, `fundraise.js`, `pdf.min.mjs`, `pdf.worker.min.mjs`, and the assistants' panels `fundraise-claude.html` and `fundraise-chatgpt.html` |
+| `app/lib/fundraise/mcp/` | `mcp/*.mjs` + `integration/intel-app/types/mcp-http.d.mts` | the MCP server: tools for Claude and ChatGPT, instructions, the panel resource |
+| `app/fundraise/claude/route.ts`, `app/fundraise/chatgpt/route.ts` | `integration/intel-app/app/` | the MCP endpoints, forwarded from mcp.trialagents.com |
+| `app/.well-known/oauth-protected-resource/fundraise/{claude,chatgpt}/route.ts` | 〃 | OAuth discovery for each endpoint |
+| `app/oauth/fundraise/{authorize,token}/route.ts`, `app/lib/fundraise-resource.ts` | 〃 | ChatGPT's OAuth shims (fill a missing `resource`) |
+| `app/fundraise-info/[section]/` | 〃 | the public pages: about, connectors, support, privacy, terms |
+| `tests/oauth-fundraise-consent.test.mjs` | `integration/intel-app/tests/` | the consent wording and resources |
 
 Every route answers 404 when `FUNDRAISE_ENABLED=false`, and the worker thread is not started. Fundraise is on by
 default, as Feasibility is.
@@ -51,12 +57,13 @@ will need its finds to accept the Fundraise text:
 - the `deepEqual` expectations in `tests/admin-app-visibility.test.mjs` and `tests/admin-people-discounts.test.mjs`;
 - the comment lines naming the apps.
 
-Part B adds the assistants (OAuth resources, consent wording, the `mcp.trialagents.com` ingress) and the public pages
+Part B (steps 9 and 13) adds the assistants (OAuth resources, consent wording, account connection routes, the MCP routes) and the public pages
 (`/about` and the rest), as Feasibility's step 9 and its info pages did.
 
 ### proxy.ts
 
-- fundraise.trialagents.com: the team app at / and a contact's page at /r/<token>; other paths are the shared site's (that is how /auth works there). Public pages (/about and the rest) come with part B
+- fundraise.trialagents.com: the team app at / and a contact's page at /r/<token>; other paths are the shared site's (that is how /auth works there)
+- fundraise.trialagents.com: the public pages have short addresses, as Feasibility's
 
 ### scripts/service-workers.mjs
 
@@ -118,6 +125,7 @@ Part B adds the assistants (OAuth resources, consent wording, the `mcp.trialagen
 - without the Pipeline schema the other apps, Fundraise included, still list
 - names Fundraise among the real schemas the test creates
 - the sign-up email names Fundraise from its host, for a team member and for a contact with a link
+- the sign-up email names Fundraise from its two connector resources
 
 ### tests/admin-people-discounts.test.mjs
 
@@ -131,6 +139,7 @@ Part B adds the assistants (OAuth resources, consent wording, the `mcp.trialagen
 - Fundraise is a sign-up app (users.signup_app = fundraise)
 - a sign-up on fundraise.trialagents.com/auth is a Fundraise sign-up (a team member, or a contact using an account)
 - the product name in the admin email
+- a sign-up while connecting Claude or ChatGPT to Fundraise is a Fundraise sign-up via that assistant
 
 ### app/api/stripe/webhook/route.ts
 
@@ -145,3 +154,34 @@ Part B adds the assistants (OAuth resources, consent wording, the `mcp.trialagen
 - "Back to home" stays on the Fundraise host
 - subtitles: team members sign in to Fundraise; contacts use the address the room or update was shared with
 
+### app/lib/oauth-config.ts
+
+- the two Fundraise OAuth resources, the same polarity as feasibilityResource: () is Claude, (true) is ChatGPT
+
+### app/lib/oauth-validation.ts
+
+- imports the Fundraise resources
+- authorization requests for the Fundraise resources are accepted only while Fundraise is on
+
+### app/lib/oauth-account-lock.ts
+
+- imports the Fundraise resources
+- Fundraise token issuance is serialized with disconnection, as the other products', while Fundraise is on
+
+### app/oauth/authorize/route.ts
+
+- imports the Fundraise resources from their own module (tests replace oauth-config)
+- the consent page checks the Claude connection for /fundraise/claude and the ChatGPT connection for /fundraise/chatgpt, for that resource only
+- the Fundraise wording is swapped in after the template is filled, as Feasibility's
+- the Fundraise wording replaces the research wording
+- the Fundraise consent wording (docs/ASSISTANTS.md › OAuth and connection); it discloses the emails Fundraise sends on its own, without showing them first
+
+### app/api/account/claude/route.ts
+
+- imports the Fundraise resources
+- Settings › App on fundraise.trialagents.com shows and removes the Claude connection to Fundraise (?product=fundraise)
+
+### app/api/account/chatgpt/route.ts
+
+- imports the Fundraise resources
+- the same for the ChatGPT connection to Fundraise

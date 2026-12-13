@@ -386,3 +386,71 @@ Asked after the first look at the live app:
   - `open_fundraise` email opening the share drawer with Claude's draft, the user's edit reaching `read_fundraise screen`, and nothing sent until the user sends it (recorded as *Claude workspace*);
   - no page errors, native dialogs, `window.openai`, or mention of the other assistant.
 - `npm test`: 39 pass.
+
+### Step 9 · Intel wiring · 13 Dec 2026 · done
+- `edits.mjs` step 9 (17 edits):
+  - the two Fundraise OAuth resources (`fundraiseResource()` is Claude, `(true)` ChatGPT), accepted while Fundraise is on;
+  - the consent page wording of ASSISTANTS.md for Fundraise;
+  - `/api/account/claude` and `/chatgpt` with `?product=fundraise`;
+  - the connection's sign-up attribution, and the admin test of it.
+- Copied routes: the MCP endpoints `app/fundraise/{claude,chatgpt}`, their discovery documents, ChatGPT's `/oauth/fundraise/{authorize,token}` shims, `app/lib/fundraise-resource.ts`.
+- `adapter.ts`: `authorize` (token introspection with the audience), the panel HTML per host, file helpers, and the two MCP handlers.
+- Check: `integration/intel-app/tests/oauth-fundraise-consent.test.mjs`, run in Intel at staging.
+
+### Step 10 · `mcp.trialagents.com` ingress · 13 Dec 2026 · done
+- `integration/shared-mcp/fundraise_ingress.py` and its test (renamed copies of Feasibility's). They forward exactly the two endpoints and their discovery documents to the Intel web service; `bootstrap.py` wraps the app in `FundraiseIngress` inside Feasibility's.
+- Check: in `intel_mcp`, the ingress tests (Fundraise, Feasibility, Outsource, CTIS) pass, 20; the full suite passes, 589 (6 skipped).
+
+### Step 11 · ChatGPT · 13 Dec 2026 · done
+- `mcp/chatgpt-operations.mjs`: 56 tools, one per operation, mapped onto the shared handlers.
+  - Grouped choices are an enum: `record_action`, `segment_action`, `document_action`, `access_action`, `question_action`.
+  - Each tool has narrow inputs, a title and its own annotations.
+- `tools.mjs`:
+  - `toolListFor(host)`;
+  - the template on `open_fundraise` only;
+  - the private app tool;
+  - `resolve()` refuses a missing or unknown field, or a bad choice, before anything runs or downloads.
+- Attachments (`openai/fileParams` on `upload_fundraise_document`, `save_fundraise_update`, `save_fundraise_room` and `send_fundraise_email`):
+  - downloaded only from ChatGPT's file store, over https, at most 4 hops and 8 MB;
+  - a file on an update goes to the library's Updates folder and onto the draft;
+  - on a room it becomes the CDA;
+  - on an answer it is attached.
+- Annotations, corrected from ASSISTANTS.md's table:
+  - `comment_fundraise_update` and `manage_fundraise_question` are open world: a comment tells the draft's author, and an assigned question tells the assignee, by email when they chose to be told;
+  - Claude's `edit_fundraise` is open world for the same reason;
+  - `copy_fundraise_room` is an addition, not a change;
+  - labels are `edit_fundraise_tags`, as the app now calls them.
+- `app/web/chatgpt.js` and `dist/fundraise-chatgpt.html`: full screen asked once, and files saved through the host (`downloadFile`).
+- Checks:
+  - `tests/mcp.test.mjs` adds the ChatGPT endpoint: tool names, annotations, file parameters, the template, the private tool, writes logged as ChatGPT, three attachments, and the refusals (fields, choices, hosts, http, 8 MB, a file on an email that cannot carry one);
+  - `tests/chatgpt-widget.test.mjs` runs the panel in Chromium: full screen once, Open app, Ask ChatGPT, a file saved through the host, the screen and the send drawer.
+
+### Step 12 · Naming · 13 Dec 2026 · done
+- `tests/naming.test.mjs`: Claude's tools, instructions, panel and plugin never name ChatGPT or OpenAI, and ChatGPT's never name Claude or Anthropic. The website names both.
+- It found one log-filter description naming both hosts (now "an assistant by name"), and the connection help on Settings › App, which now comes from the website build only.
+
+### Step 13 · Plugins and pages · 13 Dec 2026 · done
+- `plugins/claude/` (`trialagents-fundraise` 0.1.0, skill `fundraise`, README, the TrialAgents icon), `.claude-plugin/marketplace.json`, `plugins/chatgpt/` (listing copy, three prompts, 5 + 3 review cases on the example data, `commerce: false`, OAuth by dynamic registration with the Fundraise shims, four icons).
+  - The README's people section covers where contacts come from (the team only), the legal basis and how to be removed.
+- `scripts/package-plugins.py` (Feasibility's, with Fundraise's checks): `dist/trialagents-fundraise-claude-0.1.0.zip` and `dist/trialagents-fundraise-chatgpt-submission-0.1.0.zip`. `claude plugin validate plugins/claude` and `claude plugin validate .` pass. Nothing was submitted.
+- `docs/CLAUDE-SUBMISSION.md`: the listing, privacy answers, prompts, reviewer account and cases.
+- Public pages `app/fundraise-info/[section]` (about, connectors, support, privacy, terms), with what ASSISTANTS.md adds:
+  - what contacts see and how the email code works;
+  - what is tracked (opens, documents viewed and time, downloads; nothing per page; no screenshots);
+  - that view only and watermarks deter but cannot prevent copying;
+  - how long data is kept, and who to contact to be removed.
+- `edits.mjs` step 13: the `proxy.ts` rewrite of the short addresses.
+- Settings › App on the website: how to connect each assistant, its connection status (`/api/account/<host>?product=fundraise`) and Disconnect; "Coming soon" is gone. Checked in `tests/web.test.mjs`.
+
+### Step 14 · Release documents · 13 Dec 2026 · done
+- `docs/RELEASE.md` covers part B:
+  - what is where;
+  - staging;
+  - the merge order (Intel, then `intel_mcp`);
+  - the setup (nothing new);
+  - the checks after deploy;
+  - the real-host test lists for both hosts;
+  - the submission steps;
+  - the annotation table, generated from the tool list;
+  - the reviewer account and known limits.
+- `integration/intel-app/INTEL-EDITS.md` lists every edit, now generated from `edits.mjs`.

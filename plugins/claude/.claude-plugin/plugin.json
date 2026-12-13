@@ -1,0 +1,27 @@
+{
+  "name": "trialagents-fundraise",
+  "displayName": "TrialAgents Fundraise",
+  "version": "0.1.0",
+  "description": "Investor and stakeholder relations for biotech and life-sciences companies: keep investors, board members, advisors and grant bodies in one list, draft and send updates, and share data rooms with CDAs, access periods and questions with your team in TrialAgents Fundraise.",
+  "icon": "./icon.png",
+  "author": {
+    "name": "Atlas Consulting",
+    "email": "contact@trialagents.com",
+    "url": "https://trialagents.com"
+  },
+  "homepage": "https://fundraise.trialagents.com/about",
+  "privacyPolicyUrl": "https://fundraise.trialagents.com/privacy",
+  "termsOfServiceUrl": "https://fundraise.trialagents.com/terms",
+  "supportUrl": "https://fundraise.trialagents.com/support",
+  "documentationUrl": "https://fundraise.trialagents.com/connectors",
+  "repository": "https://github.com/tarous89/trialagents_fundraise",
+  "license": "Proprietary",
+  "keywords": [
+    "biotech",
+    "investor-relations",
+    "fundraising",
+    "data-room",
+    "cda",
+    "investor-updates"
+  ]
+}

@@ -58,7 +58,7 @@ test('endpoint: OAuth challenge, discovery, the tool list and the instructions',
   assert.deepEqual(tools.map(t => t.name), ['open_fundraise', 'read_fundraise', 'edit_fundraise', 'send_fundraise_email', 'fundraise_workspace_request'])
   const by = Object.fromEntries(tools.map(t => [t.name, t]))
   assert.equal(by.read_fundraise.annotations.readOnlyHint, true)
-  assert.deepEqual(by.edit_fundraise.annotations, {readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false})
+  assert.deepEqual(by.edit_fundraise.annotations, {readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true})
   assert.equal(by.send_fundraise_email.annotations.openWorldHint, true)
   assert.deepEqual(by.fundraise_workspace_request._meta.ui.visibility, ['app'])
   assert.match(by.open_fundraise._meta.ui.resourceUri, /^ui:\/\/trialagents-fundraise\/claude-workspace-[0-9a-f]{12}\.html$/)
@@ -280,7 +280,8 @@ test('ChatGPT: a tool per operation, annotations, file parameters, the template 
   assert.deepEqual(by.upload_fundraise_document._meta['openai/fileParams'], ['file'])
   assert.deepEqual(by.save_fundraise_room._meta['openai/fileParams'], ['file'])
   assert.deepEqual(by.change_fundraise_access.inputSchema.properties.access_action.enum, ['extend', 'revoke', 'close', 'reopen'])
-  assert.ok(!Object.values(by).some(t => t.name !== 'send_fundraise_email' && Object.values(t.inputSchema.properties).some(p => /\bemail\b/i.test(p.description ?? '') && t.annotations.openWorldHint)), 'only the send tool may email')
+  // Only the send tool emails contacts; a comment and an assigned question notify a team member, so they are open world too.
+  assert.deepEqual(tools.filter(t => t.annotations.openWorldHint).map(t => t.name).sort(), ['comment_fundraise_update', 'fundraise_workspace_request', 'manage_fundraise_question', 'send_fundraise_email'])
   const {resources} = await gpt('resources/list', {})
   assert.equal(resources[0].uri, by.open_fundraise._meta['openai/outputTemplate']); assert.equal(resources[0]._meta['openai/widgetDomain'], 'https://fundraise.trialagents.com')
   const text = instructionsFor('ChatGPT')

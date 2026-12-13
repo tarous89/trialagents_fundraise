@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "trialagents-fundraise": {
+      "type": "streamable-http",
+      "url": "https://mcp.trialagents.com/fundraise/chatgpt",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://intel.trialagents.com/oauth/fundraise/authorize",
+            "tokenUrl": "https://intel.trialagents.com/oauth/fundraise/token",
+            "registrationUrl": "https://intel.trialagents.com/oauth/register",
+            "client": {
+              "mode": "dcr"
+            },
+            "baseScopes": [
+              "mcp:tools"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
