@@ -87,3 +87,12 @@ ul.affected{margin:4px 0 10px;padding-left:18px;display:grid;gap:2px}
 .example-actions{margin-top:10px}
 .cda-doc{align-items:flex-start;text-align:left}.cda-doc span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.cda-doc svg{flex:none;margin-top:2px}
 .assistant-btn{display:inline-flex;align-items:center;gap:8px}.assistant-btn svg,.assistant-btn img{width:16px;height:16px;flex:none}
+.team-premium .plan-grid{max-width:480px}
+/* Updates: the share card, comments and the comment box keep space between text and buttons. */
+.share-card>p{margin:0 0 14px}
+.share-card .block+.block{margin-top:10px}
+.share-card>small.muted{display:block;margin-top:14px;line-height:1.5}
+.comment{padding-bottom:12px}
+.comment>p{margin:6px 0 8px}
+.comment+.note-input,.pad>p.muted+.note-input{margin-top:14px}
+.note-input{gap:10px}

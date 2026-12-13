@@ -118,6 +118,15 @@ test('the workspace first: context gate, panel instances, reads on the example d
   const otherCtx = result(await call('open_fundraise', {}, 'other')).workspace_context
   const refused = await call('read_fundraise', {workspace_context: otherCtx, workspace: w, what: 'rooms'}, 'other')
   assert.equal(refused.isError, true)
+  // open_fundraise shows the page that answers: one update, room (with its tab), organisation, contact or document.
+  const one_ = async (args, hash) => { const r = await call('open_fundraise', {workspace: w, ...args}); assert.ok(!r.isError, r.content?.[0]?.text); assert.equal(r._meta.fundraise.hash, hash) }
+  const someUpdate = updates.updates[0].id, someContact = np.id ? one.contacts[0].id : null, someDoc = deck.id
+  await one_({update: someUpdate}, 'update/' + someUpdate)
+  await one_({room: sa.id, tab: 'questions'}, 'room/' + sa.id + '/questions')
+  await one_({organisation: np.id}, 'org/' + np.id)
+  await one_({contact: someContact}, 'contact/' + someContact)
+  await one_({document: someDoc}, 'doc/' + someDoc)
+  assert.equal((await R({what: 'document', document: someDoc})).workspace, w)
   // The email drawer opens with the draft; nothing is sent.
   const before = await mailCount(w)
   const drawn = await call('open_fundraise', {workspace: w, email: {action: 'share_room', room: sa.id, audience: {organisations: [np.id]}, message: 'Welcome'}})

@@ -153,8 +153,12 @@ test('ChatGPT shows the workspace full screen: Open app, Ask ChatGPT, files save
   await frame.locator('#app [data-share-room]').first().click()
   await frame.locator('#drawer', {hasText: 'Not included in this plan'}).waitFor()
   const gate = await inFrame().evaluate(() => document.getElementById('drawer').innerText)
-  assert.match(gate, /workspace owner manages the plan in the Fundraise web app/); assert.doesNotMatch(gate, /€|Upgrade|See plans|Open Billing|Premium/)
-  assert.equal(await frame.locator('#drawer button.primary, #drawer [data-open-web]').count(), 0)
+  assert.match(gate, /workspace owner manages the plan in the Fundraise web app/); assert.doesNotMatch(gate.replace('See current subscription', ''), /€|Upgrade|See plans|Open Billing|Premium/)
+  // Its one button shows the current subscription on the website, in a new tab.
+  const before = links.length
+  await frame.locator('#drawer [data-open-web="setup/billing"]', {hasText: 'See current subscription'}).click()
+  await until(() => links.length > before)
+  assert.equal(links.pop(), 'https://fundraise.trialagents.com/?workspace=' + workspace + '#setup/billing')
   await inFrame().evaluate(() => document.getElementById('drawer').close())
   if (process.env.FUNDRAISE_SHOTS) { await go('room/' + room.room + '/documents'); await wait(500); await page.screenshot({path: process.env.FUNDRAISE_SHOTS + '/chatgpt-panel.png'}) }
   assert.deepEqual(errors, [])

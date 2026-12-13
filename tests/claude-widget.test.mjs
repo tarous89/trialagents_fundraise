@@ -163,6 +163,11 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   assert.ok(said.includes('[Fundraise panel: ') && said.includes('panel_instance ' + instance) && said.includes('workspace ' + workspace), said)
   await inFrame().evaluate(() => document.getElementById('drawer').close())
 
+  // Addresses for one contact and one document open their drawers (open_fundraise and reads point there).
+  const anyContact = (await inFrame().evaluate(() => window.fundraise.D.contacts[0].id))
+  await go('contact/' + anyContact); await frame.locator('#drawer[open]').waitFor(); await inFrame().evaluate(() => document.getElementById('drawer').close())
+  await go('investors'); await frame.locator('[data-inv="orgs"]').click()
+  await go('doc/' + pic.document); await frame.locator('#drawer[open]', {hasText: 'Team photo'}).waitFor(); await inFrame().evaluate(() => document.getElementById('drawer').close())
   // Files through the panel: an image shown in the panel, an upload stored.
   await go('documents')
   await frame.locator('#app .item-link', {hasText: 'Team photo'}).click()

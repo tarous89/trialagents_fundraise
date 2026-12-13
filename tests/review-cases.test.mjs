@@ -11,7 +11,7 @@ import {storageFor} from '../app/server/storage.mjs'
 import {fileHelpers, fundraiseMcp, claudeResource, chatgptResource} from '../mcp/http.mjs'
 import {instructionsFor} from '../mcp/tools.mjs'
 
-for (const host of ['ChatGPT', 'Claude']) test(host + ': the review cases on fresh example data', async () => {
+for (const host of ['ChatGPT', 'Claude']) for (const premium of [true, false]) test(host + ': the review cases on fresh example data, ' + (premium ? 'Premium' : 'Free'), async () => {
   const pg = new PGlite(); await pg.exec(await readFile(new URL('../app/server/schema.sql', import.meta.url), 'utf8'))
   const db = hostDb(pg), storages = storageFor(db), store = fundraise(db, {contextKey: 'k'})
   const user = {id: 'u:rev-' + host, email: 'reviewer@lumen-review.example', firstName: 'Rev', lastName: 'Example'}
@@ -20,7 +20,7 @@ for (const host of ['ChatGPT', 'Claude']) test(host + ': the review cases on fre
   const call = async (name, args) => { const res = await serve(new Request(audience, {method: 'POST', headers: {authorization: 'Bearer x', 'content-type': 'application/json', accept: 'application/json, text/event-stream'}, body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name, arguments: args}})}))
     const raw = await res.text(); return JSON.parse(raw.startsWith('{') ? raw : raw.split('\n').find(l => l.startsWith('data: ')).slice(6)).result }
   const open = (await call('open_fundraise', {})).structuredContent.result, w = open.workspace, ctx = open.workspace_context
-  await pg.query("UPDATE fundraise.workspace SET plan='premium',paid_until=now()+interval '1 month' WHERE id=$1", [w])
+  if (premium) await pg.query("UPDATE fundraise.workspace SET plan='premium',paid_until=now()+interval '1 month' WHERE id=$1", [w])
   const ok = async (name, args) => { const r = await call(name, {workspace_context: ctx, workspace: w, ...args}); assert.ok(!r.isError, name + ': ' + r.content[0].text); return r.structuredContent.result }
   const R = (what, chat, args = {}) => C ? ok(chat, args) : ok('read_fundraise', {what, ...args})
   const E = (action, chat, args) => C ? ok(chat, {request_id: rid(), ...args}) : ok('edit_fundraise', {request_id: rid(), action, ...args})

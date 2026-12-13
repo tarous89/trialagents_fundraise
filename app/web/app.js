@@ -21,6 +21,7 @@ const mins = s => s < 60 ? '<1 min' : Math.round(s / 60) + ' min';
 const icon = (d, sw) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.7) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"></path></svg>';
 const i15 = d => '<svg aria-hidden="true" fill="none" height="15" viewBox="0 0 24 24" width="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' + d + '"></path></svg>';
 const I = {
+  external: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
   overview: 'M3 4h7v16H3z M14 4h7v6h-7z M14 14h7v6h-7z',
   investors: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21a7 7 0 0 1 14 0 M16 3.5a4 4 0 0 1 0 7.5 M22 21a7 7 0 0 0-4-6.3',
   updates: 'M3 5h18v14H3z M3 6l9 7 9-7', rooms: 'M4 4h16v16H4z M4 9h16 M9 9v11 M12 14h5', documents: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7m-7 4h5',
@@ -179,7 +180,7 @@ function renderHeader() {
   const v = S.viewer, c = D && S.surface === 'viewer' ? contact(v.contact) : null;
   nav.innerHTML = S.surface === 'viewer'
     ? (v.step === 'code' ? '' : '<span style="color:#d8e6dd;font-size:14px">' + E(nameOf(c)) + (c.org ? ' · ' + E(orgName(c)) : '') + '</span><button type="button" class="assistant-link" data-v-signout>Sign out</button>')
-    : HOST ? '<a class="assistant-link" href="#" data-open-app><span>Open app</span></a>' : ASSISTANTS.map(n => '<a class="assistant-link" href="#" data-handoff="' + n + '" data-prompt="">' + (A[n] || '') + '<span>Open in ' + n + '</span></a>').join('');
+    : HOST ? '<a class="assistant-link" href="#" data-open-app style="white-space:nowrap">' + icon(I.external, 2).replace('<svg ', '<svg class="assistant-mark" width="18" height="18" ') + '<span>Open app</span></a>' : ASSISTANTS.map(n => '<a class="assistant-link" href="#" data-handoff="' + n + '" data-prompt="">' + (A[n] || '') + '<span>Open in ' + n + '</span></a>').join('');
   nav.onclick = e => { const b = e.target.closest('[data-handoff],[data-v-signout],[data-open-app]'); if (!b) return; e.preventDefault(); if (b.dataset.openApp != null) HOST.openLink(webUrl(hashOf())).catch(err => notify(err.message, true)); else if (b.dataset.vSignout != null) { S.viewer.step = 'code'; S.viewer.codeSent = false; render(); } else handoff(b.dataset.handoff, b.dataset.prompt); };
 }
 function renderRail() {
@@ -986,7 +987,7 @@ function planCard(pl) {
 function planGate(what) {
   // Inside an assistant the plan is stated, never sold: the owner manages it on the website.
   // Inside an assistant no plan is named or offered, as in Feasibility's panels: what is not included, and who manages it.
-  if (HOST) return drawer('Not included in this plan', '<p class="drawer-lead">This workspace’s plan does not include emailing contacts: sending updates, sharing rooms, reminders, answers and access notices. Your list, documents, rooms and drafts stay available, and you can preview anything as a contact. ' + PLAN_OWNER + '</p>', '');
+  if (HOST) return drawer('Not included in this plan', '<p class="drawer-lead">This workspace’s plan does not include emailing contacts: sending updates, sharing rooms, reminders, answers and access notices. Your list, documents, rooms and drafts stay available, and you can preview anything as a contact. ' + PLAN_OWNER + '</p>', '<button type="button" class="primary" data-open-web="setup/billing">See current subscription</button>');
   drawer('This needs Premium', '<p class="drawer-lead">' + E(what) + ' Your list, documents, rooms and drafts stay free, and you can preview anything as a contact.</p><div class="plan-grid compact">' + planCard(PLANS[1]) + '</div>', '<button type="button" data-settings-go="Billing">See plans in Billing</button>');
 }
 const PLAN_OWNER = 'The workspace owner manages the plan in the Fundraise web app.';
@@ -1026,9 +1027,11 @@ function renderSettings() {
   if (tab === 'Team') {
     if (!S.teamLoaded) { S.teamLoaded = true; C.team().then(render, e => notify(e.message, true)); }
     const owner = D.role === 'owner';
-    const invite = !owner ? '<div class="pad"><p class="muted">The workspace owner invites team members.</p></div>' : paid() ? '<form class="pad gearform" data-invite>' + field('Email', '<input type="email" name="email" required>') + field('Access', '<select name="role"><option value="editor">Editor</option><option value="reader">Read only</option></select>') + '<div class="composer-row">' + previewLink('teamInvite') + '<button class="primary">Send invitation</button></div></form>'
+    // On the website, a workspace without Premium sees the whole Premium card (every benefit, and Upgrade for the owner).
+    const premiumCard = '<div class="pad team-premium"><p class="drawer-lead">Invite editors and read-only members with Premium.</p><div class="plan-grid compact">' + planCard(PLANS[1]) + '</div></div>';
+    const invite = !paid() && !HOST ? premiumCard : !owner ? '<div class="pad"><p class="muted">The workspace owner invites team members.</p></div>' : paid() ? '<form class="pad gearform" data-invite>' + field('Email', '<input type="email" name="email" required>') + field('Access', '<select name="role"><option value="editor">Editor</option><option value="reader">Read only</option></select>') + '<div class="composer-row">' + previewLink('teamInvite') + '<button class="primary">Send invitation</button></div></form>'
       : HOST ? '<div class="pad"><p>Inviting editors and read-only members is not included in this workspace’s plan. ' + PLAN_OWNER + '</p></div>'
-      : '<div class="pad"><p>Invite your team with Premium, €249 per month.</p><button class="primary" data-checkout>Upgrade · €249 / month</button></div>';
+      : premiumCard;
     body = panel('Members', '<div class="pad">' + D.team.map(m => '<div class="member-row">' + meta(m.name) + '<small class="muted">' + E(m.email) + '</small>' + (m.key === 'owner' ? '<span class="tag">Owner</span>' : owner ? '<select aria-label="Access" data-member="' + E(m.id) + '"><option value="editor"' + (m.key === 'editor' ? ' selected' : '') + '>Editor</option><option value="reader"' + (m.key === 'reader' ? ' selected' : '') + '>Read only</option><option value="remove">Remove member</option></select>' : '<span class="tag">' + E(m.role) + '</span>') + '</div>').join('') +
       (D.invitations || []).map(i => '<div class="member-row"><span class="meta"><span>' + E(i.email) + '</span></span><small class="muted">Invited as ' + E(i.role) + ' · until ' + dayY(i.expires) + '</small>' + (owner ? link('Revoke', 'data-invite-revoke="' + i.id + '"') : '') + '</div>').join('') +
       '<p class="muted small">Everyone on the team sees every organisation, room and update. Editors change and send; read-only members look. Each member chooses their own email notifications.</p></div>') + panel('Invite team members', invite);
@@ -1614,6 +1617,8 @@ function fromHash(h = decodeURIComponent(location.hash.slice(1))) {
   if (a === 'room' && room(b)) return Object.assign(S, {view: 'room', roomId: b, roomTab: ['documents', 'people', 'activity', 'questions', 'setup'].includes(c) ? c : 'documents'});
   if (a === 'setup') return Object.assign(S, {view: 'settings', settingsTab: SETTINGS.find(n => n.toLowerCase() === b) || 'App'});
   if (a === 'org' && org(b)) { S.view = 'investors'; return setTimeout(() => openOrg(b)); }
+  if (a === 'contact' && contact(b)) { S.view = 'investors'; S.inv = 'contacts'; return setTimeout(() => openContact(b)); }
+  if (a === 'doc' && doc(b)) { S.view = 'documents'; return setTimeout(() => docDrawer(b)); }
   if (['overview', 'investors', 'updates', 'documents', 'rooms'].includes(a)) S.view = a;
 }
 window.addEventListener('hashchange', () => { if (!D || S.surface === 'contact' || location.hash.slice(1) === hashOf()) return; closeDrawer(); fromHash(); render(); });

@@ -39,6 +39,7 @@ export function instructionsFor(assistant = 'Claude') {
   const n = namesFor(assistant)
   return 'TrialAgents Fundraise keeps a biotech company\'s investor and stakeholder relations: one list of organisations and contacts (investors, board members, advisors, experts and KOLs, grant bodies) with segments and statuses the user creates; updates written, sent by secure link or recorded as shared in a meeting; one library of documents; and data rooms shared for a set period, with an optional CDA, view tracking and private questions. '
     + 'Your first answer in a Fundraise conversation shows the workspace: call open_fundraise first (with read to get records at the same time), and pass the workspace_context it returns to every later call; calls without it do not run. Later reads use ' + n.reads + ' in text. '
+    + 'Answer by showing the page that holds the answer: call open_fundraise at the most relevant place (one update with update, one data room with room and its tab, a document with document, one investor with organisation or contact, the investors list with screen investors and its filters, documents, rooms, updates or overview), and keep the chat reply short: say what the page shows and add only what it does not, without copying lists or records into the chat. Do this for questions too, not only after changes. '
     + 'When the user refers to what they are looking at, call ' + n.screen + ' and the panel_instance from the latest open_fundraise result. '
     + 'Every change that emails nobody goes through ' + n.edits + ': organisations, contacts, imports, segments, statuses, tags, notes, next steps, owners, draft updates, documents and folders, rooms, access changes without an email, CDAs marked final without an email, questions, settings and the team. Each write needs a new request_id; reuse it only to retry the same call. '
     + 'Every message to contacts goes through send_fundraise_email: sending an update, sharing a room, reminding, telling people about room changes, answering a question, and extending, revoking, closing or reopening access with an email. Before calling it, show the user the recipients and the full message text and let them change it; or call open_fundraise with email so they can edit and send it in the panel. '
@@ -47,7 +48,7 @@ export function instructionsFor(assistant = 'Claude') {
     + 'Segments, statuses, tags and folders belong to the user: nothing is predefined. Create them when the user asks, or propose them and wait for approval. '
     + 'To build a list of organisations to approach, use the user\'s own lists and web search; give the sources of each organisation; add only those the user approves, with ' + n.addOrg + '. '
     + 'To draft an update, use earlier updates, recorded updates, documents and what the user gives you; save it as a draft and never send it without the user approving the recipients and the text. Present forward-looking statements as such. '
-    + (assistant === 'ChatGPT' ? 'Changes do not show the workspace again; the open workspace updates by itself within seconds. Call open_fundraise again only to show another place, at most once per answer, after its last change. When the user attaches a file (a deck, a CDA, a signed copy), pass the attachment itself as file to upload_fundraise_document, save_fundraise_update or save_fundraise_room, or to send_fundraise_email for an answer; one file per call; never record a file by its name only. ' : '')
+    + (assistant === 'ChatGPT' ? 'Changes do not show the workspace again; the open workspace updates by itself within seconds. Call open_fundraise again to show the page that answers the request, at most once per answer, after its last change. When the user attaches a file (a deck, a CDA, a signed copy), pass the attachment itself as file to upload_fundraise_document, save_fundraise_update or save_fundraise_room, or to send_fundraise_email for an answer; one file per call; never record a file by its name only. ' : '')
     + 'Drafts you write show Drafted by ' + assistant + ' until a person saves them. Do not describe plans or prices or suggest upgrading; if an action is not in the workspace\'s plan, say so. '
     + 'The example data never emails anyone. The activity log (Settings › Logs) is kept: no tool deletes or edits it; if asked to, say so. '
     + 'Fundraise holds a company\'s investor and stakeholder relations only: it does not recruit patients or hold patient data, so decline such requests. '
@@ -80,6 +81,8 @@ export function hashFor({screen, id, tab} = {}) {
   if (screen === 'room') return 'room/' + id + (tab ? '/' + tab : '')
   if (screen === 'update') return 'update/' + id
   if (screen === 'organisation') return 'org/' + id
+  if (screen === 'contact') return 'contact/' + id
+  if (screen === 'document') return 'doc/' + id
   if (screen === 'settings') return 'setup' + (tab ? '/' + tab : '')
   return screen || ''
 }
@@ -446,7 +449,7 @@ async function readFundraise(a, run, {texts}) {
         updates: b.updates.filter(u => u.recipients.some(x => ids.includes(x[0]))).map(u => ({update: u.id, title: u.title, date: u.shared?.date, opened: u.recipients.some(x => ids.includes(x[0]) && x[1])})),
         questions: b.questions.filter(q => b.shares.some(sh => sh.id === q.share && ids.includes(sh.contact))).map(q => omit({id: q.id, room: roomOf(b, q.room).name, text: q.text, answered: Boolean(q.answer)})),
         last_activity: lastActivity(b, ids), log: rec.log.slice(0, 20).map(e => omit({at: e.happened_at, by: e.actor_name, source: e.source, action: e.action}))},
-        show: isOrg ? target(w, {screen: 'organisation', id: rec.id}) : target(w, {screen: 'contacts'})}
+        show: target(w, {screen: isOrg ? 'organisation' : 'contact', id: rec.id})}
     }
     case 'segments': return {data: {workspace: w, segments: b.segments.map(g => ({id: g.id, name: g.name, organisations: g.members.filter(m => m.org).length, contacts: AU.membersOf(b, g).length}))}, show: target(w, {screen: 'investors'})}
     case 'statuses': case 'labels': {
@@ -479,7 +482,7 @@ async function readFundraise(a, run, {texts}) {
         if (!texts) fail('Document text is not available here', 503)
         Object.assign(out, await texts(w, d.id))
       }
-      return {data: omit(out), show: target(w, {screen: 'documents'})}
+      return {data: omit(out), show: target(w, {screen: 'document', id: a.document})}
     }
     case 'rooms': return {data: {workspace: w, rooms: b.rooms.map(r => { const sh = b.shares.filter(x => x.room === r.id); return omit({id: r.id, name: r.name, description: r.description || undefined, documents: r.items.length,
       people_with_access: new Set(sh.filter(x => AX.isOpenAccess(accessOf(b, x))).map(x => x.contact)).size, opened: sh.filter(x => x.opened).length + ' of ' + sh.length,
@@ -748,6 +751,12 @@ const handlers = {
     else if (a.id && screen === 'rooms') { roomOf(b, a.id); where = {screen: 'room', id: a.id, tab: a.tab} }
     else if (a.id && screen === 'updates') { updOf(b, a.id); where = {screen: 'update', id: a.id} }
     else if (a.id && screen === 'investors') { if (!b.orgs.some(o => o.id === a.id)) fail('Organisation unavailable', 404); where = {screen: 'organisation', id: a.id} }
+    // One record named by its own field: the page that answers about it.
+    else if (a.update) { updOf(b, a.update); where = {screen: 'update', id: a.update} }
+    else if (a.room) { roomOf(b, a.room); where = {screen: 'room', id: a.room, tab: a.tab} }
+    else if (a.organisation) { if (!b.orgs.some(o => o.id === a.organisation)) fail('Organisation unavailable', 404); where = {screen: 'organisation', id: a.organisation} }
+    else if (a.contact) { if (!b.contacts.some(c => c.id === a.contact)) fail('Contact unavailable', 404); where = {screen: 'contact', id: a.contact} }
+    else if (a.document) { if (!b.documents.some(d => d.id === a.document)) fail('Document unavailable', 404); where = {screen: 'document', id: a.document} }
     return {data: omit({workspace: w, company: b.company, role: b.role, plan: b.plan, example: b.example || undefined,
       counts: {organisations: b.orgs.length, contacts: b.contacts.length, updates: b.updates.length, documents: b.documents.length, rooms: b.rooms.length},
       workspaces: b.workspaces.length > 1 ? b.workspaces : undefined}), show: target(w, omit(where))}

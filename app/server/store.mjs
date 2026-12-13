@@ -1334,6 +1334,13 @@ async function isExampleTarget(q, w, op, input) {
   if (await ex('room', input.room) || await ex('investor_update', input.update) || await ex('share', input.share)) return true
   if (uuid(input.question)) { const x = await one(q, 'SELECT r.example FROM fundraise.question x JOIN fundraise.room r ON r.workspace_id=x.workspace_id AND r.id=x.room_id WHERE x.workspace_id=$1 AND x.id=$2', [w, input.question]); if (x?.example) return true }
   if (await ex('organisation', input.organisation) || await ex('contact', input.contact)) return true
+  // Whom it goes to: an example segment, organisation or contact in the audience given, or in the update's own audience.
+  let aud = input.audience
+  if (!aud && uuid(input.update)) aud = (await one(q, 'SELECT audience FROM fundraise.investor_update WHERE workspace_id=$1 AND id=$2', [w, input.update]))?.audience
+  if (aud && typeof aud === 'object') {
+    const any = async (table, ids) => { for (const id of Array.isArray(ids) ? ids.slice(0, 2000) : []) if (await ex(table, id)) return true; return false }
+    if (await any('segment', aud.segments) || await any('organisation', aud.orgs) || await any('contact', aud.contacts)) return true
+  }
   return false
 }
 

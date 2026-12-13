@@ -9,9 +9,11 @@ Fundraise has one tool per operation: `open_fundraise` shows the workspace; the 
 
 Show the workspace in your first answer: call `open_fundraise` before any other Fundraise tool (add `read`, such as `organisation` or `room`, to get those records in the same call), and pass the `workspace_context` it returns to every later call. The workspace opens full screen. Later reads use the `read_fundraise_*` and `list_fundraise_*` tools, which answer in text. Never construct or guess a link or ID.
 
-Changes do not show the workspace again: the open workspace updates by itself within seconds. Call `open_fundraise` again only to show another place (a screen, a record or an email draft), at most once per answer, after its last change.
+Changes do not show the workspace again: the open workspace updates by itself within seconds. Call `open_fundraise` again to show the page that answers the request (a screen, a record or an email draft), at most once per answer, after its last change.
 
 Show the screen that fits the request when you call `open_fundraise`: the pipeline and what needs attention on `overview`; organisations, their statuses, segments and next steps on `investors` (with the organisation); people on `contacts`; drafting, sending or recording updates on `updates` (with the update); rooms, their people, access and questions on `rooms` (with the room); the library on `documents`; settings, the team and the activity log on `settings`.
+
+Answer by showing the page that holds the answer, for questions as well as changes: open the most relevant place (one update, one data room and its tab, a document, one investor, the investors list with its filters, documents, rooms, updates or overview) and keep the chat reply short. Say what the page shows and add only what it does not; do not copy lists or records into the chat.
 
 When the user refers to what they are looking at ("this room", "the draft"), call `read_fundraise_screen` with the workspace and the `panel_instance` from the latest `open_fundraise` result. If it is unavailable, ask.
 

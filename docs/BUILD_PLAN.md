@@ -537,3 +537,14 @@ Asked after the first look at the live app:
 ### Settings › App assistant cards · 13 Dec 2026
 - At the user's request, the connection instructions (connector URLs, the connector guide link) are removed from the Claude and ChatGPT cards; plugin links come later. The cards keep the description, the connection status with Disconnect, and the Open in button, which now carries the assistant's logo. `FUNDRAISE_CONNECT_HOW` is gone from the build. `npm test` 49 pass.
 - Intel #422 merged (`f9b2b42`) with the user's go-ahead after its checks passed; live: the served web app script matches the build, and no connector URL is in it.
+
+### Panels, Team, Updates spacing, plan gate, pages that answer · 13 Dec 2026
+- Panels: *Open app* in the header carries Feasibility's external-link icon.
+- Website › Team: a workspace without Premium sees the whole Premium card (every benefit, Upgrade for the owner) instead of one line.
+- Updates: the share card, team comments and the comment box keep space between text and buttons.
+- Plan gate inside the assistants: a "See current subscription" button opens Billing on the website (the user's choice, over Feasibility's button-free gate). On the website the gate keeps "See plans in Billing".
+- Assistants show the page that answers:
+  - The instructions and both skills now say to answer by opening the most relevant page (an update, a room and its tab, a document, one investor, the investors list, documents, rooms, updates or overview), keep the chat short, and not copy lists or records into the chat. This applies to questions too.
+  - `open_fundraise` now opens one record from its own field (`update`, `room` with `tab`, `organisation`, `contact`, `document`), and the contact and document reads point at their own pages. The app has two new addresses, `contact/<id>` and `doc/<id>`.
+- The example data's refusal now also looks at whom a share or update goes to, so a team's own room or update sent to example people is refused with the example text on every plan (it was refused by the plan on Free). `tests/review-cases.test.mjs` runs on Free and Premium.
+- `npm test` 51 pass.
