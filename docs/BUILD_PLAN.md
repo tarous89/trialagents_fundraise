@@ -229,3 +229,13 @@ Checks: `node prototype/capture.cjs` with no errors and no overflow at 1440, 110
 ### P3 · Review, round 3 · 13 Dec 2026 · approved
 The user confirmed the removal of the contact's *Access ended* email and asked for the production web app. **Production starts, in two parts** (see *Phase 2: production* below): part A, the web app hosted in Intel, ends with the Intel pull request and the user's review of the deployed app; part B, the assistants and plugins, starts after that review.
 
+
+### Step 0 · 13 Dec 2026 · done
+- `package.json` from Feasibility (`pdfjs-dist` and `pdf-lib` added, both bundled; no MCP packages until part B), `.gitignore`, `tests/host-db.mjs` and `app/server/params.mjs` copied unchanged.
+- Checks: `npm install`; `npm run prototype` rebuilds with no change; `node --test` runs an empty suite.
+- Choice: `npm test` runs the suites one at a time (`--test-concurrency=1`), because the browser suite starts its own server.
+
+### Step 1 · 13 Dec 2026 · done
+- `app/shared/activity.js` (new): events, latest activity, *Needs your attention* (as data), *Most engaged*, and the label rules (*Can't be viewed online*, *Overdue*/*Due today*, *New*/*New version*), moved out of the prototype's `1-model.js`; the prototype now imports it, so both always agree. `access.js` gains `bestAccess()` (an organisation's access with the count). `app/shared/sanitize.js` (new): a tokenising allowlist sanitiser that runs without a DOM, on the server and in the page.
+- Check: `tests/shared.test.mjs`, 4 pass: `recipientsOf` (whole organisation, exclusion, a contact added later, archived and email-less contacts left out and reported); `accessOf` for every status and `bestAccess`; latest event, attention and engagement on the prototype fixture; a 38-case hostile HTML corpus (scripts, handlers, `javascript:` in every spelling, SVG, MathML, CSS expressions, forms, frames) and the fixture's written updates unchanged. `node prototype/capture.cjs`: no errors, no overflow.
+- Choices: an ended share in a closed room is not listed under *Needs your attention* (the room was closed on purpose); archived organisations' next steps are not listed.

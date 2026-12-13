@@ -2208,6 +2208,100 @@ const api = {ACCESS, ACCESS_COLOR, accessOf, isOpenAccess, cdaFor, cdaKey, cdaSt
 if (typeof window !== 'undefined') window.FUNDRAISE_ACCESS = api;
 if (typeof globalThis !== 'undefined') globalThis.FUNDRAISE_ACCESS = api;
 })();
+</script><script>// Activity, attention and engagement, worked out from the records (SCOPE › Labels the app sets). Never stored, and never
+// set by an assistant. The same rules serve the prototype, the web app, the server (weekly summary) and the tools.
+// D is the interface's model (prototype/src/data.js; the web client builds the same shape from the server).
+(() => {
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const day = d => d ? (+d.slice(8, 10)) + ' ' + MON[+d.slice(5, 7) - 1] : '—';
+const mins = s => s < 60 ? '<1 min' : Math.round(s / 60) + ' min';
+const plural = (n, w, ws) => n + ' ' + (n === 1 ? w : (ws || w + 's'));
+const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5);
+const nameOf = c => c ? [c.first, c.last].filter(Boolean).join(' ') : '';
+
+// Can be viewed online: PDF or an image. Everything else is downloaded (SCOPE › Downloads).
+const VIEWABLE = ['PDF', 'Image'];
+const viewable = type => VIEWABLE.includes(typeof type === 'string' ? type : type?.type);
+// Next step: Overdue before today, due today, otherwise nothing.
+const nextLabel = (next, today) => !next || !next.date ? '' : next.date < today ? 'Overdue' : next.date === today ? 'Due today' : '';
+// New, New version: added, or given a new version, after a date (the team's last notice, or the contact's last visit).
+const newLabel = (doc, since, added) => {
+  if (!since) return '';
+  const v = doc.versions[doc.versions.length - 1];
+  if (added && added > since) return 'New';
+  return v && v.date > since ? (doc.versions.length > 1 ? 'New version' : 'New') : '';
+};
+
+// Each event: date, kind, contact id (or ''), organisation id (or ''), text. Newest first.
+function events(D) {
+  const contact = id => D.contacts.find(c => c.id === id), room = id => D.rooms.find(r => r.id === id), doc = id => D.documents.find(d => d.id === id);
+  const out = [], push = (date, kind, cid, text, extra) => { if (!date) return; const c = contact(cid); out.push({date, kind, cid: cid || '', oid: c?.org || extra?.oid || '', text, ...extra}); };
+  for (const u of D.updates) {
+    if (u.state === 'sent') u.recipients.forEach(([cid, opened]) => { push(u.shared.date, 'update', cid, 'Update sent: ' + u.title); if (opened) push(opened, 'view', cid, 'Opened update ' + u.title); });
+    if (u.state === 'recorded') { (u.shared.attended || []).forEach(cid => push(u.shared.date, 'update', cid, u.shared.how + ': ' + u.title)); (u.audience.orgs || []).forEach(oid => push(u.shared.date, 'update', '', u.shared.how + ': ' + u.title, {oid})); }
+  }
+  for (const s of D.shares) {
+    const r = room(s.room); if (!r) continue;
+    const by = s.colleagueOf ? D.shares.find(x => x.id === s.colleagueOf) : null;
+    push(s.from, s.colleagueOf ? 'colleague' : 'room', s.contact, (s.colleagueOf ? 'Added by ' + (by ? nameOf(contact(by.contact)) : 'a colleague') + ' to ' : 'Shared ') + r.name);
+    if (s.opened) push(s.opened, 'view', s.contact, 'Opened ' + r.name);
+    D.views.filter(v => v[0] === s.id).forEach(v => push(v[2], 'view', s.contact, 'Viewed ' + (doc(v[1])?.name || 'a document') + ' · ' + mins(v[3])));
+    D.downloads.filter(v => v[0] === s.id).forEach(v => push(v[2], 'download', s.contact, 'Downloaded ' + (doc(v[1])?.name || 'a document')));
+    if (s.revoked) push(s.revoked, 'access', s.contact, 'Access to ' + r.name + ' revoked');
+    if (s.extended) push(s.extended, 'access', s.contact, 'Access to ' + r.name + ' extended to ' + day(s.ends));
+  }
+  for (const q of D.questions) { const s = D.shares.find(x => x.id === q.share); if (!s) continue; push(q.date, 'question', s.contact, 'Asked: ' + q.text); if (q.answer) push(q.answer.date, 'question', s.contact, 'Answered by ' + q.answer.by); }
+  for (const x of D.cdas) {
+    const cid = x.contact || '', extra = {oid: x.org || ''};
+    if (x.returned) push(x.returned.date, 'cda', cid, 'Signed CDA returned by ' + x.returned.by, extra);
+    if (x.final) push(x.final.date, 'cda', cid, 'CDA marked final by ' + x.final.by, extra);
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}
+// Latest activity of an organisation or a contact: its newest event.
+const latestOf = (D, kind, id, all) => (all || events(D)).find(e => kind === 'org' ? e.oid === id : e.cid === id);
+
+// Needs your attention (Overview), newest first. Each item names its records; the interface draws it.
+function attention(D, access) {
+  const A = access || globalThis.FUNDRAISE_ACCESS, out = [];
+  const room = id => D.rooms.find(r => r.id === id), doc = id => D.documents.find(d => d.id === id), today = D.today;
+  for (const q of D.questions.filter(q => !q.answer && !q.closed)) { const s = D.shares.find(x => x.id === q.share); if (!s) continue;
+    out.push({kind: 'question', date: q.date, contact: s.contact, what: 'Question in ' + room(q.room).name + (q.doc && doc(q.doc) ? ' · ' + doc(q.doc).name : ''), sub: q.text, action: ['Answer', 'goto-question', q.id]}); }
+  for (const x of D.cdas.filter(x => x.returned && !x.final))
+    out.push({kind: 'cda', date: x.returned.date, org: x.org || '', contact: x.contact || '', what: 'Signed CDA returned', sub: 'Uploaded by ' + x.returned.by + ' · documents marked after CDA signature open once you confirm it', action: ['Confirm CDA', 'cda-final', x.org || x.contact]});
+  for (const s of D.shares) {
+    const a = A.accessOf(D, s), left = daysBetween(today, s.ends);
+    if (a === 'Ending soon' || (a === 'CDA pending' && left <= 7 && left >= 0))
+      out.push({kind: 'access', date: s.ends, contact: s.contact, what: 'Access to ' + room(s.room).name + ' ends ' + (left === 0 ? 'today' : 'in ' + plural(left, 'day')), sub: 'Heads-up emails go 3 days and 1 day before', action: ['Extend', 'extend', s.id]});
+    else if (!s.revoked && !room(s.room).closed && s.ends < today && left >= -3)
+      out.push({kind: 'access', date: s.ends, contact: s.contact, what: 'Access to ' + room(s.room).name + ' ended ' + day(s.ends), sub: 'Extend it if they need more time', action: ['Extend', 'extend', s.id]});
+  }
+  for (const o of D.orgs.filter(o => !o.archived && o.next && o.next.date && o.next.date <= today))
+    out.push({kind: 'step', date: o.next.date, org: o.id, what: 'Next step ' + (o.next.date < today ? 'overdue' : 'due today'), sub: o.next.text, action: ['Open', 'org', o.id]});
+  for (const u of D.updates.filter(u => u.state === 'draft' && u.comments.some(c => !c.resolved))) { const c = u.comments.find(c => !c.resolved);
+    out.push({kind: 'update', date: c.date, update: u.id, what: 'Draft with an open comment', sub: c.by + ': ' + c.text, action: ['Review', 'update', u.id]}); }
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+// Most engaged, last 7 days: seconds on documents in rooms per organisation (or individual), most first.
+function engagement(D) {
+  const since = addDays(D.today, -7), by = {};
+  for (const v of D.views) {
+    if (!(v[2] > since)) continue;
+    const s = D.shares.find(x => x.id === v[0]); if (!s) continue;
+    const c = D.contacts.find(x => x.id === s.contact); if (!c) continue;
+    const k = c.org || c.id;
+    (by[k] = by[k] || {k, secs: 0, docs: {}, people: new Set(), rooms: new Set()});
+    by[k].secs += v[3]; by[k].docs[v[1]] = (by[k].docs[v[1]] || 0) + v[3]; by[k].people.add(c.id); by[k].rooms.add(s.room);
+  }
+  return Object.values(by).sort((a, b) => b.secs - a.secs);
+}
+
+const api = {events, latestOf, attention, engagement, viewable, VIEWABLE, nextLabel, newLabel, day, mins, plural, addDays, daysBetween, nameOf};
+if (typeof window !== 'undefined') window.FUNDRAISE_ACTIVITY = api;
+if (typeof globalThis !== 'undefined') globalThis.FUNDRAISE_ACTIVITY = api;
+})();
 </script><script>// Who an audience reaches now. An audience lists segments, organisations and contacts. A whole organisation
 // reaches its current contacts (so contacts added later are included) minus any excluded. Archived contacts and
 // contacts without an email are left out and reported, so the review step can say so.
@@ -2244,7 +2338,7 @@ if (typeof globalThis !== 'undefined') globalThis.FUNDRAISE_AUDIENCE = api;
 // Statuses, segments, labels and folders belong to the user; nothing here predefines them for a real workspace.
 // Access, CDA status, latest activity and everything on Overview are computed from the records in data.js.
 const D = structuredClone(window.FUNDRAISE_FIXTURE);
-const AX = window.FUNDRAISE_ACCESS, AU = window.FUNDRAISE_AUDIENCE, MAIL = () => window.FUNDRAISE_EMAILS;
+const AX = window.FUNDRAISE_ACCESS, AC = window.FUNDRAISE_ACTIVITY, AU = window.FUNDRAISE_AUDIENCE, MAIL = () => window.FUNDRAISE_EMAILS;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const E = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -2299,7 +2393,7 @@ const contactsOf = oid => D.contacts.filter(c => c.org === oid && !c.archived);
 const orgName = c => c.org ? org(c.org).name : '';
 const ver = d => d.versions[d.versions.length - 1];
 // PDF and images open in the browser viewer. Word, Excel, PowerPoint and HTML files cannot: in a room they must be downloadable.
-const viewable = d => d.type === 'PDF' || d.type === 'Image';
+const viewable = d => AC.viewable(d.type);
 const folderOf = id => D.folders.find(f => f.id === id);
 const orgStatus = id => D.orgStatuses.find(s => s.id === id);
 const contactStatus = id => D.contactStatuses.find(s => s.id === id);
@@ -2323,54 +2417,22 @@ const segOfOrg = oid => AU.segmentsOfOrg(D, oid);
 const segOfContact = c => AU.segmentsOfContact(D, c);
 const recipients = aud => AU.recipientsOf(D, aud);
 
-/* ---------- Activity, computed from the records ---------- */
+/* ---------- Activity, computed from the records (app/shared/activity.js) ---------- */
 // Each event: date, kind, contact id (or ''), org id (or ''), text. Newest first.
-function events() {
-  const out = [], push = (date, kind, cid, text, extra) => { const c = contact(cid); out.push({date, kind, cid, oid: c?.org || extra?.oid || '', text, ...extra}); };
-  for (const u of D.updates) {
-    if (u.state === 'sent') u.recipients.forEach(([cid, opened]) => { push(u.shared.date, 'update', cid, 'Update sent: ' + u.title); if (opened) push(opened, 'view', cid, 'Opened update ' + u.title); });
-    if (u.state === 'recorded') { (u.shared.attended || []).forEach(cid => push(u.shared.date, 'update', cid, u.shared.how + ': ' + u.title)); (u.audience.orgs || []).forEach(oid => push(u.shared.date, 'update', '', u.shared.how + ': ' + u.title, {oid})); }
-  }
-  for (const s of D.shares) {
-    const r = room(s.room);
-    push(s.from, s.colleagueOf ? 'colleague' : 'room', s.contact, (s.colleagueOf ? 'Added by ' + nameOf(contact(D.shares.find(x => x.id === s.colleagueOf).contact)) + ' to ' : 'Shared ') + r.name);
-    if (s.opened) push(s.opened, 'view', s.contact, 'Opened ' + r.name);
-    viewsOf(s).forEach(v => push(v[2], 'view', s.contact, 'Viewed ' + doc(v[1]).name + ' · ' + mins(v[3])));
-    downloadsOf(s).forEach(v => push(v[2], 'download', s.contact, 'Downloaded ' + doc(v[1]).name));
-    if (s.revoked) push(s.revoked, 'access', s.contact, 'Access to ' + r.name + ' revoked');
-    if (s.extended) push(s.extended, 'access', s.contact, 'Access to ' + r.name + ' extended to ' + day(s.ends));
-  }
-  for (const q of D.questions) { const s = D.shares.find(x => x.id === q.share); push(q.date, 'question', s.contact, 'Asked: ' + q.text); if (q.answer) push(q.answer.date, 'question', s.contact, 'Answered by ' + q.answer.by); }
-  for (const x of D.cdas) {
-    const cid = x.contact || '', extra = {oid: x.org || ''};
-    if (x.returned) push(x.returned.date, 'cda', cid, 'Signed CDA returned by ' + x.returned.by, extra);
-    if (x.final) push(x.final.date, 'cda', cid, 'CDA marked final by ' + x.final.by, extra);
-  }
-  return out.sort((a, b) => b.date.localeCompare(a.date));
-}
+const events = () => AC.events(D);
 const eventsOfOrg = oid => events().filter(e => e.oid === oid);
 const eventsOfContact = cid => events().filter(e => e.cid === cid);
 const latestOfOrg = oid => eventsOfOrg(oid)[0];
 const latestOfContact = cid => eventsOfContact(cid)[0];
 
 // What needs the team, newest first: [kind, date, who (html), what, action (html)]
+const ACTION_ATTR = {'goto-question': 'data-goto-question', 'cda-final': 'data-cda-final', extend: 'data-extend', org: 'data-org', update: 'data-update'};
 function attention() {
-  const out = [];
-  openQuestions().forEach(q => { const s = D.shares.find(x => x.id === q.share), c = contact(s.contact); out.push(['question', q.date, contactLink(c), 'Question in ' + room(q.room).name + (q.doc ? ' · ' + doc(q.doc).name : ''), q.text, link('Answer', 'data-goto-question="' + q.id + '"')]); });
-  D.cdas.filter(x => x.returned && !x.final).forEach(x => out.push(['cda', x.returned.date, x.org ? orgLink(org(x.org)) : contactLink(contact(x.contact)), 'Signed CDA returned', 'Uploaded by ' + x.returned.by + ' · documents marked after CDA signature open once you confirm it', link('Confirm CDA', 'data-cda-final="' + (x.org || x.contact) + '"')]));
-  D.shares.filter(s => accessOf(s) === 'Ending soon' || (accessOf(s) === 'CDA pending' && daysTo(s.ends) <= 7 && daysTo(s.ends) >= 0)).forEach(s => out.push(['access', s.ends, contactLink(contact(s.contact)), 'Access to ' + room(s.room).name + ' ends ' + (daysTo(s.ends) === 0 ? 'today' : 'in ' + plural(daysTo(s.ends), 'day')), 'Heads-up emails go 3 days and 1 day before', link('Extend', 'data-extend="' + s.id + '"')]));
-  D.shares.filter(s => !s.revoked && s.ends < D.today && daysTo(s.ends) >= -3).forEach(s => out.push(['access', s.ends, contactLink(contact(s.contact)), 'Access to ' + room(s.room).name + ' ended ' + day(s.ends), 'Extend it if they need more time', link('Extend', 'data-extend="' + s.id + '"')]));
-  D.orgs.filter(o => o.next && o.next.date <= D.today).forEach(o => out.push(['step', o.next.date, orgLink(o), 'Next step ' + (o.next.date < D.today ? 'overdue' : 'due today'), o.next.text, link('Open', 'data-org="' + o.id + '"')]));
-  D.updates.filter(u => u.state === 'draft' && u.comments.some(c => !c.resolved)).forEach(u => out.push(['update', u.comments.find(c => !c.resolved).date, '<span class="item-name">' + E(u.title) + '</span>', 'Draft with an open comment', u.comments.find(c => !c.resolved).by + ': ' + u.comments.find(c => !c.resolved).text, link('Review', 'data-update="' + u.id + '"')]));
-  return out.sort((a, b) => b[1].localeCompare(a[1]));
+  return AC.attention(D, AX).map(x => [x.kind, x.date, x.update ? '<span class="item-name">' + E(upd(x.update).title) + '</span>' : x.org ? orgLink(org(x.org)) : contactLink(contact(x.contact)), x.what, x.sub, link(x.action[0], ACTION_ATTR[x.action[1]] + '="' + x.action[2] + '"')]);
 }
 
-// Engagement over the last 7 days, per organisation (or lone contact): seconds in rooms and updates opened.
-function engagement() {
-  const since = addDays(D.today, -7), by = {};
-  for (const v of D.views) if (v[2] > since) { const s = D.shares.find(x => x.id === v[0]), c = contact(s.contact), k = c.org || c.id; (by[k] = by[k] || {k, secs: 0, docs: {}, people: new Set(), rooms: new Set()}); by[k].secs += v[3]; by[k].docs[v[1]] = (by[k].docs[v[1]] || 0) + v[3]; by[k].people.add(c.id); by[k].rooms.add(s.room); }
-  return Object.values(by).sort((a, b) => b.secs - a.secs);
-}
+// Engagement over the last 7 days, per organisation (or lone contact): seconds in rooms.
+const engagement = () => AC.engagement(D);
 
 /* ---------- Small UI pieces ---------- */
 const tag = (t, cls = '') => '<span class="tag ' + cls + '">' + E(t) + '</span>';

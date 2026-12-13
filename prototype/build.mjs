@@ -8,9 +8,9 @@ const dataUri = async p => 'data:image/png;base64,' + (await readFile(here(p))).
 const parts = (await readdir(here('src/app/'))).filter(f => f.endsWith('.js')).sort()
 const readApp = async () => '(() => {\n' + (await Promise.all(parts.map(f => read('src/app/' + f)))).join('\n') + '\n})();'
 const mark = svg => svg.replace('<svg role="img"', '<svg class="assistant-mark" aria-hidden="true" fill="currentColor" width="18" height="18"')
-const [shell, intel, account, base, ours, header, data, emails, access, audience, app, white, black, chatgpt, claude, personal, support] = await Promise.all([
+const [shell, intel, account, base, ours, header, data, emails, access, activity, audience, app, white, black, chatgpt, claude, personal, support] = await Promise.all([
   read('vendor/pipeline-shell.css'), read('vendor/intel-workspace.css'), read('vendor/account-settings.css'), read('vendor/feasibility-base.css'), read('src/fundraise.css'), read('vendor/pipeline-header.html'),
-  read('src/data.js'), read('../app/shared/emails.js'), read('../app/shared/access.js'), read('../app/shared/audience.js'), readApp(),
+  read('src/data.js'), read('../app/shared/emails.js'), read('../app/shared/access.js'), read('../app/shared/activity.js'), read('../app/shared/audience.js'), readApp(),
   dataUri('assets/trialagents-mark-white.png'), dataUri('assets/trialagents-mark-black.png'), read('assets/chatgpt.svg'), read('assets/claude.svg'), read('vendor/account-personal.html'), read('vendor/account-support.html')])
 const headerHtml = header.replace('/trialagents-mark-white.png', white).replace('TrialAgents Pipeline', 'TrialAgents<span class="brand-dot" aria-hidden="true"> · </span>Fundraise')
   .replace('<div class="workspace-title">', '<div class="workspace-title">' + '<button type="button" class="rail-toggle" aria-label="Hide sidebar" title="Hide sidebar" aria-expanded="true" aria-controls="rail"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button>')
@@ -22,7 +22,7 @@ const html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>
   '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="' + black + '" type="image/png">' +
   '<style>' + shell + '</style><style>' + intel + '</style><style>' + account + '</style><style>' + base + '</style><style>' + ours + '</style></head><body>' +
   headerHtml + '<div class="layout"><aside id="rail"></aside><main id="app"></main></div><dialog class="drawer" id="drawer"></dialog><div id="notice" role="status" aria-live="polite"></div>' +
-  script(marks) + script(data) + script(emails) + script(access) + script(audience) + script(app) + '</body></html>'
+  script(marks) + script(data) + script(emails) + script(access) + script(activity) + script(audience) + script(app) + '</body></html>'
 await mkdir(here('dist/'), {recursive: true})
 await writeFile(here('dist/index.html'), html)
 console.log('dist/index.html', Math.round(html.length / 1024) + ' KB')

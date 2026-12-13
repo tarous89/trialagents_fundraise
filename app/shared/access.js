@@ -20,7 +20,15 @@ function accessOf(D, share) {
   return share.opened ? 'Opened' : 'Invited';
 }
 const isOpenAccess = a => !['Ended', 'Revoked', 'Closed'].includes(a);
-const api = {ACCESS, ACCESS_COLOR, accessOf, isOpenAccess, cdaFor, cdaKey, cdaStatus, addDays, daysBetween};
+// An organisation's access to a room: the best among its contacts' shares (most actionable first), with the count.
+const BEST = ['Ending soon', 'CDA pending', 'Opened', 'Invited', 'Ended', 'Closed', 'Revoked'];
+function bestAccess(D, shares) {
+  const list = shares.map(s => accessOf(D, s));
+  if (!list.length) return null;
+  const best = BEST.find(a => list.includes(a));
+  return {access: best, count: list.length, opened: shares.filter(s => s.opened).length};
+}
+const api = {ACCESS, ACCESS_COLOR, accessOf, isOpenAccess, bestAccess, cdaFor, cdaKey, cdaStatus, addDays, daysBetween};
 if (typeof window !== 'undefined') window.FUNDRAISE_ACCESS = api;
 if (typeof globalThis !== 'undefined') globalThis.FUNDRAISE_ACCESS = api;
 })();
