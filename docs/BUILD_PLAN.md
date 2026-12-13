@@ -271,3 +271,39 @@ The user confirmed the removal of the contact's *Access ended* email and asked f
 - `app/web/client.js`, `app/web/app.css`, `scripts/build.mjs` (`dist/fundraise.html`, `fundraise.js`, `pdf.min.mjs`, `pdf.worker.min.mjs`, 23 emails; refuses an inline script; parses the whole script), `scripts/dev-server.mjs` (the real handlers of `app/server/http.mjs` on PGlite, a stand-in sign-in, mail to memory, `/dev/plan`, `/dev/mail`, `/dev/sql`). `app/server/http.mjs` (new): the four routes as web Request → Response handlers, shared by the Intel routes and the development server. Store: `file.ticket` for private files.
 - Check: `tests/web.test.mjs`, 5 pass: (1) the whole flow, from the example data (deleted from Settings) through an import, a status and a segment made inline in their cells, a draft written and commented on, the Free gate then Premium and *Send via TrialAgents* to the segment, three uploads (one *Can't be viewed online*), a room with the CDA picked from the list, documents added with the deck opened, the watermark switched on, a share to a whole organisation and an individual; the contact signs in by email code, sees the locked card, downloads and uploads the CDA; the team confirms it Final with the email; the contact views the PDF with the watermark, downloads a stamped copy, asks a question and adds a colleague; the team answers (asker and colleague emailed), uploads a new version and notifies, extends one share, revokes another without email and closes the room, after which the contact sees that access ended; (2) a change made in another tab appears in an open tab within 4 s; (3) the heads-up rows at 3 and 1 days move when access is extended from People; (4) Logs pages and filters; (5) every main screen, a room's five tabs, both kinds of update, an organisation panel and the preview at 1440, 1100 and 390 px: no console errors, no overflow, no native dialogs. `npm test`: 31 pass.
 - Choices: reopening a room asks for the new end date (the server needs it; the prototype reopened at once); a room's documents without a folder show under *Not in a folder*; when the company name is empty, emails and the viewer use the owner's name (as Feasibility); the *carried CDA* untick has no control yet (as in the prototype).
+
+### Step 5b · Intel package · 13 Dec 2026 · done
+- `integration/intel-app/` (new, copied from Feasibility's and renamed, then changed):
+  - `adapter.ts`: keys derived from `FUNDRAISE_CONTEXT_KEY` or a secret the service has (labels `trialagents-fundraise-context` and `-links`); the schema applied once per process under the worker's lock; storage from `FUNDRAISE_S3_*`, else Postgres; Stripe set up by code once per process; the account and support inbox; `LISTEN` on `FUNDRAISE_LISTEN_DATABASE_URL` or `DATABASE_URL`; the four handlers of `app/server/http.mjs` with Intel's session check.
+  - The page route, with a CSP that allows the pdf.js worker from the same origin.
+  - Team, viewer, upload, file and events routes. Each answers 404 when `FUNDRAISE_ENABLED=false`.
+  - `worker.mjs`, the type declarations, `edits.mjs` (49 checked and idempotent edits) and `INTEL-EDITS.md`.
+- `scripts/stage-app.mjs` (copied from Feasibility's): copies the server, shared code, adapter, routes, worker and the built page with pdf.js, and writes `SOURCE.md`.
+- Sign-in links:
+  - The team's return path carries no hash, because Intel's `/auth` accepts only a path and query. The screen is kept in the tab and restored.
+  - The contact's account link uses `mode=login`.
+- Commit `51f5e96`.
+
+### Step 6 · Staging into Intel · 13 Dec 2026 · done (pull request open, not merged)
+- Branch `claude/fundraise-production-1797173669` of `tarous89/intel_agent_app`, from `main` at 8461518 (Feasibility merged). Staged twice; the second run made no edits.
+- The hosting edits:
+  - `proxy.ts` (`/` and `/r/<token>` on `fundraise.trialagents.com`);
+  - the worker thread, behind its flag, started with Feasibility's after the CTIS catalog;
+  - `start-render.mjs`, the runtime memory script and the workflow trigger;
+  - Admin (`admin-apps.ts`: data rooms as projects, a closed room archived, the example excluded, `example.created` counted as automatic), with the Admin MCP comment and docs;
+  - `email.ts` (`SignupApp`, `ACCOUNT_HOSTS`, `APP_NAMES`);
+  - the Stripe webhook branch on `fundraise_workspace`;
+  - `auth/page.tsx` (team or contact from the return path, return paths `/` and `/r/<token>` only, *Back to home* on the host, subtitles);
+  - the Admin tests' fixtures and expectations.
+- Checks:
+  - `npx tsc --noEmit` passes.
+  - eslint on the 39 changed or new script files: no errors from this change. The four errors in `app/auth/page.tsx` are also on `main`. Unused-name warnings in Fundraise's own files were fixed here.
+  - `npx next build` passes.
+  - Intel tests against a local PostgreSQL 16: 14 for admin and sign-up, then 45 across the tests touching the edited files, all passing.
+  - A smoke run of the built app (`next start`): page and CSP on the host, 401 and 403 on the APIs, the example workspace on first visit, a streamed upload read back by ticket with Range, the ticket refused without the person, the viewer's unknown link, the event stream, the page in Chromium with no console errors, the worker and `service-workers.mjs` with the flag on and off.
+- Choices:
+  - Fundraise is on by default with a `FUNDRAISE_ENABLED=false` kill switch, as Feasibility.
+  - The public pages (`/about`, …) and everything for the assistants are part B.
+  - Some edits extend lines Feasibility's `edits.mjs` wrote (listed in `INTEL-EDITS.md`), so Feasibility's next staging needs its finds updated.
+  - Documents › *Used in* chips now end in an ellipsis inside their column (seen in the Intel screenshot).
+  - The worker does not log Postgres notices.

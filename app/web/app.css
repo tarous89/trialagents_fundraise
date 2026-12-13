@@ -14,3 +14,7 @@ a.button.block{display:flex;width:100%}
 .confirm-dialog p{font-size:14px;line-height:1.5;margin:0 0 12px}
 @media(max-width:560px){.v-page.pdf,.v-page.img{min-height:0}}
 input[type=file][hidden]{display:none!important}
+/* Documents › Used in: a long room or update name ends in an ellipsis inside its column instead of running under the next. */
+.used-chip{display:inline-block!important;vertical-align:middle}
+.used-chip svg{vertical-align:-2px;margin-right:5px}
+*:has(> .used-chip){min-width:0;overflow:hidden}

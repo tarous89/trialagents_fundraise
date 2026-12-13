@@ -9,7 +9,8 @@ import {deliverMail,resendSender,scheduleWeekly} from '../app/lib/fundraise/serv
 import {portable} from '../app/lib/fundraise/server/params.mjs'
 // The worker's own client, without drizzle: JSON text goes to json and jsonb columns as it is, as the web app's shared
 // client sends it (Intel db/client-config.mjs). postgres.js would otherwise encode it again and store a JSON string.
-const sql=postgres(process.env.DATABASE_URL,{max:1})
+// Notices ("already exists, skipping" on every start) are not logged.
+const sql=postgres(process.env.DATABASE_URL,{max:1,onnotice:()=>{}})
 for(const type of [114,3802])sql.options.serializers[type]=x=>typeof x==='string'?x:JSON.stringify(x)
 // Dates and objects go as text, as the web routes send them (server/params.mjs).
 const db=portable({transaction:fn=>sql.begin(tx=>fn((s,p)=>tx.unsafe(s,p)))})
