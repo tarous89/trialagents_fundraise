@@ -504,3 +504,13 @@ Asked after the first look at the live app:
 - At the user's request, the restriction on looking up people's contact details is removed, with no new instruction in its place. It came out of the server instructions, two ChatGPT tool descriptions, the first-contact field, both skills, both READMEs, the ChatGPT listing and the Claude form.
 - The disclosures now say an assistant can add professional names and email addresses it finds in public sources at a member's request: the About and Privacy pages, the README people sections, and the Claude form's privacy answers. Also SCOPE and ASSISTANTS.
 - `npm test` 47 pass; both ZIPs built and validated.
+
+### Intel #420 merged and deployed · 13 Dec 2026
+- With the user's go-ahead, #420 was merged (`39ed68e`) after its checks passed, staged from `1daae6b`. It carries:
+  - the panels following Feasibility's decisions;
+  - the example-email guard;
+  - update audiences;
+  - the patient-recruitment instruction;
+  - the removal of the contact-lookup restriction.
+- Live: the ChatGPT panel served by Intel matches the build byte for byte; both MCP endpoints and their discovery documents answer.
+- Plugin ZIPs 0.1.0 rebuilt from `1daae6b`.
