@@ -236,7 +236,7 @@ Attachments are downloaded only from ChatGPT's file store (`*.oaiusercontent.com
 
 ## Reviewer account
 
-One TrialAgents account for both directories, on Premium, whose workspace has the Lumen Bio example data as seeded: Fjord Bio Fund and Tidewater Capital are not in the list, there is no Leads segment and no First call status, Halden Bio Partners has returned its CDA for Series A diligence and it is not final, and Series A diligence has views, downloads, shares ending within days and an open question about the CDMO. The example documents hold placeholder pages only, so no case asks for their content. The example data never emails anyone. The cases change it, so after rehearsing start from a new account (the example data cannot be re-seeded in a workspace). The activity log keeps the rehearsal's entries; that is expected.
+One TrialAgents account for both directories, on Premium, whose workspace has the Lumen Bio example data as seeded (details in `docs/CLAUDE-SUBMISSION.md` › Reviewer account): Series A targets with Northpeak (Due diligence, CDA final), Halden (In talks, CDA returned) and Aster (Prospect); the Q3 2026 investor update as the last one sent to the Board, with the Q4 2026 board pack still a draft; PDFs of the board pack, September board minutes, pre-IND minutes and cap table; no Fjord Bio Fund, Tidewater Capital or Board Q1 2027. The example data never emails anyone, including a room or update of your own sent to its people. The cases add records, so after rehearsing start from a new account (the example data cannot be re-seeded in a workspace). The activity log keeps the rehearsal's entries; that is expected.
 
 ## Known limits of this release
 

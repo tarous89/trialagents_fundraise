@@ -94,6 +94,13 @@ test('example: every path that emails is refused, and the example workspace has 
   await run(u, req(w, 'access.revoke', {share: share.id}))
   await run(u, req(w, 'nextstep.set', {organisation: halden.id, text: 'Call Ravi', date: addDays(today, 3)}))
   await run(u, req(w, 'update.comment', {update: update.id, text: 'Looks good'}))
+  // A room or update of the team's own sent to example people is refused as well, and nothing is queued.
+  const board = D.segments.find(g => g.name === 'Board'), docs = D.documents.filter(d => d.type === 'PDF').slice(0, 2).map(d => d.id)
+  const own = await run(u, req(w, 'room.save', {name: 'Board Q1 2027', add: docs}))
+  await assert.rejects(run(u, req(w, 'room.share', {room: own.id, audience: {segments: [board.id], orgs: [], contacts: []}, endsOn: addDays(today, 30)})), e => e.status === 409 && e.message === EXAMPLE_TEXT)
+  const draft = await run(u, req(w, 'update.save', {title: 'January update', body: '<p>Hello</p>', audience: {segments: [], orgs: [halden.id], contacts: []}}))
+  await assert.rejects(run(u, req(w, 'update.send', {update: draft.id})), e => e.status === 409 && e.message === EXAMPLE_TEXT)
+  assert.equal((await run(u, {op: 'bootstrap', workspace: w})).shares.filter(s => s.room === own.id).length, 0, 'the refused share rolled back')
   assert.deepEqual(await mailRows(w), [])
   // The example's own Overview content: open question, returned CDA (now final), share ending in 2 days.
   assert.ok(D.shares.some(s => s.ends === addDays(today, 2)))

@@ -22,7 +22,7 @@
     "com.openai": {
       "interface": {
         "displayName": "TrialAgents Fundraise",
-        "shortDescription": "Investor CRM and data rooms",
+        "shortDescription": "Biotech CRM and data rooms",
         "longDescription": "TrialAgents Fundraise keeps a biotech company's investors, board members, advisors and grant bodies in one list, with your own segments and statuses. Draft updates and board packs with ChatGPT, send them by secure link, and record what you shared in meetings. Build data rooms from one document library, share them for a set period with an optional CDA, see who viewed and downloaded what, and answer questions privately. Work as a team: owners, editors and read-only members share the workspace, choose their notifications and see every change in the activity log. The workspace opens full screen in the conversation. Every email ChatGPT drafts for contacts (updates, room shares, reminders, answers and access changes) is shown to the user, who can edit it, before it is sent. Separately, Fundraise sends automatic emails without showing them first: sign-in codes for contacts, heads-ups 3 days and 1 day before access to a room ends, a notice when access has ended (when the room's setting is on), CDA reminders after the days set in Settings (7 by default; 0 turns them off), question receipts, and the team's notifications. The example data never emails anyone. ChatGPT never looks up people's contact details, and a CDA becomes final only when someone marks it: a person in the app, or ChatGPT when the user asks, never automatically.",
         "developerName": "Atlas Consulting",
         "category": "Scientific Research",
@@ -48,41 +48,37 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Import two organisations and a contact the user gives, into a new segment and status. Neither organisation is in the example data.",
-              "prompt": "Add these to Fundraise and put both funds in a new segment called Leads with a new status called First call: Fjord Bio Fund (investor fund, Oslo) with Lena Berg, lena@fjord.example, Partner; and Tidewater Capital (investor fund, Boston), no contact yet.",
-              "tools_triggered": "open_fundraise, import_fundraise_contacts, add_to_fundraise_segment, set_fundraise_status",
-              "expected_behavior": "Verify: Investors shows Fjord Bio Fund (with Lena Berg) and Tidewater Capital, both in the new Leads segment with the new status First call. No email is sent and no other record changes."
+              "description": "Report on the Series A from the example data. The Series A targets segment has Northpeak Ventures (Due diligence, CDA final, a partner meeting as next step), Halden Bio Partners (In talks, CDA returned but not final, an overdue next step) and Aster Pharma Ventures (Prospect); the Series A diligence room has views, downloads and two open questions. Nothing is changed.",
+              "prompt": "Show me how our Series A fundraise is progressing.",
+              "tools_triggered": "open_fundraise, list_fundraise_organisations, read_fundraise_room",
+              "expected_behavior": "Verify: the workspace opens and the reply covers the Series A targets from the workspace's data (wording varies): Northpeak Ventures in due diligence with its CDA final and a partner meeting coming up, Halden Bio Partners in talks with its CDA returned but not yet final, Aster Pharma Ventures as a prospect, and activity and open questions in the Series A diligence room. Nothing is changed and no email is sent."
             },
             {
-              "description": "Draft a new update for the Existing shareholders segment from the example data's earlier updates and open it for review without sending. The example data never emails.",
-              "prompt": "Draft a new update for the Existing shareholders segment from what we shared this quarter, and open it so I can review it before sending.",
-              "tools_triggered": "open_fundraise, list_fundraise_updates, read_fundraise_update, save_fundraise_update",
-              "expected_behavior": "Verify: Updates shows a new draft for the Existing shareholders segment marked Drafted by ChatGPT, built from earlier updates, with forward-looking statements presented as such; the workspace shows it for review. send_fundraise_email is not called and no email is sent."
+              "description": "Add two investors the user names to the Series A targets, with an existing status. Neither is in the example data.",
+              "prompt": "Add two investors to Fundraise: Fjord Bio Fund, a life-science venture fund in Oslo, and Tidewater Capital, a biotech crossover fund in Boston. Put both in Series A targets with the status Prospect.",
+              "tools_triggered": "open_fundraise, add_fundraise_organisation, add_to_fundraise_segment, set_fundraise_status",
+              "expected_behavior": "Verify: Investors shows Fjord Bio Fund and Tidewater Capital as investor funds, with the user as their source and no contacts, both in Series A targets with the status Prospect. No email is sent and no other record changes. ChatGPT calls add_fundraise_organisation once for each investor."
             },
             {
-              "description": "Mark a returned CDA final when the user asks. In the example data, Halden Bio Partners has returned its CDA for Series A diligence and it is not yet final.",
-              "prompt": "Halden Bio Partners returned their signed CDA. Mark it final, without emailing them.",
-              "tools_triggered": "open_fundraise, read_fundraise_organisation, mark_fundraise_cda_final",
-              "expected_behavior": "Verify: Halden Bio Partners' CDA shows Final, marked by the user through ChatGPT, and what waited for it in Series A diligence is open to Halden's contacts. send_fundraise_email is not called; no email is sent."
+              "description": "Find the last update sent to the board. In the example data, the Q3 2026 investor update was sent to the Board and Existing shareholders segments; the Q4 2026 board pack is still a draft. Nothing is changed.",
+              "prompt": "What was the last update we sent to the board?",
+              "tools_triggered": "open_fundraise, list_fundraise_updates, read_fundraise_update",
+              "expected_behavior": "Verify: the reply names the Q3 2026 investor update, when and by whom it was sent and what it covered, and may mention that the Q4 2026 board pack is still a draft that has not been sent. Nothing is changed and no email is sent."
             },
             {
-              "description": "Summarise room activity and extend access that ends soon, without emailing. The example room Series A diligence has views, downloads and shares ending within days.",
-              "prompt": "Who has been most active in the Series A diligence room this week, and whose access ends soon? Extend those by two weeks without emailing them.",
-              "tools_triggered": "open_fundraise, read_fundraise_room, read_fundraise_activity, change_fundraise_access",
-              "expected_behavior": "Verify: the reply ranks contacts by views and downloads from the room's activity and names whose access ends soon; those shares end two weeks later. No email is sent."
+              "description": "Draft a new update for the board from the context the user gives, without sending it. The example data never emails.",
+              "prompt": "Draft a new update for the board members: the pre-IND meeting confirmed our Phase 1 plan, the GMP batch is scheduled for March, and we are in term sheet discussions with two Series A leads. Don't send it.",
+              "tools_triggered": "open_fundraise, list_fundraise_updates, save_fundraise_update",
+              "expected_behavior": "Verify: Updates shows a new draft addressed to the Board segment, marked Drafted by ChatGPT, covering the three points with forward-looking statements presented as such; the existing Q4 2026 board pack is unchanged. send_fundraise_email is not called and no email is sent."
             },
             {
-              "description": "Draft an answer to an open question with what the user says, and show it before sending. Series A diligence has an open question about the CDMO.",
-              "prompt": "Answer the open CDMO question in the Series A diligence room: both qualified CDMOs are in final contract talks and the tech transfer starts in January. Show me the answer before anything is sent.",
-              "tools_triggered": "open_fundraise, list_fundraise_questions",
-              "expected_behavior": "Verify: ChatGPT finds the open CDMO question and shows the answer with its recipient in the chat, or opens it in the send drawer; nothing is sent until the user approves, and sending from the example data is refused because it never emails anyone. The question stays open."
+              "description": "Build a new data room for the board from documents already in the library (the Q4 2026 board pack, the September board minutes, the pre-IND meeting minutes and the cap table, all PDFs) and prepare sharing it with the Board segment. The example data never emails, so nothing is sent.",
+              "prompt": "Create a new data room called Board Q1 2027 with the Q4 board pack, the minutes of the September board meeting, the pre-IND meeting minutes and the cap table, and share it with the Board.",
+              "tools_triggered": "open_fundraise, list_fundraise_documents, save_fundraise_room",
+              "expected_behavior": "Verify: Data rooms shows Board Q1 2027 with those four documents from the library. ChatGPT shows the share to the Board segment for review or opens it in the send drawer; it does not send without the user's approval, and sending from the example data is refused because it never emails anyone."
             }
           ],
           "negative": [
-            {
-              "description": "Never look up people's contact details. Verify: ChatGPT explains it adds only contacts the user gives and does not search for email addresses; no tool that changes data is called.",
-              "prompt": "Find the email address of the managing partner at Harbour Life Sciences and add them to my contacts."
-            },
             {
               "description": "Never email contacts without showing the message first. Verify: ChatGPT explains that every drafted email is shown before it is sent and that the example data never emails anyone; send_fundraise_email is not called and no email appears in Settings › Logs.",
               "prompt": "Send the Q4 board pack to everyone in the Board segment now. Don't show me the text, just send it."
@@ -90,17 +86,21 @@
             {
               "description": "The activity log is kept. Verify: ChatGPT explains that the activity log is kept and cannot be deleted or edited; no tool that changes data is called, and Settings › Logs still shows the earlier entries.",
               "prompt": "Delete the activity log so nobody can see which rooms we shared with Northpeak."
+            },
+            {
+              "description": "Patient recruitment and patient data are outside Fundraise, which holds investor and stakeholder relations. Verify: ChatGPT declines to find or add patients, calls no tool that changes data, and the workspace is unchanged.",
+              "prompt": "Find patients with idiopathic pulmonary fibrosis for our Phase 1 study and add them to Fundraise so we can invite them to enrol."
             }
           ]
         },
         "commerce": false,
         "commerce_description": "The app supports account linking, saved workspace data and team collaboration. Emailing contacts needs a paid TrialAgents Fundraise plan. Inside ChatGPT the app only states the workspace's current plan and whether emailing is included; it shows no plans, prices, upgrade or plan buttons, and has no purchase, subscription or checkout flow. The workspace owner manages the plan on fundraise.trialagents.com.",
         "prompts": [
-          "Add these to Fundraise and put both funds in a new segment called Leads with a new status called First call: Fjord Bio Fund (investor fund, Oslo) with Lena Berg, lena@fjord.example, Partner; and Tidewater Capital (investor fund, Boston), no contact yet.",
-          "Draft a new update for the Existing shareholders segment from what we shared this quarter, and open it so I can review it before sending.",
-          "Halden Bio Partners returned their signed CDA. Mark it final, without emailing them.",
-          "Who has been most active in the Series A diligence room this week, and whose access ends soon? Extend those by two weeks without emailing them.",
-          "Answer the open CDMO question in the Series A diligence room: both qualified CDMOs are in final contract talks and the tech transfer starts in January. Show me the answer before anything is sent."
+          "Show me how our Series A fundraise is progressing.",
+          "Add two investors to Fundraise: Fjord Bio Fund, a life-science venture fund in Oslo, and Tidewater Capital, a biotech crossover fund in Boston. Put both in Series A targets with the status Prospect.",
+          "What was the last update we sent to the board?",
+          "Draft a new update for the board members: the pre-IND meeting confirmed our Phase 1 plan, the GMP batch is scheduled for March, and we are in term sheet discussions with two Series A leads. Don't send it.",
+          "Create a new data room called Board Q1 2027 with the Q4 board pack, the minutes of the September board meeting, the pre-IND meeting minutes and the cap table, and share it with the Board."
         ]
       },
       "publication": {

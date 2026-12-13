@@ -144,7 +144,7 @@ As Feasibility: *Open app* only in the header (`https://fundraise.trialagents.co
 ## Listing copy
 
 - **Name:** TrialAgents Fundraise
-- **Subtitle (≤ 30):** Investor CRM and data rooms
+- **Subtitle (≤ 30):** Biotech CRM and data rooms
 - **Description:** "TrialAgents Fundraise keeps a biotech company's investors, board members, advisors and grant bodies in one list, with your own segments and statuses. Draft updates and board packs with the assistant, send them by secure link, and record what you shared in meetings. Build data rooms from one document library, share them for a set period with an optional CDA, see who viewed and downloaded what, and answer questions privately."
 - **Prompts (3):** "Import this investor list and put the funds that led seed rounds in a Leads segment." · "Draft the Q4 update for the Board segment from what we shared this quarter." · "Who has been most active in the Series A diligence room this week, and whose access ends soon?"
 

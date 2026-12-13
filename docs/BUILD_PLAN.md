@@ -486,3 +486,16 @@ Asked after the first look at the live app:
   - the ChatGPT panel test asserts no `window.openai`.
 - A web test that clicked a hover-only pen could miss when the suite was loaded; it now retries until the editor opens.
 - `npm test` 45 pass; both ZIPs built and validated.
+
+### Review cases rewritten · 13 Dec 2026
+- The subtitle and tagline are now "Biotech CRM and data rooms".
+- Positive cases, on the example data:
+  - Series A progress;
+  - adding Fjord Bio Fund and Tidewater Capital to Series A targets as Prospect;
+  - the last update sent to the board (Q3 2026 investor update);
+  - a new board update drafted from the user's three points;
+  - a new room, Board Q1 2027, from four library PDFs, with its share to the Board prepared but not sent.
+- Negative cases: sending without showing the text; deleting the log; recruiting patients (new, replacing the contact lookup). The instructions and both skills now say Fundraise does not recruit patients or hold patient data.
+- Found while checking case 5: a room or update of the team's own sent to example people queued email to the example's addresses. `queueMail` now refuses any mail to an example contact (409, the example text), and the whole operation rolls back. Tested in `tests/server.test.mjs`.
+- `read_fundraise updates` and `list_fundraise_updates` now give each update's audience by name, as ASSISTANTS.md specifies, so "what did the board get" is answered from the list.
+- New `tests/review-cases.test.mjs` runs each case's tool calls on fresh example data for both hosts. `npm test` 47 pass; both ZIPs built and validated.

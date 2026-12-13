@@ -37,6 +37,9 @@ export async function audit(q, w, u, source, action, target, details = {}, refs 
     [w, u.id, u.name ?? person(u), source, action, target ?? null, refs.org ?? null, refs.contact ?? null, refs.room ?? null, json(details), Boolean(refs.example)])
 }
 export async function queueMail(q, w, row) {
+  // The example data never emails anyone, whichever path reaches it: a room or update of the team's own sent to an example
+  // segment, organisation or contact is refused here, and the whole operation rolls back with it.
+  if (row.contact && (await q('SELECT example FROM fundraise.contact WHERE workspace_id=$1 AND id=$2', [w, row.contact]))[0]?.example) throw Object.assign(new Error(EXAMPLE_TEXT), {status: 409})
   await q(`INSERT INTO fundraise.mail(id,workspace_id,template,recipient,context,dedupe,category,user_id,share_id,update_id,contact_id,room_id,organisation_id,token,invitation_id,automatic,due_at)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,coalesce($17::timestamptz,now())) ON CONFLICT(dedupe) DO NOTHING`,
     [randomUUID(), w, row.template, row.to, json(row.context), row.dedupe ?? randomUUID(), row.category ?? null, row.userId ?? null, row.share ?? null, row.update ?? null,
