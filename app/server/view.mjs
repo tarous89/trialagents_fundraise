@@ -139,7 +139,7 @@ export function viewer(db, {origin = 'https://fundraise.trialagents.com', secret
           if (first) {
             await audit(w, emails, 'room.opened', r.id, {room: r.name}, {name: nameOf(s.body), room: r.id, contact: s.contact_id, org: s.organisation_id, example: r.example})
             const o = s.organisation_id && await one(q, 'SELECT body FROM fundraise.organisation WHERE workspace_id=$1 AND id=$2', [w, s.organisation_id])
-            await mailTeam(w, 'teamFirstOpen', 'firstOpen', {asked: nameOf(s.body), contactOrg: o?.body.name || 'individual', room: r.name, link: appLink(w, 'room-' + r.id + '-activity')}, {room: r.id, org: s.organisation_id, example: r.example})
+            await mailTeam(w, 'teamFirstOpen', 'firstOpen', {asked: nameOf(s.body), contactOrg: o?.body.name || 'individual', room: r.name, link: appLink(w, 'room/' + r.id + '/activity')}, {room: r.id, org: s.organisation_id, example: r.example})
           }
           const versions = new Map((await q('SELECT v.document_id,v.n,v.at,f.type,f.size FROM fundraise.document_version v JOIN fundraise.file f ON f.workspace_id=v.workspace_id AND f.id=v.file_id WHERE v.workspace_id=$1 AND v.document_id=ANY($2::uuid[])', [w, its.map(i => i.document_id)]))
             .map(v => [v.document_id + ':' + v.n, v]))
@@ -266,7 +266,7 @@ export function viewer(db, {origin = 'https://fundraise.trialagents.com', secret
           const returned = {at: now.toISOString(), by: nameOf(x.s.body), side: 'contact', document: doc}
           await q('INSERT INTO fundraise.cda(workspace_id,holder,sent_at,returned) VALUES($1,$2,now(),$3) ON CONFLICT(workspace_id,holder) DO UPDATE SET returned=excluded.returned', [w, h, json(returned)])
           await q("DELETE FROM fundraise.mail WHERE workspace_id=$1 AND sent_at IS NULL AND template='roomCdaReminder' AND context->>'holder'=$2", [w, h])
-          await mailTeam(w, 'teamCdaReturned', 'cda', {asked: nameOf(x.s.body), contactOrg: holderName, link: appLink(w, 'room-' + x.r.id + '-people')}, {room: x.r.id, org: x.contact.organisation_id, example: x.r.example})
+          await mailTeam(w, 'teamCdaReturned', 'cda', {asked: nameOf(x.s.body), contactOrg: holderName, link: appLink(w, 'room/' + x.r.id + '/people')}, {room: x.r.id, org: x.contact.organisation_id, example: x.r.example})
           await audit(w, emails, 'cda.returned', h, {room: x.r.name, holder: holderName}, refs)
           return {status: 'Returned'}
         }
@@ -288,7 +288,7 @@ export function viewer(db, {origin = 'https://fundraise.trialagents.com', secret
           // The receipt follows from what was already shared, so it goes on any plan.
           await mailContact(w, {template: 'questionReceipt', to: x.s.body.email, share: x.s.id, contact: x.s.contact_id, room: x.r.id, token: x.s.token,
             context: {org: company, user: x.s.by_name, userEmail: x.s.by_email, contact: asker, room: x.r.name, question: input.text.trim(), link: viewerLink(linkToken(secret, w, 'share', x.s.id, x.s.nonce)), automatic: true}}, x.r.example)
-          await mailTeam(w, 'teamQuestion', 'question', {asked: asker, room: x.r.name, question: input.text.trim(), doc: docName, link: appLink(w, 'room-' + x.r.id + '-questions')}, {room: x.r.id, org: x.s.organisation_id, example: x.r.example})
+          await mailTeam(w, 'teamQuestion', 'question', {asked: asker, room: x.r.name, question: input.text.trim(), doc: docName, link: appLink(w, 'room/' + x.r.id + '/questions')}, {room: x.r.id, org: x.s.organisation_id, example: x.r.example})
           await audit(w, emails, 'question.asked', id, {room: x.r.name, question: input.text.trim(), document: docName || undefined}, {name: asker, room: x.r.id, contact: x.s.contact_id, org: x.s.organisation_id, example: x.r.example})
           return {id}
         }
@@ -317,7 +317,7 @@ export function viewer(db, {origin = 'https://fundraise.trialagents.com', secret
             [w, sid, x.r.id, c.id, x.s.id, hash(token), nonce, 'viewer', asker, x.s.by_email, R.dayOf(x.s.ends_on), x.r.example])
           await mailContact(w, {template: 'colleagueAdded', to: c.body.email, share: sid, contact: c.id, room: x.r.id, org: c.organisation_id, token: hash(token),
             context: {org: ws.org_name || ws.title, user: x.s.by_name, userEmail: x.s.by_email, contact: nameOf(c.body), asked: asker, room: x.r.name, until: day(x.s.ends_on), link: viewerLink(token)}}, x.r.example)
-          await mailTeam(w, 'teamColleague', 'colleague', {asked: asker, colleague: nameOf(c.body), room: x.r.name, link: appLink(w, 'room-' + x.r.id + '-people')}, {room: x.r.id, org: c.organisation_id, example: x.r.example})
+          await mailTeam(w, 'teamColleague', 'colleague', {asked: asker, colleague: nameOf(c.body), room: x.r.name, link: appLink(w, 'room/' + x.r.id + '/people')}, {room: x.r.id, org: c.organisation_id, example: x.r.example})
           await audit(w, emails, 'colleague.added', x.r.id, {room: x.r.name, colleague: nameOf(c.body)}, {name: asker, room: x.r.id, contact: c.id, org: c.organisation_id, example: x.r.example})
           return {share: sid, until: R.dayOf(x.s.ends_on)}
         }

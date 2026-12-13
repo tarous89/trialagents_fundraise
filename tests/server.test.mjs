@@ -437,7 +437,7 @@ test('questions: assign, answer to the asker and their colleagues, close; the lo
   const n = Number((await pg.query('SELECT count(*) AS n FROM fundraise.audit WHERE workspace_id=$1 AND example', [w])).rows[0].n)
   assert.ok(n > 10)
   const logs = await run(u, {op: 'logs', workspace: w, input: {}})
-  assert.equal(logs.entries.length, 10); assert.ok(logs.pages > 1); assert.ok(logs.entries.every(e => !e.action.endsWith('.example')))
+  assert.equal(logs.entries.length, 10); assert.ok(logs.pages > 1); assert.ok(logs.entries.every(e => !['room', 'cda', 'update', 'segment', 'status', 'document', 'example-data'].includes(e.action)))
   const byRoom = await run(u, {op: 'logs', workspace: w, input: {room: X.room, page: 1}})
   assert.ok(byRoom.total > 0 && byRoom.entries.every(e => e.room_id === X.room))
   const page2 = await run(u, {op: 'logs', workspace: w, input: {page: 2}})

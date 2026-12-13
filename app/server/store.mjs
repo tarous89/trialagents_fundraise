@@ -64,10 +64,10 @@ async function ensureHome(q, u, source, opts) {
   return inserted?.id ?? (await one(q, 'SELECT id FROM fundraise.workspace WHERE owner_id=$1', [u.id])).id
 }
 
-const readOps = new Set(['bootstrap', 'list.more', 'organisation.read', 'contact.read', 'update.read', 'room.read', 'activity.list', 'activity.latest', 'document.ticket',
+const readOps = new Set(['bootstrap', 'list.more', 'file.ticket', 'organisation.read', 'contact.read', 'update.read', 'room.read', 'activity.list', 'activity.latest', 'document.ticket',
   'screen.save', 'screen.read', 'logs', 'team.list', 'billing.checkout', 'billing.portal', 'upload.check'])
 const ownerOps = new Set(['settings.save', 'example.remove', 'team.invite', 'team.revoke', 'team.member', 'team.list', 'billing.checkout', 'billing.portal'])
-const anyMemberOps = new Set(['bootstrap', 'list.more', 'organisation.read', 'contact.read', 'update.read', 'room.read', 'activity.list', 'activity.latest', 'document.ticket',
+const anyMemberOps = new Set(['bootstrap', 'list.more', 'file.ticket', 'organisation.read', 'contact.read', 'update.read', 'room.read', 'activity.list', 'activity.latest', 'document.ticket',
   'screen.save', 'screen.read', 'logs', 'preferences.save'])
 // Everything that emails a contact, in one place: always for these, and for the others whenever they are asked to email.
 const SEND_OPS = new Set(['update.send', 'room.share', 'room.remind', 'room.notify', 'question.answer'])
@@ -179,7 +179,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
           if (due > now) await mailShare('accessEnding', r, s, {automatic: true, days: n, until_on: ends}, {automatic: true, due, dedupe: 'ending:' + s.id + ':' + ends + ':' + n})
         }
         const after = new Date(R.addDays(ends, 1) + 'T08:00:00Z')
-        await mailTeam('teamAccessEnded', 'accessEnded', {room: r.name, roomId: r.id, date: ends, items: [], link: appLink(w, 'room-' + r.id + '-people'), automatic: true},
+        await mailTeam('teamAccessEnded', 'accessEnded', {room: r.name, roomId: r.id, date: ends, items: [], link: appLink(w, 'room/' + r.id + '/people'), automatic: true},
           {dedupe: 'ended:' + r.id + ':' + ends, due: after, automatic: true, example: r.example, room: r.id})
       }
       // The CDA reminder: cdaRemindDays after the holder's CDA was first sent, while it is neither returned nor final, to each of
@@ -204,7 +204,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
         if (!n?.date || !o.owner || o.archived_at) return
         const due = new Date(n.date + 'T08:00:00Z')
         if (due <= now) return
-        await mailTeam('teamNextStep', 'nextStep', {step: n.text, contactOrg: o.body.name, date: n.date, link: appLink(w, 'org-' + o.id), automatic: true},
+        await mailTeam('teamNextStep', 'nextStep', {step: n.text, contactOrg: o.body.name, date: n.date, link: appLink(w, 'org/' + o.id), automatic: true},
           {only: o.owner, dedupe: 'next:' + o.id + ':' + n.date + ':' + hash(n.text).slice(0, 8), due, automatic: true, example: o.example, org: o.id})
       }
 
@@ -365,6 +365,11 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
             const v = await one(q, 'SELECT v.*,f.type,f.name AS file_name FROM fundraise.document_version v JOIN fundraise.file f ON f.workspace_id=v.workspace_id AND f.id=v.file_id WHERE v.workspace_id=$1 AND v.document_id=$2 AND v.n=$3', [w, d.id, n])
             const purpose = input.purpose === 'view' ? 'view' : 'download'
             return {ticket: ticket(contextKey, {workspace: w, file: v.file_id, purpose, who: 'm:' + user.id, name: d.name}), type: v.type, name: d.name}
+          }
+          // Any other file of the workspace the team can see: an organisation's private files, files of questions and answers.
+          case 'file.ticket': {
+            const f = await fileRow(input.file)
+            return {ticket: ticket(contextKey, {workspace: w, file: f.id, purpose: input.purpose === 'view' && viewableType(f.type) ? 'view' : 'download', who: 'm:' + user.id, name: f.name}), type: f.type, name: f.name}
           }
           case 'activity.latest': return {latest: (await one(q, 'SELECT max(id)::text AS id FROM fundraise.audit WHERE workspace_id=$1', [w]))?.id ?? '0'}
           // What an assistant panel shows, per person and panel, so the assistant can read the screen. Kept a day.
@@ -721,7 +726,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
           check(title(input.text, 4000), 'Write a comment first')
           const c = {id: randomUUID(), by: me.name, byId: me.id, at: now.toISOString(), text: input.text.trim(), resolved: false}
           await q('UPDATE fundraise.investor_update SET comments=comments||$3::jsonb WHERE workspace_id=$1 AND id=$2', [w, u.id, json([c])])
-          if (u.author && u.author !== user.id) await mailTeam('teamComment', 'comment', {update: u.title || 'Untitled draft', question: c.text, asked: me.name, link: appLink(w, 'update-' + u.id)}, {only: u.author, example: u.example})
+          if (u.author && u.author !== user.id) await mailTeam('teamComment', 'comment', {update: u.title || 'Untitled draft', question: c.text, asked: me.name, link: appLink(w, 'update/' + u.id)}, {only: u.author, example: u.example})
           await A(op, u.id, {title: u.title, text: c.text}, {example: u.example}); result = {id: c.id}; break
         }
         case 'update.resolve': {
@@ -1134,7 +1139,7 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
             const to = input.assignee ? (await memberRows()).find(x => x.user_id === input.assignee) : null
             check(!input.assignee || to, 'Choose a team member')
             await q('UPDATE fundraise.question SET assignee=$3 WHERE workspace_id=$1 AND id=$2', [w, qn.id, to?.user_id ?? null])
-            if (to && to.user_id !== user.id && !qn.answer) await mailTeam('teamQuestion', 'question', {asked: qn.asked_by, room: r.name, question: qn.text, link: appLink(w, 'room-' + r.id + '-questions')}, {only: to.user_id, example: r.example})
+            if (to && to.user_id !== user.id && !qn.answer) await mailTeam('teamQuestion', 'question', {asked: qn.asked_by, room: r.name, question: qn.text, link: appLink(w, 'room/' + r.id + '/questions')}, {only: to.user_id, example: r.example})
             await A(op, qn.id, {room: r.name, assignee: to?.display_name ?? ''}, refs); break
           }
           if (op === 'question.close') {

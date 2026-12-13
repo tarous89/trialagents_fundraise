@@ -1,0 +1,16 @@
+/* Production additions to the prototype's styles (prototype/src/fundraise.css): real PDF pages and images in the viewer,
+   the account frame, version actions, the contact's welcome text, and the in-page confirmation dialog. */
+.v-page.pdf,.v-page.img{padding:0;aspect-ratio:auto;width:min(860px,100%)}
+.v-page.pdf canvas{display:block;width:100%;height:auto}
+.v-page.img img{display:block;max-width:100%;height:auto;margin:0 auto}
+.v-page .v-pageno{position:absolute;bottom:8px;right:12px;color:#8b97a3;font-size:12px;background:#ffffffcc;padding:1px 6px;border-radius:6px}
+.v-until{flex-wrap:wrap}.v-until small{flex-basis:100%}
+.v-welcome{color:#46564e;font-size:15px;line-height:1.55;margin:6px 0 0}.v-welcome p{margin:0 0 8px}
+.account-frame{display:block;width:100%;min-height:320px;border:0;background:transparent}
+.ver-row .ver-acts{margin-left:auto;display:flex;gap:10px}
+.file-chip .text-link{margin-left:6px}
+a.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+a.button.block{display:flex;width:100%}
+.confirm-dialog p{font-size:14px;line-height:1.5;margin:0 0 12px}
+@media(max-width:560px){.v-page.pdf,.v-page.img{min-height:0}}
+input[type=file][hidden]{display:none!important}

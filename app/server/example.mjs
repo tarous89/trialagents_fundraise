@@ -290,6 +290,6 @@ export async function seedExample(q, w, u, {today, assistant = 'Claude'}) {
   const SOURCE = {App: 'web', Contact: 'viewer', Claude: assistant, ChatGPT: assistant}
   for (const [date, who, source, action, text] of [...D.log].reverse())
     await q('INSERT INTO fundraise.audit(workspace_id,actor,actor_name,source,action,target,details,example,happened_at) VALUES($1,$2,$3,$4,$5,$6,$7,true,$8)', [w, source === 'Contact' ? 'contact' : u.id, person(who), SOURCE[source] || 'web',
-      action.toLowerCase() + '.example', null, json({text: text.replace('Maya Chen', owner)}), at(S(date), 12)])
+      action.toLowerCase().replace(/ /g, '-'), null, json({text: text.replace('Maya Chen', owner)}), at(S(date), 12)])
   return id
 }
