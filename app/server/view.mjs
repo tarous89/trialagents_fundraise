@@ -6,18 +6,17 @@
 //   matches a contact (or colleague) with an open share. Neither is enough alone.
 // What waits for the CDA is removed here, on the server: a locked document is returned as its name and folder only.
 // view(ctx, request) -> {result, cookie?}; ctx = {cookie, account: {id, email} | null, ip}.
-import {randomBytes, randomUUID, createHash} from 'node:crypto'
+import {randomBytes, randomUUID} from 'node:crypto'
 import * as R from './rules.mjs'
 import {holderOf, accessOfRows, openAccess, cdaOf} from './model.mjs'
 import {linkToken, hash, queueMail, day, DEV_SECRET} from './store.mjs'
 import {issueCode, checkCode, noteAttempt, startSession, sessionEmail, endSession} from './codes.mjs'
 import {ticket, viewableType, STAMP_MAX_BYTES} from './files.mjs'
-const {check, uuid, title, text, AX} = R
+const {check, uuid, title, AX} = R
 const one = async (q, s, p) => (await q(s, p))[0]
 const json = JSON.stringify
 const mask = e => String(e).replace(/^(.)[^@]*(@.*)$/, (m, a, b) => a + '•••' + b)
 const nameOf = b => [b.firstName, b.lastName].filter(Boolean).join(' ')
-const iso = v => v ? new Date(v).toISOString() : null
 const VISIT_GAP_MS = 30 * 60 * 1000, HEARTBEAT_MAX = 15
 
 export function viewer(db, {origin = 'https://fundraise.trialagents.com', secret = DEV_SECRET, contextKey = DEV_SECRET + '-files', now: clock = () => new Date()} = {}) {

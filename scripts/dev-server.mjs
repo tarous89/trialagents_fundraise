@@ -33,7 +33,7 @@ export async function startDevServer(port = 4317, {log = false} = {}) {
   const view = viewer(db, {origin, secret, contextKey})
   const hub = liveHub((channel, fn) => pg.listen(channel, fn))
   const mail = []
-  const timer = setInterval(() => deliverMail(db, async m => { mail.push(m) }, {origin}).catch(() => {}), 300)
+  const timer = setInterval(() => deliverMail(db, async m => { mail.push(m) }).catch(() => {}), 300)
   const userOf = req => {
     const email = /(?:^|;\s*)dev_user=([^;]+)/.exec(req.headers.cookie || '')?.[1]
     if (!email) return null

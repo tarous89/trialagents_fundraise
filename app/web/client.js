@@ -16,10 +16,13 @@ async function post(path, body) {
   return data
 }
 // Team members usually have an account and log in. Contacts never come here: the viewer page signs them in itself.
+// Intel's sign-in page returns only to a path and query, so the screen (the hash) waits in this tab until the app is back.
 function signIn() {
-  const back = location.pathname + location.search + location.hash
+  const back = location.pathname + location.search
+  try { if (location.hash.length > 1) sessionStorage.setItem('fundraise.return', location.hash) } catch {}
   location.assign('/auth?mode=login&fundraise=1' + (back !== '/' ? '&return=' + encodeURIComponent(back) : ''))
 }
+try { const h = sessionStorage.getItem('fundraise.return'); if (h) { sessionStorage.removeItem('fundraise.return'); if (location.hash.length < 2 && /^#[\w/%.=&-]+$/.test(h)) history.replaceState(null, '', location.pathname + location.search + h) } } catch {}
 const initials = n => String(n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()
 
 // The server's snapshot (store.mjs bootstrap) → the interface's model.

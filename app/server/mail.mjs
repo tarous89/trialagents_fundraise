@@ -18,7 +18,7 @@ export const LOGO = 'https://intel.trialagents.com/trialagents-mark-black.png'
 export const ADDRESS = 'fundraise@trialagents.com'
 const one = async (q, s, p) => (await q(s, p))[0]
 
-export async function deliverMail(db, send, {limit = 25, logo = LOGO, now = () => new Date(), origin = 'https://fundraise.trialagents.com'} = {}) {
+export async function deliverMail(db, send, {limit = 25, logo = LOGO, now = () => new Date()} = {}) {
   let sent = 0
   for (let i = 0; i < limit; i++) {
     const found = await db.transaction(async q => {

@@ -9,7 +9,7 @@ import * as R from './rules.mjs'
 import {snapshot, page, holderOf, accessOfRows, openAccess, orgOf, contactOf, updateOf, questionOf, shareOf, cdaOf} from './model.mjs'
 import {seedExample} from './example.mjs'
 import {ticket, viewableType} from './files.mjs'
-const {check, uuid, key, title, text, AX, AU, AC} = R
+const {check, uuid, title, text, AX, AU} = R
 
 // Records an assistant makes carry its name; its panel ("<assistant> workspace") is the person clicking.
 export const ASSISTANTS = ['ChatGPT', 'Claude']
