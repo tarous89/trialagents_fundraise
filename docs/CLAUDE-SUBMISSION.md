@@ -11,7 +11,7 @@ Submit only after the Intel and MCP pull requests are deployed and the real-host
 | Name | TrialAgents Fundraise |
 | Tagline | Investor CRM and data rooms |
 | Developer | Atlas Consulting |
-| Category | Business (else Productivity) |
+| Category | Scientific research (else Life sciences / Healthcare), as Feasibility, Outsource and Pipeline |
 | Website | https://fundraise.trialagents.com/about |
 | Support | https://fundraise.trialagents.com/support |
 | Privacy policy | https://fundraise.trialagents.com/privacy |
@@ -23,6 +23,8 @@ Submit only after the Intel and MCP pull requests are deployed and the real-host
 **Short description.** Investor and stakeholder relations for biotech and life-sciences companies: keep investors, board members, advisors and grant bodies in one list, draft and send updates, and share data rooms with CDAs, access periods and questions with your team in TrialAgents Fundraise.
 
 **Long description.** TrialAgents Fundraise keeps a biotech company's investors, board members, advisors and grant bodies in one list, with your own segments and statuses, in Claude and on fundraise.trialagents.com. Draft updates and board packs with Claude, send them by secure link, and record what you shared in meetings. Build data rooms from one document library, share them for a set period with an optional CDA, see who viewed and downloaded what, and answer questions privately. Work as a team with owners, editors and read-only members, and see every change in the activity log. The workspace opens in a panel beside the chat. Every email Claude drafts for contacts is shown to you, and can be edited, before it is sent. Separately, Fundraise sends automatic emails without showing them first: sign-in codes for contacts, heads-ups 3 days and 1 day before access to a room ends, a notice when access has ended (when the room's setting is on), CDA reminders after the days set in Settings (7 by default; 0 turns them off), question receipts, and the team's notifications. The example data never emails anyone. Claude never looks up people's contact details, drafts stay marked as drafted by Claude until a person saves them, and a CDA becomes final only when someone marks it: a person in the app, or Claude when you ask, never automatically.
+
+**Category justification (if asked).** Fundraise is built for biotech and life-sciences companies: investor updates and data rooms carry preclinical data, CMC plans, protocols and regulatory minutes for investors' scientific and technical diligence.
 
 **Pricing.** Keeping the list, drafting updates and building rooms are free. Emailing contacts (sending updates, sharing rooms, answers) and inviting team members need the Premium plan, bought on fundraise.trialagents.com. Claude shows only the workspace's plan and whether it includes emailing; there is no purchase flow in Claude.
 

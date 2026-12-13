@@ -1,7 +1,7 @@
 // Public listing, setup, support and legal pages for TrialAgents Fundraise, with the same structure as Feasibility's
 // feasibility-info pages. Served at fundraise.trialagents.com/<section> (proxy.ts rewrites /about, /connectors, /support,
 // /privacy and /terms here) without signing in; linked from both plugin manifests, the OAuth resource metadata and
-// Settings › App. Staged from tarous89/trialagents_fundraise (integration/intel-app/app).
+// Settings › Support inside the assistants. Staged from tarous89/trialagents_fundraise (integration/intel-app/app).
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -123,7 +123,7 @@ export default async function FundraiseInformation({ params }: PageProps) {
           ))}
           {/* The app is a route handler, not a Next page: load it in full. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/">Open TrialAgents Fundraise</a>
+          <a href="/">Open TrialAgents app</a>
         </nav>
       </article>
     </main>

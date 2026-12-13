@@ -475,3 +475,14 @@ Asked after the first look at the live app:
   - the example PDFs hold placeholder pages only, so case 5 answers the CDMO question with what the user says;
   - Northpeak's partner is already a contact, so negative case 1 names Harbour Life Sciences.
 - Each case's tool calls ran against the real handlers on fresh example data, for both hosts: imports into a new segment and status, a new draft, the CDA marked final without email, the activity read and a share extended without email, and the answer drawer opened (sending refused on the example).
+
+### Plugin checklist against Pipeline and Feasibility · 13 Dec 2026
+- `docs/PLUGIN-CHECKLIST.md`: how each product's plugins are built from its web app, how Claude and ChatGPT differ, and the fixes earlier reviews required, checked against Fundraise. Where Fundraise differed, Feasibility's decision was followed:
+  - Billing and Team open the website's Settings in a new tab inside both assistants;
+  - the plan gate there names no plan and has no button;
+  - Support has the Legal links, and Personal has "Password and sign-in";
+  - the category is Scientific Research;
+  - the public pages' footer reads "Open TrialAgents app";
+  - the ChatGPT panel test asserts no `window.openai`.
+- A web test that clicked a hover-only pen could miss when the suite was loaded; it now retries until the editor opens.
+- `npm test` 45 pass; both ZIPs built and validated.

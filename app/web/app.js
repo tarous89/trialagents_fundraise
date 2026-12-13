@@ -973,9 +973,11 @@ function planCard(pl) {
 }
 function planGate(what) {
   // Inside an assistant the plan is stated, never sold: the owner manages it on the website.
-  if (HOST) return drawer('Not included in this plan', '<p class="drawer-lead">' + E(what) + ' This workspace’s plan does not include it. ' + (D.role === 'owner' ? 'You manage the plan on the website.' : 'The workspace owner manages the plan on the website.') + '</p>', D.role === 'owner' ? '<button type="button" data-open-web="setup/billing">Open Billing on the website</button>' : '');
+  // Inside an assistant no plan is named or offered, as in Feasibility's panels: what is not included, and who manages it.
+  if (HOST) return drawer('Not included in this plan', '<p class="drawer-lead">This workspace’s plan does not include emailing contacts: sending updates, sharing rooms, reminders, answers and access notices. Your list, documents, rooms and drafts stay available, and you can preview anything as a contact. ' + PLAN_OWNER + '</p>', '');
   drawer('This needs Premium', '<p class="drawer-lead">' + E(what) + ' Your list, documents, rooms and drafts stay free, and you can preview anything as a contact.</p><div class="plan-grid compact">' + planCard(PLANS[1]) + '</div>', '<button type="button" data-settings-go="Billing">See plans in Billing</button>');
 }
+const PLAN_OWNER = 'The workspace owner manages the plan in the Fundraise web app.';
 function renderSettings() {
   const tab = S.settingsTab, si = d => '<svg aria-hidden="true" fill="none" height="18" viewBox="0 0 24 24" width="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' + d + '"></path></svg>';
   const menu = '<div class="pipeline-settings"><nav class="settings-tabs" aria-label="Settings sections">' + SETTINGS.map(n => '<button type="button" data-settings-section="' + n + '" aria-pressed="' + (tab === n) + '" class="' + (tab === n ? 'active' : '') + '">' + si(SETTINGS_ICONS[n]) + n + '</button>').join('') + '</nav></div>';
@@ -986,9 +988,14 @@ function renderSettings() {
     if (!S.account) { S.account = {}; C.query('account.read').then(x => { S.account = x; render(); }, e => notify(e.message, true)); }
     const x = S.account;
     body = panel('Your details', '<form class="pad gearform" data-save-account>' + field('First name', '<input name="first" value="' + E(x.firstName || '') + '" required>') + field('Last name', '<input name="last" value="' + E(x.lastName || '') + '" required>') +
-      field('Organization', '<input name="org" value="' + E(x.organization || '') + '">') + '<p class="muted">Signed in as ' + E(x.email || D.user.email) + '. Your password and email change on the website.</p><button class="primary">Save</button></form>');
+      field('Organization', '<input name="org" value="' + E(x.organization || '') + '">') + '<p class="muted">Signed in as ' + E(x.email || D.user.email) + '.</p><button class="primary">Save</button></form>') +
+      panel('Password and sign-in', '<div class="pad"><p class="drawer-lead">Change your password or email on the website.</p><button type="button" data-open-web="setup/personal">Open on fundraise.trialagents.com</button></div>');
   }
-  if (tab === 'Support' && HOST) body = panel('Write to TrialAgents support', '<form class="pad gearform" data-send-support>' + field('Message', '<textarea name="message" rows="6" required></textarea>') + '<p class="muted">We answer at ' + E(D.user.email) + '.</p><button class="primary">Send</button></form>');
+  if (tab === 'Support' && HOST) {
+    const lk = (url, label) => '<button type="button" data-open-link="' + E(url) + '">' + E(label) + '</button>';
+    body = panel('Write to TrialAgents support', '<form class="pad gearform" data-send-support>' + field('Message', '<textarea name="message" rows="6" required></textarea>') + '<p class="muted">We answer at ' + E(D.user.email) + '.</p><button class="primary">Send</button></form>') +
+      panel('Legal', '<div class="pad"><p class="drawer-lead">TrialAgents policies for Fundraise.</p><div class="example-actions">' + lk('https://fundraise.trialagents.com/privacy', 'Privacy Policy') + lk('https://fundraise.trialagents.com/terms', 'Terms of Service') + lk('https://fundraise.trialagents.com/support', 'Help and support') + lk('mailto:contact@trialagents.com', 'contact@trialagents.com') + '</div></div>');
+  }
   if (tab === 'App') {
     const st = D.settings;
     body = panel('Sender', '<form class="pad gearform" data-save-sender>' + field('Company name', '<input name="org" value="' + E(st.sender) + '" placeholder="' + E(D.company) + '">') + '<p class="muted mail-from">Emails come from <strong>' + E(MAIL().senderName(st.sender, D.user.name)) + '</strong> &lt;' + MAIL().ADDRESS + '&gt;. Replies go to the team member who sent them.</p><button class="primary">Save</button></form>') +
@@ -1008,7 +1015,7 @@ function renderSettings() {
     if (!S.teamLoaded) { S.teamLoaded = true; C.team().then(render, e => notify(e.message, true)); }
     const owner = D.role === 'owner';
     const invite = !owner ? '<div class="pad"><p class="muted">The workspace owner invites team members.</p></div>' : paid() ? '<form class="pad gearform" data-invite>' + field('Email', '<input type="email" name="email" required>') + field('Access', '<select name="role"><option value="editor">Editor</option><option value="reader">Read only</option></select>') + '<div class="composer-row">' + previewLink('teamInvite') + '<button class="primary">Send invitation</button></div></form>'
-      : HOST ? '<div class="pad"><p>Inviting team members is not included in this workspace’s plan. The plan is managed on the website.</p></div>'
+      : HOST ? '<div class="pad"><p>Inviting editors and read-only members is not included in this workspace’s plan. ' + PLAN_OWNER + '</p></div>'
       : '<div class="pad"><p>Invite your team with Premium, €249 per month.</p><button class="primary" data-checkout>Upgrade · €249 / month</button></div>';
     body = panel('Members', '<div class="pad">' + D.team.map(m => '<div class="member-row">' + meta(m.name) + '<small class="muted">' + E(m.email) + '</small>' + (m.key === 'owner' ? '<span class="tag">Owner</span>' : owner ? '<select aria-label="Access" data-member="' + E(m.id) + '"><option value="editor"' + (m.key === 'editor' ? ' selected' : '') + '>Editor</option><option value="reader"' + (m.key === 'reader' ? ' selected' : '') + '>Read only</option><option value="remove">Remove member</option></select>' : '<span class="tag">' + E(m.role) + '</span>') + '</div>').join('') +
       (D.invitations || []).map(i => '<div class="member-row"><span class="meta"><span>' + E(i.email) + '</span></span><small class="muted">Invited as ' + E(i.role) + ' · until ' + dayY(i.expires) + '</small>' + (owner ? link('Revoke', 'data-invite-revoke="' + i.id + '"') : '') + '</div>').join('') +
@@ -1025,7 +1032,7 @@ function renderSettings() {
       panel('Audit history ' + (L ? '<span class="count">' + L.total + '</span>' : ''), !L ? '<p class="pad muted">Loading…</p>' : '<div class="log-list">' + (L.entries.map(e => '<div class="log-row"><small class="muted">' + dayY(e.happened_at.slice(0, 10)) + '</small><span>' + E(e.actor_name) + '</span>' + (['web', 'viewer', 'email', 'system'].includes(e.source) ? '<small class="muted">' + src(e.source) + '</small>' : tag(e.source, 'ai')) + '<strong>' + E(e.action) + '</strong><span>' + E(describe(e)) + '</span></div>').join('') || '<p class="pad muted">No entries match.</p>') + '</div>' +
         (L.pages > 1 ? '<nav class="pager" aria-label="Log pages">' + [...Array(L.pages)].map((_, i) => i + 1).filter(n => n === 1 || n === L.pages || Math.abs(n - L.page) <= 2).map(n => '<button type="button" data-log-page="' + n + '"' + (n === L.page ? ' class="on" aria-current="page"' : '') + '>' + n + '</button>').join('') + '</nav>' : ''), 'audit-panel');
   }
-  if (tab === 'Billing' && HOST) body = panel('Plan', '<div class="pad"><p class="drawer-lead">This workspace is on ' + (paid() ? 'Fundraise Premium' : 'Free') + '.</p><p>' + (paid() ? 'Its plan includes sharing rooms, sending updates and inviting your team.' : 'Its plan does not include emailing contacts or inviting your team.') + ' Plans are managed on the website.</p><button type="button" data-open-web="setup/billing">Open Billing on the website</button></div>');
+  if (tab === 'Billing' && HOST) body = panel('Plan', '<div class="pad"><p class="drawer-lead">This workspace is on ' + (paid() ? 'Fundraise Premium' : 'Free') + '.</p><p>' + (paid() ? 'Its plan includes sharing rooms, sending updates and inviting your team.' : 'Its plan does not include emailing contacts or inviting your team.') + ' ' + PLAN_OWNER + '</p></div>');
   else if (tab === 'Billing') body = (paid() ? '<section class="sub-card" aria-label="Your subscription"><div class="sub-main"><span class="sub-eyebrow">' + icon(I.check) + ' Current plan</span><h2>Fundraise Premium</h2><p class="sub-price"><strong>€249</strong><span>/ month · billed monthly</span></p><dl class="sub-facts"><div><dt>Paid through</dt><dd>' + (D.billing?.paidThrough ? dayY(D.billing.paidThrough.slice(0, 10)) : '—') + '</dd></div><div><dt>Team</dt><dd>' + plural(D.team.length, 'member') + ' · unlimited</dd></div></dl></div>' +
       '<div class="sub-side"><ul class="sub-incl">' + PLANS[1].features.slice(1).map(x => '<li>' + icon(I.check) + E(x) + '</li>').join('') + '</ul>' + (D.role === 'owner' && D.billing?.customer ? '<div class="sub-actions"><button type="button" class="primary" data-billing-portal>Manage billing</button></div>' : '') + '</div></section>' : '') +
     panel('Plans', '<p class="pad muted panel-lead">Everything that emails a contact needs Premium. Prices exclude VAT where it applies.</p><div class="plan-grid two">' + PLANS.map(planCard).join('') + '</div>');
@@ -1394,10 +1401,14 @@ async function onClick(b, d) {
   if (d.vRoom) { const s = D.shares.find(x => x.id === d.vRoom); Object.assign(S.viewer, {share: s.id, roomId: s.room, docId: null, updateId: null}); return render(); }
   if (d.vUpdate) { S.viewer.updateId = d.vUpdate; return render(); }
   // Settings
+  // Inside an assistant, Billing and Team (plans, members and invitations) open the website's page in a new tab: no panel
+  // page, notice or extra button in between (as Feasibility's panels).
+  if (HOST && ['Billing', 'Team'].includes(d.settingsSection || d.settingsGo)) { closeDrawer(); return HOST.openLink(webUrl('setup/' + (d.settingsSection || d.settingsGo).toLowerCase())); }
   if (d.settingsSection) return go({view: 'settings', settingsTab: d.settingsSection});
   if (d.settingsGo) { closeDrawer(); return go({view: 'settings', settingsTab: d.settingsGo}); }
   if (HOST && (d.checkout != null || d.billingPortal != null)) { closeDrawer(); return HOST.openLink(webUrl('setup/billing')); }
   if (d.openWeb != null) return HOST ? HOST.openLink(webUrl(d.openWeb)) : window.open(webUrl(d.openWeb), '_blank', 'noopener');
+  if (d.openLink) return HOST ? HOST.openLink(d.openLink).catch(e => notify(e.message, true)) : window.open(d.openLink, '_blank', 'noopener');
   if (d.checkout != null) { const r = await act(b, () => C.query('billing.checkout', {plan: 'premium'})); if (r !== FAIL) location.assign(r.url); return; }
   if (d.billingPortal != null) { const r = await act(b, () => C.query('billing.portal')); if (r !== FAIL) location.assign(r.url); return; }
   if (d.typeRemove) return run(b, 'orgtype.lists', {list: D.settings.orgTypes.filter(t => t !== d.typeRemove)});

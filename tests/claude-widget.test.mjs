@@ -134,9 +134,22 @@ test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts i
   await frame.getByText(/You are using Fundraise inside Claude/).waitFor()
   await go('setup/billing')
   await frame.getByText(/This workspace is on Fundraise Premium\./).waitFor()
-  assert.doesNotMatch(await text(), /€|Upgrade|per month/)
-  await go('setup/team')
-  assert.doesNotMatch(await text(), /€|Upgrade/)
+  assert.doesNotMatch(await text(), /€|Upgrade|per month|See plans/)
+  assert.equal(await frame.locator('#app [data-open-web="setup/billing"]').count(), 0, 'no billing button in the panel')
+  // The Billing and Team tabs open the website's page in a new tab; the panel stays where it was (as Feasibility's).
+  await go('setup/app')
+  for (const tab of ['Billing', 'Team']) {
+    const before = links.length
+    await frame.locator('[data-settings-section="' + tab + '"]').click()
+    await until(() => links.length > before)
+    assert.equal(links.pop(), 'https://fundraise.trialagents.com/?workspace=' + workspace + '#setup/' + tab.toLowerCase())
+    assert.equal(await frame.locator('[data-settings-section="App"][aria-pressed="true"]').count(), 1)
+  }
+  // Support has the Legal links to the public pages.
+  await go('setup/support')
+  await frame.locator('[data-open-link="https://fundraise.trialagents.com/privacy"]').click()
+  await until(() => links.at(-1) === 'https://fundraise.trialagents.com/privacy')
+  assert.equal(await frame.locator('[data-open-link="https://fundraise.trialagents.com/terms"]').count(), 1)
   assert.ok(!calls.includes('billing.checkout') && !calls.includes('billing.portal'))
 
   // Ask Claude (the assistant note on Updates) sends the prepared request into the chat with where the user is.

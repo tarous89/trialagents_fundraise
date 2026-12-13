@@ -82,6 +82,8 @@ test('ChatGPT shows the workspace full screen: Open app, Ask ChatGPT, files save
   await page.exposeFunction('saved', p => { saves.push(p) })
   await page.exposeFunction('modeRequested', m => { modes.push(m) })
   await page.exposeFunction('dispatch', async p => { calls.push(p.arguments?.request?.op ?? p.name); return gpt(p.name, p.arguments) })
+  // The panel talks to ChatGPT only through the MCP Apps bridge, never window.openai (as Feasibility's).
+  await page.addInitScript(() => { if (location.pathname !== '/widget') return; window.openaiUses = []; window.openai = new Proxy({}, {get: (o, k) => { if (typeof k === 'string') window.openaiUses.push(k); return undefined }}) })
   const csp = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'none'; frame-src blob: data:"
   await page.route('https://host.example/**', route => {
     const path = new URL(route.request().url()).pathname
@@ -104,6 +106,14 @@ test('ChatGPT shows the workspace full screen: Open app, Ask ChatGPT, files save
   assert.equal(links[0], 'https://fundraise.trialagents.com/?workspace=' + workspace + '#rooms')
   await go('setup/app')
   await frame.getByText(/You are using Fundraise inside ChatGPT/).waitFor()
+  // Billing and Team open the website's page in a new tab; the panel stays where it was.
+  for (const tab of ['Billing', 'Team']) {
+    const before = links.length
+    await frame.locator('[data-settings-section="' + tab + '"]').click()
+    await until(() => links.length > before)
+    assert.equal(links.pop(), 'https://fundraise.trialagents.com/?workspace=' + workspace + '#setup/' + tab.toLowerCase())
+    assert.equal(await frame.locator('[data-settings-section="App"][aria-pressed="true"]').count(), 1)
+  }
 
   // Ask ChatGPT sends the prepared request into the chat.
   await go('updates'); await frame.locator('[data-new-update]').click()
@@ -136,8 +146,19 @@ test('ChatGPT shows the workspace full screen: Open app, Ask ChatGPT, files save
   await frame.locator('#drawer [data-aud-go]').click()
   await until(async () => (await pg.query("SELECT count(*)::int AS n FROM fundraise.mail WHERE template='roomShared'")).rows[0].n === 1)
 
+  // On Free, the plan gate states the plan with no button and no price (the owner manages it on the website).
+  await pg.query("UPDATE fundraise.workspace SET plan=NULL,paid_until=NULL WHERE id=$1", [workspace])
+  await inFrame().evaluate(() => window.fundraise.refresh())
+  await go('room/' + room.room + '/documents')
+  await frame.locator('#app [data-share-room]').first().click()
+  await frame.locator('#drawer', {hasText: 'Not included in this plan'}).waitFor()
+  const gate = await inFrame().evaluate(() => document.getElementById('drawer').innerText)
+  assert.match(gate, /workspace owner manages the plan in the Fundraise web app/); assert.doesNotMatch(gate, /€|Upgrade|See plans|Open Billing|Premium/)
+  assert.equal(await frame.locator('#drawer button.primary, #drawer [data-open-web]').count(), 0)
+  await inFrame().evaluate(() => document.getElementById('drawer').close())
   if (process.env.FUNDRAISE_SHOTS) { await go('room/' + room.room + '/documents'); await wait(500); await page.screenshot({path: process.env.FUNDRAISE_SHOTS + '/chatgpt-panel.png'}) }
   assert.deepEqual(errors, [])
   assert.deepEqual(modes, ['fullscreen'], 'full screen is asked once')
+  assert.deepEqual(await inFrame().evaluate(() => window.openaiUses), [])
   assert.ok(sources.includes('ChatGPT workspace') && sources.includes('ChatGPT') && !sources.some(s => /Claude/.test(s)), [...new Set(sources)].join())
 })

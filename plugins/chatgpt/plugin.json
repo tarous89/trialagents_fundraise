@@ -25,7 +25,7 @@
         "shortDescription": "Investor CRM and data rooms",
         "longDescription": "TrialAgents Fundraise keeps a biotech company's investors, board members, advisors and grant bodies in one list, with your own segments and statuses. Draft updates and board packs with ChatGPT, send them by secure link, and record what you shared in meetings. Build data rooms from one document library, share them for a set period with an optional CDA, see who viewed and downloaded what, and answer questions privately. Work as a team: owners, editors and read-only members share the workspace, choose their notifications and see every change in the activity log. The workspace opens full screen in the conversation. Every email ChatGPT drafts for contacts (updates, room shares, reminders, answers and access changes) is shown to the user, who can edit it, before it is sent. Separately, Fundraise sends automatic emails without showing them first: sign-in codes for contacts, heads-ups 3 days and 1 day before access to a room ends, a notice when access has ended (when the room's setting is on), CDA reminders after the days set in Settings (7 by default; 0 turns them off), question receipts, and the team's notifications. The example data never emails anyone. ChatGPT never looks up people's contact details, and a CDA becomes final only when someone marks it: a person in the app, or ChatGPT when the user asks, never automatically.",
         "developerName": "Atlas Consulting",
-        "category": "Business",
+        "category": "Scientific Research",
         "capabilities": [
           "Interactive"
         ],

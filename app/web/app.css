@@ -67,3 +67,4 @@ ul.affected{margin:4px 0 10px;padding-left:18px;display:grid;gap:2px}
 .room-folder .group-acts{margin-left:auto}
 .inline-edit,.room-folder .inline-edit{max-width:calc(100% + 12px)}
 .conn-line{margin:8px 0}.assistant-settings-cards code{font-size:12px;word-break:break-all}
+.example-actions{display:flex;flex-wrap:wrap;gap:8px}

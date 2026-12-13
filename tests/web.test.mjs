@@ -329,11 +329,13 @@ test('updates, rooms and folders edited in place: statuses and tags, description
   assert.ok(u.statuses.map(id => D.updateStatuses.find(s => s.id === id).name).includes('Approved'))
   assert.ok(D.updateStatuses.some(s => s.name === 'Investor relations'))
   assert.ok(u.labels.map(id => D.labels.find(l => l.id === id).name).includes('Strategic'))
-  await page.locator('#app [data-edit-statuses="update"]').click({force: true})
-  await page.waitForSelector('#drawer[open] [data-list="update"]')
+  // The pen shows on hover only; click it through the DOM once the previous drawer has closed.
+  await page.waitForFunction(() => !document.querySelector('#drawer[open]'))
+  await page.waitForFunction(() => { if (document.querySelector('#drawer[open] [data-list="update"]')) return true; document.querySelector('#app [data-edit-statuses="update"]')?.click(); return false }, null, {polling: 400, timeout: 8000})
   await page.keyboard.press('Escape')
-  await page.locator('#app [data-edit-statuses="label"]').click({force: true})
-  await page.waitForSelector('#drawer[open] [data-list="label"]')
+  // The pen shows on hover only; click it through the DOM once the previous drawer has closed.
+  await page.waitForFunction(() => !document.querySelector('#drawer[open]'))
+  await page.waitForFunction(() => { if (document.querySelector('#drawer[open] [data-list="label"]')) return true; document.querySelector('#app [data-edit-statuses="label"]')?.click(); return false }, null, {polling: 400, timeout: 8000})
   await page.keyboard.press('Escape')
   await shot(page, 'updates-statuses-tags')
   // Data rooms: a description edited in place.

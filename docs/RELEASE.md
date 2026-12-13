@@ -177,7 +177,7 @@ Use two test accounts you own: A, the team member on a Premium test plan; B, a s
 5. Ask Claude to add an organisation with its sources; it appears in the panel within a few seconds, with "Suggested by Claude · Sources", logged as Claude.
 6. Ask Claude to draft a share of Series A diligence for Northpeak; the send drawer opens with the draft. Edit it; sending from the example data is refused.
 7. Ask Claude to mark Halden Bio Partners' CDA final: it does so with `edit_fundraise` `mark_cda_final`, without emailing (Logs says Claude); ask it to undo that. In the panel, a person can mark it final too (logged as Claude workspace).
-8. Documents: a PDF opens on the website (Open on the website); an image previews in the panel; a download is saved. Settings › Billing states the plan with no prices or plan buttons. Personal and Support work inside the panel.
+8. Documents: a PDF opens on the website (Open on the website); an image previews in the panel; a download is saved. The Billing and Team tabs open the website's Settings in a new tab, and the panel stays where it was; on Free, sharing shows "Not included in this plan" with no price, plan name or button. Personal and Support work inside the panel, and Support links the Privacy, Terms and Support pages.
 9. Delete the example data, then (A's plan, B as the contact) approve one share from Claude; B receives it and Logs shows Claude.
 10. Run the five positive and three negative cases of `docs/CLAUDE-SUBMISSION.md`, each in a fresh chat, on a fresh workspace.
 11. On the website as A: Settings › App shows Claude as connected; Disconnect removes it and the next call asks to sign in again.
@@ -207,7 +207,7 @@ Same accounts A and B.
 4. Ask ChatGPT to add an organisation: it appears in the open workspace within seconds without the workspace being shown again; Logs says ChatGPT.
 5. Ask for a share draft: the send drawer opens with it. Edit it, ask "what does my draft say?", press Share: the example data refuses.
 6. Ask ChatGPT to mark Halden Bio Partners' CDA final (`mark_fundraise_cda_final`), then to undo it (`undo_fundraise_cda_final`); nobody is emailed.
-7. Documents: a download is saved through ChatGPT; Settings › Billing states the plan only.
+7. Documents: a download is saved through ChatGPT. The Billing and Team tabs open the website's Settings in a new tab; Support links the Privacy, Terms and Support pages.
 8. In your own workspace: attach a PDF and ask ChatGPT to add it to the library, then to a draft update; attach a CDA and ask for it on a new room; share the room with B after ChatGPT shows the recipients and text; answer B's question from ChatGPT with an attached file.
 9. Run the five positive and three negative prompts from `plugin.json`, each in a fresh chat, checking each "Verify" line, on a fresh workspace.
 10. Settings › App on the website: ChatGPT connected; Disconnect works.
