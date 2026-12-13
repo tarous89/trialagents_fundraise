@@ -1,2 +1,3 @@
 import type {FundraiseDb} from './types.mjs';
-export function stripeBilling(options:{stripeRequest:Function;stripeMode:Function;priceId:Function;origin?:string}):{checkout:Function;webhook:(db:FundraiseDb,event:unknown)=>Promise<boolean>;setup:()=>Promise<{mode:string;ready:boolean;price?:string;portal?:string}>};
+type Fn=(...args:never[])=>unknown;
+export function stripeBilling(options:{stripeRequest:Fn;stripeMode:Fn;priceId:(mode:string,plan:string)=>string|undefined;origin?:string}):{checkout:(...args:never[])=>Promise<unknown>;webhook:(db:FundraiseDb,event:unknown)=>Promise<boolean>;setup:()=>Promise<{mode:string;ready:boolean;price?:string;portal?:string}>};
