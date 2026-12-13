@@ -117,8 +117,11 @@ const fileName = (name, type) => {
 }
 
 // The response for a ticket: {status, headers, body} with body an async iterable of Uint8Array (or null).
-export async function serve(db, storages, key, value, {range, now = Date.now(), onServed} = {}) {
+// who: the people the request comes from ('m:<user id>' for a signed-in team member, 'v:<email>' for a viewer); a ticket
+// made for someone else is refused.
+export async function serve(db, storages, key, value, {range, who, now = Date.now(), onServed} = {}) {
   const t = readTicket(key, value, now)
+  check(!who || who.includes(t.who), 'This link is for someone else. Open the document again.', 403)
   const [file] = await db.transaction(q => q('SELECT * FROM fundraise.file WHERE workspace_id=$1 AND id=$2', [t.workspace, t.file]))
   check(file, 'This file is no longer available', 404)
   const size = Number(file.size), name = fileName(t.name || file.name, file.type)
@@ -150,7 +153,7 @@ export async function stamp(bytes, text) {
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const line = String(text).replace(/[^\x20-\x7e]/g, '?').slice(0, 160)
   for (const page of pdf.getPages()) {
-    const {width, height} = page.getSize(), size = Math.max(10, Math.min(width, height) / 28), w = font.widthOfTextAtHeight(line, size)
+    const {width, height} = page.getSize(), size = Math.max(10, Math.min(width, height) / 28), w = font.widthOfTextAtSize(line, size)
     for (let i = 0; i < 4; i++) {
       const y = height * (0.2 + i * 0.22)
       page.drawText(line, {x: Math.max(8, (width - w * 0.75) / 2), y, size, font, color: rgb(0.45, 0.5, 0.48), opacity: 0.22, rotate: degrees(30)})
