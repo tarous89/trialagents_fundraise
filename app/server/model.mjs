@@ -18,7 +18,7 @@ export const orgOf = o => ({id: o.id, name: o.body.name, type: o.body.type || 'O
   notes: (o.notes || []).map(n => ({text: n.text, by: n.by, date: day(n.at)})), files: (o.files || []).map(f => ({id: f.id, name: f.name, size: size(f.size)}))})
 export const contactOf = c => ({id: c.id, org: c.organisation_id || '', first: c.body.firstName, last: c.body.lastName || '', title: c.body.title || '', email: c.body.email || '', phone: c.body.phone || '',
   statuses: c.statuses || [], archived: Boolean(c.archived_at), created: day(c.created_at), example: c.example})
-export const cdaOf = x => ({...holderKey(x.holder), sent: day(x.sent_at), downloaded: day(x.downloaded?.at), returned: x.returned ? {date: day(x.returned.at), by: x.returned.by, doc: x.returned.document || null, side: x.returned.side} : null,
+export const cdaOf = x => ({...holderKey(x.holder), doc: x.document || null, sent: day(x.sent_at), downloaded: day(x.downloaded?.at), returned: x.returned ? {date: day(x.returned.at), by: x.returned.by, doc: x.returned.document || null, side: x.returned.side} : null,
   final: x.final ? {date: day(x.final.at), at: iso(x.final.at), by: x.final.by, note: x.final.note || undefined, source: x.final.source, doc: x.final.document || null} : null})
 export const shareOf = s => ({id: s.id, room: s.room_id, contact: s.contact_id, by: s.by_name, byId: s.by_user, from: day(s.starts_at), fromAt: iso(s.starts_at), ends: day(s.ends_on), opened: day(s.opened_at), last: day(s.last_at), visits: s.visits,
   revoked: day(s.revoked_at), closedAt: day(s.closed_at), extended: day(s.extended_at), colleagueOf: s.colleague_of || undefined, skipCda: s.skip_cda || undefined, freshCda: s.fresh_cda || undefined})

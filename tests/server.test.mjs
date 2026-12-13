@@ -637,3 +637,32 @@ test('update statuses and tags set in place; room folders of their own (add, ren
   await pg.exec(await readFile(new URL('../app/server/schema.sql', import.meta.url), 'utf8'))
   assert.deepEqual((await run(u, {op: 'bootstrap', workspace: w})).rooms.find(x => x.id === room.id).folders, r.folders, 'applied again, nothing changes')
 })
+
+test('cda.set: status and document by hand, from the Investors table; nothing is emailed', async () => {
+  const u = userOf('cdaset'), w = (await run(u, {op: 'bootstrap'})).workspace
+  await pay(w)
+  let D = await run(u, {op: 'bootstrap', workspace: w})
+  const halden = D.orgs.find(o => o.name === 'Halden Bio Partners'), aster = D.orgs.find(o => o.name === 'Aster Pharma Ventures')
+  const pdf = D.documents.find(d => d.name === 'Lumen Bio mutual CDA')
+  const cda = async id => (await run(u, {op: 'bootstrap', workspace: w})).cdas.find(c => c.org === id) || null
+  // Halden returned its CDA: fully signed opens what waited for it; partially signed holds it again.
+  const full = await run(u, req(w, 'cda.set', {organisation: halden.id, status: 'full'}))
+  assert.equal(full.status, 'full'); assert.ok(full.opened >= 1); assert.ok((await cda(halden.id)).final)
+  await run(u, req(w, 'cda.set', {organisation: halden.id, status: 'partial'}))
+  let c = await cda(halden.id); assert.ok(c.returned && !c.final)
+  // Aster had no CDA: sent, then the document named, then cleared; none removes the record.
+  await run(u, req(w, 'cda.set', {organisation: aster.id, status: 'sent', document: pdf.id}))
+  c = await cda(aster.id); assert.ok(c.sent && !c.returned && !c.final); assert.equal(c.doc, pdf.id)
+  await run(u, req(w, 'cda.set', {organisation: aster.id, document: null})); assert.equal((await cda(aster.id)).doc, null)
+  await run(u, req(w, 'cda.set', {organisation: aster.id, status: 'full'})); assert.ok((await cda(aster.id)).final, 'fully signed without a record before')
+  await run(u, req(w, 'cda.set', {organisation: aster.id, status: 'none'})); assert.equal(await cda(aster.id), null)
+  // A contact in an organisation has the organisation's CDA; bad input is refused; readers cannot change it.
+  const inOrg = D.contacts.find(x => x.org === halden.id)
+  await assert.rejects(run(u, req(w, 'cda.set', {contact: inOrg.id, status: 'sent'})), e => e.status === 409)
+  await assert.rejects(run(u, req(w, 'cda.set', {organisation: aster.id, status: 'signed'})), /Choose a CDA status/)
+  await assert.rejects(run(u, req(w, 'cda.set', {organisation: aster.id, document: randomUUID()})), e => e.status === 404)
+  // Every change is logged with its status, and nothing was emailed.
+  const log = (await pg.query("SELECT details FROM fundraise.audit WHERE workspace_id=$1 AND action='cda.set' ORDER BY id", [w])).rows.map(r => r.details.status)
+  assert.ok(log.includes('Fully signed') && log.includes('Partially signed') && log.includes('No CDA'))
+  assert.deepEqual(await mailRows(w), [])
+})

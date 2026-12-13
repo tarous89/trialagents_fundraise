@@ -118,7 +118,7 @@ const schemas = {
       'edit_statuses', 'set_status', 'edit_labels', 'edit_organisation_types', 'add_note', 'set_next_step', 'set_owner',
       'save_update', 'delete_update', 'comment_update', 'resolve_comment', 'record_update', 'revoke_update', 'upload_file', 'remove_private_file',
       'save_folder', 'remove_folder', 'move_document', 'rename_document', 'remove_document', 'save_room', 'copy_room', 'remove_room',
-      'extend_access', 'revoke_access', 'close_room', 'reopen_room', 'mark_cda_final', 'undo_cda_final', 'assign_question', 'close_question',
+      'extend_access', 'revoke_access', 'close_room', 'reopen_room', 'mark_cda_final', 'undo_cda_final', 'set_cda', 'assign_question', 'close_question',
       'save_settings', 'save_preferences', 'manage_team', 'delete_example_data']),
     organisation: uuid.optional(), contact: uuid.optional(), organisations: z.array(uuid).max(500).optional(), contacts: z.array(uuid).max(500).optional(),
     name: s.max(200).optional(), type: s.max(60).optional(), website: s.max(300).optional(), location: s.max(200).optional(), focus: s.max(1000).optional(),
@@ -159,6 +159,8 @@ const schemas = {
     add_folder: s.max(120).optional(), rename_folder: z.strictObject({id: s.max(40), name: s.max(120)}).optional(), remove_folder_id: s.max(40).optional(),
     move_documents: z.strictObject({documents: z.array(uuid).min(1).max(1000), folder: s.max(40).nullable()}).optional().describe('save_room: into a room folder (null: not in a folder).'),
     ends_on: date.optional(), note: s.max(1000).optional().describe('mark_cda_final: a note for the team.'),
+    cda_status: z.enum(['none', 'sent', 'partially_signed', 'fully_signed']).optional().describe('set_cda: the CDA status as the user states it (fully_signed opens what waited for it, as mark_cda_final does). Nobody is emailed.'),
+    cda_document: z.union([uuid, z.literal('')]).optional().describe('set_cda: the library document that is the CDA; empty for none.'),
     question: uuid.optional(), assignee: s.max(200).optional().describe('assign_question: a member\'s email or name; empty for nobody.'),
     company_name: s.max(120).optional(), settings: z.strictObject({access_days: z.int().min(1).max(365).optional(), downloads: z.boolean().optional(), watermark: z.boolean().optional(),
       cda_remind_days: z.int().min(0).max(30).optional(), update_link_opens: z.boolean().optional()}).optional().describe('save_settings: defaults for new rooms.'),
@@ -440,6 +442,7 @@ async function readFundraise(a, run, {texts}) {
       return {data: {workspace: w, ...(isOrg ? orgBrief(b, b.orgs.find(o => o.id === rec.id) ?? rec) : contactBrief(b, b.contacts.find(c => c.id === rec.id) ?? rec)),
         ...(isOrg ? {focus: rec.focus || undefined, contacts: cs.map(c => contactBrief(b, c)), suggested: rec.suggested} : {}), notes: rec.notes,
         cda: cdaFor(b, isOrg ? {org: rec.id} : rec.org ? {org: rec.org} : {contact: rec.id}) ?? undefined,
+        cda_document: (h => { const x = b.cdas.find(c => h.org ? c.org === h.org : c.contact === h.contact); const id = x && (x.doc || x.final?.doc || x.returned?.doc); return id ? docName(b, id) : undefined })(isOrg ? {org: rec.id} : rec.org ? {org: rec.org} : {contact: rec.id}),
         updates: b.updates.filter(u => u.recipients.some(x => ids.includes(x[0]))).map(u => ({update: u.id, title: u.title, date: u.shared?.date, opened: u.recipients.some(x => ids.includes(x[0]) && x[1])})),
         questions: b.questions.filter(q => b.shares.some(sh => sh.id === q.share && ids.includes(sh.contact))).map(q => omit({id: q.id, room: roomOf(b, q.room).name, text: q.text, answered: Boolean(q.answer)})),
         last_activity: lastActivity(b, ids), log: rec.log.slice(0, 20).map(e => omit({at: e.happened_at, by: e.actor_name, source: e.source, action: e.action}))},
@@ -677,6 +680,14 @@ async function editFundraise(a, run, {files, attachment}) {
     case 'close_room': need(['room']); return done(await write('room.close', {room: a.room, email: false}))
     case 'reopen_room': need(['room', 'ends_on']); return done(await write('room.reopen', {room: a.room, endsOn: a.ends_on, email: false}))
     case 'mark_cda_final': case 'undo_cda_final': if (!a.organisation && !a.contact) fail(a.action + ' needs organisation or contact'); return done(await write(a.action === 'mark_cda_final' ? 'cda.final' : 'cda.undo', {organisation: a.organisation, contact: a.contact, note: a.note, email: false}))
+    case 'set_cda': {
+      if (!a.organisation && !a.contact) fail('set_cda needs organisation or contact')
+      if (a.cda_status === undefined && a.cda_document === undefined) fail('set_cda needs cda_status or cda_document')
+      const status = a.cda_status && {none: 'none', sent: 'sent', partially_signed: 'partial', fully_signed: 'full'}[a.cda_status]
+      const input = omit({organisation: a.organisation, contact: a.contact, status}); if (a.cda_document !== undefined) input.document = a.cda_document || null
+      const out = await write('cda.set', input)
+      return done({cda_status: {none: 'none', sent: 'sent', partial: 'partially_signed', full: 'fully_signed'}[out.status], documents_opened: out.opened || undefined})
+    }
     case 'assign_question': need(['question']); await write('question.assign', {question: a.question, assignee: a.assignee ? memberBy(b, a.assignee).id : ''}); return done({question: a.question})
     case 'close_question': need(['question']); await write('question.close', {question: a.question}); return done({question: a.question, closed: true})
     case 'save_settings': {

@@ -164,7 +164,7 @@ test('the whole flow: example data, import, segments and statuses, an update, a 
   await page.locator('[data-cda-final]').first().click()
   await page.waitForSelector('#cda-email')
   await page.click('[data-cda-save]')
-  await page.waitForFunction(() => /CDA final/.test(document.querySelector('#notice').textContent))
+  await page.waitForFunction(() => /CDA fully signed/.test(document.querySelector('#notice').textContent))
   await waitMail(m => m.to === 'elena@northpeak.example' && /fully open/.test(m.subject))
   // The contact views the PDF with the watermark, downloads a stamped copy, asks a question and adds a colleague.
   await C.reload(); await C.waitForSelector('[data-c-doc]')
@@ -300,6 +300,45 @@ test('Settings › App: how to connect each assistant, its connection to Fundrai
   await notice(page).filter({hasText: 'Claude disconnected'}).waitFor()
   assert.equal(await page.getByText('Not connected').count(), 2)
   assert.ok(asked.every(a => a.endsWith('?product=fundraise')) && asked.includes('POST /api/account/claude?product=fundraise'), asked.join())
+  assert.deepEqual(problems, [])
+})
+
+test('CDA columns: status and document on organisations and contacts, edited from the table; room actions above the table', async () => {
+  const {page} = await open()
+  await signIn(page, 'cda.owner@lumen-cda.example')
+  await go(page, 'investors')
+  const D = await page.evaluate(() => window.fundraise.D), id = n => D.orgs.find(o => o.name === n).id
+  const cell = n => page.locator('[data-cda-edit="o|' + id(n) + '"]')
+  assert.match(await cell('Northpeak Ventures').innerText(), /Fully signed/)
+  assert.match(await cell('Halden Bio Partners').innerText(), /Partially signed/)
+  assert.match(await cell('Aster Pharma Ventures').innerText(), /No CDA/)
+  // Northpeak's signed copy is named, with a link that opens the document.
+  const np = page.locator('.cda-cell', {has: cell('Northpeak Ventures')}).locator('[data-doc]')
+  assert.ok(await np.count()); await np.click(); await page.waitForSelector('#drawer[open]'); await page.keyboard.press('Escape')
+  // Aster: Sent, then its document chosen from the library.
+  await cell('Aster Pharma Ventures').click(); await page.locator('#popover [data-menu="sent"]').click()
+  await notice(page).filter({hasText: 'CDA for Aster Pharma Ventures: sent'}).waitFor()
+  await cell('Aster Pharma Ventures').click(); await page.locator('#popover [data-menu="doc"]').click()
+  const cdaDoc = D.documents.find(d => d.name === 'Lumen Bio mutual CDA').id
+  await page.locator('#popover [data-menu="' + cdaDoc + '"]').click()
+  await notice(page).filter({hasText: 'CDA document set'}).waitFor()
+  await page.waitForFunction(i => window.fundraise.D.cdas.find(c => c.org === i)?.doc, id('Aster Pharma Ventures'))
+  assert.match(await page.locator('.cda-cell', {has: cell('Aster Pharma Ventures')}).innerText(), /Sent[\s\S]*Lumen Bio mutual CDA/)
+  // Halden: fully signed from the table opens what waited for it.
+  await cell('Halden Bio Partners').click(); await page.locator('#popover [data-menu="full"]').click()
+  await notice(page).filter({hasText: 'Documents waiting for it are open'}).waitFor()
+  // Contacts show their organisation's CDA.
+  await page.click('[data-inv="contacts"]')
+  await page.waitForSelector('[data-cda-edit="o|' + id('Halden Bio Partners') + '"]')
+  const halden = D.contacts.filter(c => c.org === id('Halden Bio Partners')).length
+  assert.ok(halden >= 2); assert.equal(await page.locator('[data-cda-edit="o|' + id('Halden Bio Partners') + '"]').count(), halden, 'one CDA cell per Halden contact')
+  assert.match(await page.locator('[data-cda-edit="o|' + id('Halden Bio Partners') + '"]').first().innerText(), /Fully signed/)
+  // Room actions sit at the upper right, in the first folder heading beside All / None.
+  await go(page, 'room/' + D.rooms.find(r => r.name === 'Series A diligence').id + '/documents')
+  const first = page.locator('.room-folder').first()
+  assert.equal(await first.locator('[data-add-docs]').count(), 1); assert.equal(await first.locator('[data-room-folder-new]').count(), 1)
+  const [tools, none] = await Promise.all([first.locator('.room-tools').boundingBox(), first.locator('[data-wait-folder$="|0"]').boundingBox()])
+  assert.ok(tools.x > none.x && Math.abs(tools.y + tools.height / 2 - (none.y + none.height / 2)) < 12, 'beside All / None')
   assert.deepEqual(problems, [])
 })
 

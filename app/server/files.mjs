@@ -93,8 +93,9 @@ export function readTicket(key, value, now = Date.now()) {
   const [body, sig] = String(value || '').split('.')
   check(body && sig && /^[\w-]+$/.test(body) && /^[\w-]+$/.test(sig), 'This link is not valid', 403)
   const want = createHmac('sha256', key).update('fundraise-file-v1.' + body).digest()
-  const got = Buffer.from(sig, 'base64url')
-  check(got.length === want.length && timingSafeEqual(got, want), 'This link is not valid', 403)
+  // Compared as text: the last base64url character carries unused bits, so comparing decoded bytes would accept altered tickets.
+  const got = Buffer.from(sig), exact = Buffer.from(want.toString('base64url'))
+  check(got.length === exact.length && timingSafeEqual(got, exact), 'This link is not valid', 403)
   const t = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
   check(t.e * 1000 > now, 'This link has expired. Open the document again.', 410)
   return {workspace: t.w, file: t.f, purpose: t.p, who: t.u, name: t.n, stamp: t.s, track: t.t, expires: t.e}

@@ -68,3 +68,20 @@ ul.affected{margin:4px 0 10px;padding-left:18px;display:grid;gap:2px}
 .inline-edit,.room-folder .inline-edit{max-width:calc(100% + 12px)}
 .conn-line{margin:8px 0}.assistant-settings-cards code{font-size:12px;word-break:break-all}
 .example-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cda-cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.cda-state{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#eef1f5;color:#44505e;white-space:nowrap}
+.cda-state.cda-downloaded{background:#e8eef9;color:#3e5a91}.cda-state.cda-returned{background:#fbf1dc;color:#8a5a12}.cda-state.cda-final{background:#e3f2ea;color:#22714a}
+.cda-doc{display:inline-flex;align-items:center;gap:4px;max-width:100%;font-size:12px}.cda-doc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.popover.menu .pop-list{max-height:320px;overflow:auto}
+.room-tools{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;font-weight:400}
+.room-folder .group-acts+.room-tools{margin-left:12px}
+.room-tools-row{display:flex;justify-content:flex-end;margin:16px 0 8px}
+/* Spacing: a button (or a row of buttons) never touches the text, field or switch above it, and a panel's lead text
+   never touches what follows it. */
+.pad>p+button,.pad>p+.btn-row,.pad>p+form,.pad>small+button,.pad>.muted+button,.pad>.switch-row+button,.pad>.type-chips+.inline-add,
+.gearform>p+button,.gearform>small+button,.gearform>.field+button,.gearform>.field-hint+button,.gearform>.switch-row+button,.gearform>.composer-row,
+.gearform>.grid+button,.gearform>.mail-from+button,.team-offer button,.pad>p+.example-actions{margin-top:14px}
+.panel-lead{margin:0 0 14px!important}
+.panel-lead+.list-editor,.panel-lead+.type-chips{margin-top:0}
+.drawer-lead+button,.drawer-lead+.btn-row{margin-top:4px}
+.example-actions{margin-top:10px}

@@ -1196,6 +1196,34 @@ export function fundraise(db, {origin = 'https://fundraise.trialagents.com', bil
           await scheduleCda(h)
           await A(op, h, {holder: name, file: f.name}, h.startsWith('o:') ? {org: holder.id, example: holder.example} : {contact: holder.id, example: holder.example}); result = {document, status: 'Returned'}; break
         }
+        // The CDA set by hand from the Investors table: its status (none, sent, partially signed = returned, fully signed =
+        // final) and the document it names. Never emails anyone. Fully signed opens what waited for it, as cda.final does;
+        // a lower status holds it again.
+        case 'cda.set': {
+          const h = holderInput(), holder = await holderCheck(h), name = await holderName(h), x = await cdaRow(h)
+          const refs = h.startsWith('o:') ? {org: holder.id, example: holder.example} : {contact: holder.id, example: holder.example}
+          check(input.status === undefined || ['none', 'sent', 'partial', 'full'].includes(input.status), 'Choose a CDA status')
+          let document = x?.document ?? null
+          if (input.document !== undefined) {
+            if (input.document) { check(uuid(input.document), 'Choose a document'); await load('document', input.document, 'document', false) }
+            document = input.document || null
+          }
+          const was = !x ? 'none' : x.final ? 'full' : x.returned ? 'partial' : 'sent', status = input.status ?? was
+          const opened = status === 'full' && was !== 'full' ? (await cdaWaitedFor(h)).length : 0
+          if (status === 'none') {
+            await q('DELETE FROM fundraise.cda WHERE workspace_id=$1 AND holder=$2', [w, h])
+          } else {
+            const returned = status === 'sent' ? null : x?.returned ?? (status === 'partial' || status === 'full' ? {at: now.toISOString(), by: me.name, side: 'team', document: null} : null)
+            const final = status !== 'full' ? null : x?.final ?? {at: now.toISOString(), by: me.name, byId: me.id, source, note: '', document: null}
+            await q(`INSERT INTO fundraise.cda(workspace_id,holder,sent_at,returned,final,document) VALUES($1,$2,now(),$3,$4,$5)
+              ON CONFLICT(workspace_id,holder) DO UPDATE SET sent_at=coalesce(fundraise.cda.sent_at,now()),returned=excluded.returned,final=excluded.final,document=excluded.document`,
+              [w, h, returned && json(returned), final && json(final), document])
+          }
+          await scheduleCda(h)
+          const docName = document ? (await one(q, 'SELECT name FROM fundraise.document WHERE workspace_id=$1 AND id=$2', [w, document]))?.name : undefined
+          await A(op, h, {holder: name, status: {none: 'No CDA', sent: 'Sent', partial: 'Partially signed', full: 'Fully signed'}[status], from: status === was ? undefined : was, document: docName}, refs)
+          result = {status, opened}; break
+        }
         // Questions: one at a time; the answer goes to the contact who asked and the colleagues they added to the room.
         case 'question.assign': case 'question.close': case 'question.answer': {
           const qn = await load('question', input.question, 'question'), r = await room(qn.room_id), s = await share(qn.share_id)

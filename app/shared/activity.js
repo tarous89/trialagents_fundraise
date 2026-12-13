@@ -59,7 +59,7 @@ function attention(D, access) {
   for (const q of D.questions.filter(q => !q.answer && !q.closed)) { const s = D.shares.find(x => x.id === q.share); if (!s) continue;
     out.push({kind: 'question', date: q.date, contact: s.contact, what: 'Question in ' + room(q.room).name + (q.doc && doc(q.doc) ? ' · ' + doc(q.doc).name : ''), sub: q.text, action: ['Answer', 'goto-question', q.id]}); }
   for (const x of D.cdas.filter(x => x.returned && !x.final))
-    out.push({kind: 'cda', date: x.returned.date, org: x.org || '', contact: x.contact || '', what: 'Signed CDA returned', sub: 'Uploaded by ' + x.returned.by + ' · documents marked after CDA signature open once you confirm it', action: ['Confirm CDA', 'cda-final', x.org || x.contact]});
+    out.push({kind: 'cda', date: x.returned.date, org: x.org || '', contact: x.contact || '', what: 'CDA partially signed', sub: 'Signed copy uploaded by ' + x.returned.by + ' · documents marked after CDA signature open once you mark it fully signed', action: ['Mark fully signed', 'cda-final', x.org || x.contact]});
   for (const s of D.shares) {
     const a = A.accessOf(D, s), left = daysBetween(today, s.ends);
     if (a === 'Ending soon' || (a === 'CDA pending' && left <= 7 && left >= 0))

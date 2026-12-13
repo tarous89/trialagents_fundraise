@@ -514,3 +514,17 @@ Asked after the first look at the live app:
   - the removal of the contact-lookup restriction.
 - Live: the ChatGPT panel served by Intel matches the build byte for byte; both MCP endpoints and their discovery documents answer.
 - Plugin ZIPs 0.1.0 rebuilt from `1daae6b`.
+
+### Privacy address, room actions, CDA columns, spacing · 13 Dec 2026
+- Privacy page: the postal address is removed. The publisher is named and the contact email is given, which is what GDPR requires; the Terms page keeps the address.
+- Data room › Documents: Add documents and New folder sit at the upper right, in the first folder's heading beside All / None (a row of their own in an empty room).
+- CDA column on Investors › Organisations and › Contacts:
+  - status Sent, Partially signed or Fully signed (or No CDA);
+  - the CDA document's name, linked to it. This is the document set on the record, else the signed copy, else the CDA of a room shared with them.
+  - Contacts in an organisation show its CDA.
+  - Editing is from the cell: a status menu, then "Choose the CDA document…". It never emails anyone; Fully signed opens what waited for it, and a lower status holds it again.
+- New store op `cda.set` with a `document` column on `fundraise.cda`. Assistant actions: Claude `set_cda`, ChatGPT `set_fundraise_cda`. Organisation and contact reads give `cda_document`.
+- The same CDA wording across the app (room People, drawers, Overview, notices): "Mark fully signed" and "Undo fully signed" replace Confirm and Mark final.
+- Spacing review of every screen, settings tab and main drawer. Buttons sat directly under text or fields (Sender, Defaults for new rooms, the Team invite), and list descriptions touched their first row. Shared CSS rules now keep 14 px between them, inside the assistants too.
+- Found by a flaky test: file tickets were compared after base64 decoding, so changing the signature's last character between values differing only in unused bits was accepted. Tickets are now compared as text; the test tries every last character.
+- `npm test` 49 pass.

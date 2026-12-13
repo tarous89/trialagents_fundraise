@@ -149,7 +149,18 @@ const sortRows = (table, items, keys) => { const [k, dir] = S.sort[table] || [],
 const sortHead = (table, key, label) => { const [k, dir] = S.sort[table] || [], on = k === key;
   return '<button type="button" class="sort-h' + (on ? ' on' : '') + '" data-sort="' + table + '|' + key + '" title="Sort by ' + E(label.toLowerCase()) + '">' + E(label) + '<i aria-hidden="true">' + (on ? (dir > 0 ? '↑' : '↓') : '↕') + '</i><span class="sr">' + (on ? (dir > 0 ? ', sorted up' : ', sorted down') : '') + '</span></button>'; };
 const accessChip = s => { const a = accessOf(s); return '<span class="access-chip" style="--s:' + AX.ACCESS_COLOR[a] + '" title="' + E(room(s.room).name + ': ' + a + (isOpen(s) ? ' · until ' + dayY(s.ends) : '')) + '"><i></i>' + E(room(s.room).name) + ' · ' + E(a) + '</span>'; };
-const cdaTag = st => st ? tag(st === 'Final' ? 'CDA final' : 'CDA ' + st.toLowerCase(), {Final: 'good', Returned: 'warn', Downloaded: 'info', Sent: ''}[st]) : '';
+// CDA states as the team reads them: Sent (sent or downloaded), Partially signed (signed and returned by the contact),
+// Fully signed (marked final by a person, or an assistant when asked).
+const CDA_LABEL = {Sent: 'Sent', Downloaded: 'Sent', Returned: 'Partially signed', Final: 'Fully signed'};
+const cdaTag = st => st ? tag('CDA ' + CDA_LABEL[st].toLowerCase(), {Final: 'good', Returned: 'warn', Downloaded: 'info', Sent: ''}[st]) : '';
+const cdaRecord = key => D.cdas.find(c => key.org ? c.org === key.org : c.contact === key.contact) || null;
+// The CDA document to name: the one set on the record, else its signed copy, else the CDA of a room shared with the holder.
+const cdaDocOf = (key, c) => [c?.doc, c?.final?.doc, c?.returned?.doc, ...D.shares.filter(s => key.org ? contact(s.contact)?.org === key.org : s.contact === key.contact).map(s => room(s.room)?.cda)].find(id => id && doc(id)) || null;
+const CDA_RANK = {Sent: 1, Downloaded: 1, Returned: 2, Final: 3};
+const cdaCell = key => { const c = cdaRecord(key), st = cdaStatus(c), d = cdaDocOf(key, c), who = key.org ? org(key.org)?.name : nameOf(contact(key.contact));
+  return '<div class="cda-cell"><button type="button" class="pick-cell" data-cda-edit="' + (key.org ? 'o|' + key.org : 'c|' + key.contact) + '" aria-label="CDA for ' + E(who) + ': ' + (st ? CDA_LABEL[st] : 'none') + '. Change">' +
+    (st ? '<span class="cda-state cda-' + st.toLowerCase() + '">' + CDA_LABEL[st] + '</span>' : '<span class="muted">No CDA</span>') + '</button>' +
+    (d ? '<button type="button" class="item-link cda-doc" data-doc="' + d + '" title="' + E(doc(d).name) + '">' + i15(I.file) + '<span>' + E(doc(d).name) + '</span></button>' : '') + '</div>'; };
 const docIcon = d => '<span class="doc-ic t-' + E(d.type.toLowerCase()) + '">' + E(d.type === 'Excel' ? 'XLS' : d.type === 'Word' ? 'DOC' : d.type === 'PowerPoint' ? 'PPT' : d.type === 'Image' ? 'IMG' : d.type.slice(0, 4).toUpperCase()) + '</span>';
 const latestCell = e => e ? '<div class="latest">' + kindIcon(e.kind) + '<div><span>' + E(e.text) + '</span><small class="row-sub">' + (e.cid ? E(nameOf(contact(e.cid))) + ' · ' : '') + when(e.date) + '</small></div></div>' : '<span class="muted">—</span>';
 const nextCell = n => n ? '<span class="next' + (n.date < D.today ? ' late' : n.date === D.today ? ' due' : '') + '">' + E(n.text) + '<small class="row-sub">' + (n.date < D.today ? 'Overdue · ' : '') + when(n.date) + '</small></span>' : '<span class="muted">—</span>';
@@ -196,8 +207,8 @@ function renderOverview() {
 }
 
 /* ---------- Investors ---------- */
-const ORG_COLS = 'grid-template-columns: 44px minmax(190px, 1.6fr) 128px minmax(128px, 1fr) minmax(180px, 1.5fr) minmax(180px, 1.4fr) minmax(140px, 1.1fr);';
-const CON_COLS = 'grid-template-columns: 44px minmax(180px, 1.5fr) minmax(140px, 1fr) 128px minmax(128px, 1fr) minmax(180px, 1.5fr) minmax(180px, 1.4fr);';
+const ORG_COLS = 'grid-template-columns: 44px minmax(180px, 1.6fr) 120px minmax(120px, 1fr) minmax(130px, 1fr) minmax(150px, 1.3fr) minmax(140px, 1.1fr) minmax(120px, 1fr);';
+const CON_COLS = 'grid-template-columns: 44px minmax(170px, 1.5fr) minmax(130px, 1fr) 120px minmax(120px, 1fr) minmax(130px, 1fr) minmax(150px, 1.3fr) minmax(140px, 1.2fr);';
 const hasStatus = (x, f) => f === '-' ? !x.statuses.length : x.statuses.includes(f);
 function filteredOrgs() {
   const f = S.f, q = f.q.toLowerCase();
@@ -212,8 +223,8 @@ function filteredContacts() {
 // Sort keys: the first status in the list's order, segment names, the latest event, rooms with access, the next step's date.
 const statusRank = kind => x => { const i = (kind === 'org' ? D.orgStatuses : D.contactStatuses).findIndex(s => x.statuses.includes(s.id)); return i < 0 ? null : i; };
 const orgSegs = o => [...new Map([...segOfOrg(o.id), ...contactsOf(o.id).flatMap(segOfContact)].map(g => [g.id, g])).values()];
-const ORG_KEYS = {name: o => o.name, status: statusRank('org'), segments: o => orgSegs(o).map(g => g.name).sort().join(', '), latest: o => latestOfOrg(o.id)?.date, rooms: o => new Set(sharesOfOrg(o.id).filter(isOpen).map(s => s.room)).size || null, next: o => o.next?.date};
-const CON_KEYS = {name: c => c.last + ' ' + c.first, org: c => orgName(c), status: statusRank('contact'), segments: c => segOfContact(c).map(g => g.name).sort().join(', '), latest: c => latestOfContact(c.id)?.date, rooms: c => sharesOf(c).filter(isOpen).length || null};
+const ORG_KEYS = {name: o => o.name, status: statusRank('org'), cda: o => CDA_RANK[cdaStatus(cdaRecord({org: o.id}))] ?? null, segments: o => orgSegs(o).map(g => g.name).sort().join(', '), latest: o => latestOfOrg(o.id)?.date, rooms: o => new Set(sharesOfOrg(o.id).filter(isOpen).map(s => s.room)).size || null, next: o => o.next?.date};
+const CON_KEYS = {name: c => c.last + ' ' + c.first, org: c => orgName(c), status: statusRank('contact'), cda: c => CDA_RANK[cdaStatus(cdaFor(c))] ?? null, segments: c => segOfContact(c).map(g => g.name).sort().join(', '), latest: c => latestOfContact(c.id)?.date, rooms: c => sharesOf(c).filter(isOpen).length || null};
 const headEdit = (attr, what) => '<button type="button" class="head-edit" ' + attr + ' aria-label="Edit ' + what + '" title="Edit ' + what + '">' + i15(I.edit) + '</button>';
 function renderInvestors() {
   const orgs = S.inv === 'orgs', statuses = orgs ? D.orgStatuses : D.contactStatuses, f = S.f, kind = orgs ? 'org' : 'contact', tbl = orgs ? 'orgs' : 'contacts';
@@ -228,11 +239,11 @@ function renderInvestors() {
   const statusHead = sortHead(tbl, 'status', 'Status') + headEdit('data-edit-statuses="' + kind + '"', 'statuses'), segHead = sortHead(tbl, 'segments', 'Segments') + headEdit('data-edit-segments', 'segments');
   let body;
   if (S.layout === 'board') body = renderBoard(rows, orgs);
-  else if (orgs) body = list(ORG_COLS, [all, sortHead(tbl, 'name', 'Organisation'), statusHead, segHead, sortHead(tbl, 'latest', 'Latest activity'), sortHead(tbl, 'rooms', 'Data rooms'), sortHead(tbl, 'next', 'Next step')], rows.map(o => {
+  else if (orgs) body = list(ORG_COLS, [all, sortHead(tbl, 'name', 'Organisation'), statusHead, segHead, sortHead(tbl, 'cda', 'CDA'), sortHead(tbl, 'latest', 'Latest activity'), sortHead(tbl, 'rooms', 'Data rooms'), sortHead(tbl, 'next', 'Next step')], rows.map(o => {
     const cs = contactsOf(o.id), sh_ = sharesOfOrg(o.id).filter(s => !s.revoked), byRoom = [...new Set(sh_.map(s => s.room))].map(r => { const ss = sh_.filter(s => s.room === r); const best = ss.find(s => accessOf(s) === 'Ending soon') || ss.find(s => accessOf(s) === 'CDA pending') || ss.find(s => accessOf(s) === 'Opened') || ss[0]; return accessChip(best) + (ss.length > 1 ? '<small class="row-sub">' + ss.filter(s => s.opened).length + ' of ' + ss.length + ' opened</small>' : ''); });
-    return row(ORG_COLS, [chk(o.id), orgLink(o) + '<small class="row-sub">' + E(o.type) + ' · ' + E(o.location) + ' · ' + plural(cs.length, 'contact') + '</small>', statusCell('org', o.id, o.statuses), segCell('org', o.id), latestCell(latestOfOrg(o.id)), byRoom.join('') || '<span class="muted">—</span>', nextCell(o.next) + (o.next ? '<small class="row-sub">' + E(member(o.owner)?.name || '') + '</small>' : '')], sel.includes(o.id) ? 'current' : '');
-  }), 1080, '', D.orgs.length ? '' : 'No organisations yet. Add your first investor.');
-  else body = list(CON_COLS, [all, sortHead(tbl, 'name', 'Contact'), sortHead(tbl, 'org', 'Organisation'), statusHead, segHead, sortHead(tbl, 'latest', 'Latest activity'), sortHead(tbl, 'rooms', 'Data rooms')], rows.map(c => row(CON_COLS, [chk(c.id), contactLink(c) + '<small class="row-sub">' + E(c.title) + '</small>', c.org ? orgLink(org(c.org)) : '<span class="muted">Individual</span>', statusCell('contact', c.id, c.statuses), segCell('contact', c.id), latestCell(latestOfContact(c.id)), sharesOf(c).filter(s => !s.revoked).map(accessChip).join('') || '<span class="muted">—</span>'], sel.includes(c.id) ? 'current' : '')), 1120, '', D.contacts.length ? '' : 'No contacts yet. Add people in an organisation, or individuals such as angels and advisors.');
+    return row(ORG_COLS, [chk(o.id), orgLink(o) + '<small class="row-sub">' + E(o.type) + ' · ' + E(o.location) + ' · ' + plural(cs.length, 'contact') + '</small>', statusCell('org', o.id, o.statuses), segCell('org', o.id), cdaCell({org: o.id}), latestCell(latestOfOrg(o.id)), byRoom.join('') || '<span class="muted">—</span>', nextCell(o.next) + (o.next ? '<small class="row-sub">' + E(member(o.owner)?.name || '') + '</small>' : '')], sel.includes(o.id) ? 'current' : '');
+  }), 1100, '', D.orgs.length ? '' : 'No organisations yet. Add your first investor.');
+  else body = list(CON_COLS, [all, sortHead(tbl, 'name', 'Contact'), sortHead(tbl, 'org', 'Organisation'), statusHead, segHead, sortHead(tbl, 'cda', 'CDA'), sortHead(tbl, 'latest', 'Latest activity'), sortHead(tbl, 'rooms', 'Data rooms')], rows.map(c => row(CON_COLS, [chk(c.id), contactLink(c) + '<small class="row-sub">' + E(c.title) + '</small>', c.org ? orgLink(org(c.org)) : '<span class="muted">Individual</span>', statusCell('contact', c.id, c.statuses), segCell('contact', c.id), cdaCell(AX.cdaKey(c)), latestCell(latestOfContact(c.id)), sharesOf(c).filter(s => !s.revoked).map(accessChip).join('') || '<span class="muted">—</span>'], sel.includes(c.id) ? 'current' : '')), 1100, '', D.contacts.length ? '' : 'No contacts yet. Add people in an organisation, or individuals such as angels and advisors.');
   return title('Investors', '<button type="button" class="primary" data-new-investor>＋ Add investor</button>', 'Everyone you share with: investors, board members, advisors, experts and grant bodies.') +
     '<div class="inv-bar">' + seg([['orgs', 'Organisations', 'building'], ['contacts', 'Contacts', 'person']], S.inv, 'data-inv', 'Show') + '<div class="layout-switch">' + seg([['table', 'Table', 'list'], ['board', 'Board', 'grid']], S.layout, 'data-layout', 'Layout') + '</div></div>' +
     filters + bulk + body;
@@ -417,7 +428,7 @@ function orgDrawer(oid) {
     '<dt>Owner</dt><dd><select data-owner="' + oid + '">' + D.team.map(m => '<option value="' + m.id + '"' + (o.owner === m.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '</select></dd>' +
     '<dt>Next step</dt><dd class="next-edit"><input data-next-text="' + oid + '" value="' + E(o.next?.text || '') + '" placeholder="What happens next"><input type="date" data-next-date="' + oid + '" value="' + E(o.next?.date || '') + '"></dd></dl>' +
     '<h3 class="sub-h">Contacts <small class="muted">' + cs.length + '</small></h3><div class="contact-list">' + cs.map(c => '<div class="contact-line"><div>' + contactLink(c) + '<small class="row-sub">' + E(c.title) + ' · ' + E(c.email) + '</small></div>' + statusCell('contact', c.id, c.statuses, true) + '</div>').join('') + link('＋ Add contact', 'data-new-investor="person|' + oid + '"') + '</div>' +
-    (cda ? '<h3 class="sub-h">CDA</h3>' + cdaSteps(cda) + (cda.final ? '<p class="small-note">Counts for every room shared with ' + E(o.name) + '. ' + link('Undo final', 'data-cda-undo="' + oid + '"') + '</p>' : cda.returned ? '<button type="button" class="primary" data-cda-final="' + oid + '">Confirm CDA</button>' : '<p class="small-note">' + link('Mark final', 'data-cda-final="' + oid + '"') + ' if it was signed outside the app.</p>') : '') +
+    (cda ? '<h3 class="sub-h">CDA</h3>' + cdaSteps(cda) + (cda.final ? '<p class="small-note">Counts for every room shared with ' + E(o.name) + '. ' + link('Undo fully signed', 'data-cda-undo="' + oid + '"') + '</p>' : cda.returned ? '<button type="button" class="primary" data-cda-final="' + oid + '">Confirm CDA</button>' : '<p class="small-note">' + link('Mark fully signed', 'data-cda-final="' + oid + '"') + ' if it was signed outside the app.</p>') : '') +
     (roomsHtml ? '<h3 class="sub-h">Data rooms</h3>' + roomsHtml : '') +
     '<h3 class="sub-h">Activity</h3><div class="timeline">' + (ev.map(e => '<div class="tl-row">' + kindIcon(e.kind, 'sm') + '<span>' + E(e.text) + (e.cid ? ' <span class="muted">· ' + E(nameOf(contact(e.cid))) + '</span>' : '') + '</span><small class="muted">' + when(e.date) + '</small></div>').join('') || '<p class="muted">No activity yet.</p>') + '</div>' +
     '<div class="internal"><h3 class="sub-h">Notes and private files <small class="muted">never shared</small></h3>' + o.notes.map(n => '<div class="note-entry">' + E(n.text) + '<br>' + meta(n.by, n.date) + '</div>').join('') +
@@ -437,13 +448,13 @@ function contactDrawer(cid) {
     '<dt><label for="ce-title">Title</label></dt><dd>' + inp('title', c.title, ' id="ce-title" placeholder="Partner, board member, KOL…"') + '</dd>' +
     '<dt><label for="ce-phone">Phone</label></dt><dd>' + inp('phone', c.phone, ' id="ce-phone"') + '</dd>' +
     '<dt><label for="ce-first">Name</label></dt><dd class="name-edit">' + inp('first', c.first, ' id="ce-first" aria-label="First name"') + inp('last', c.last, ' aria-label="Last name"') + '</dd>' +
-    (cda ? '<dt>CDA</dt><dd>' + cdaTag(cdaStatus(cda)) + (cda.returned && !cda.final ? ' ' + link('Confirm CDA', 'data-cda-final="' + cid + '"') : '') + '</dd>' : '') + '</dl>' +
+    (cda ? '<dt>CDA</dt><dd>' + cdaTag(cdaStatus(cda)) + (cda.returned && !cda.final ? ' ' + link('Mark fully signed', 'data-cda-final="' + cid + '"') : '') + '</dd>' : '') + '</dl>' +
     (sh.length ? '<h3 class="sub-h">Data rooms</h3>' + sh.map(s => '<div class="ra-row"><button type="button" class="item-link" data-room="' + s.room + '">' + E(room(s.room).name) + '</button>' + accessChip(s) + '<small class="muted">' + (s.last ? 'Last visit ' + when(s.last) + ' · ' + mins(secondsOf(s)) + ' · ' + plural(downloadsOf(s).length, 'download') : 'Not opened') + '</small></div>').join('') : '') +
     '<h3 class="sub-h">Activity</h3><div class="timeline">' + (ev.map(e => '<div class="tl-row">' + kindIcon(e.kind, 'sm') + '<span>' + E(e.text) + '</span><small class="muted">' + when(e.date) + '</small></div>').join('') || '<p class="muted">No activity yet.</p>') + '</div>' +
     '<p class="small-note">' + link('Archive contact', 'data-archive-contact="' + cid + '"') + '</p>', '', 'wide');
 }
 const cdaSteps = (c, noFile) => { const info = {Sent: [c.sent], Downloaded: [c.downloaded], Returned: [c.returned?.date, c.returned?.by], Final: [c.final?.date, c.final?.by]}, at = CDA_STEPS.indexOf(cdaStatus(c));
-  return '<ol class="cda-steps">' + CDA_STEPS.map((k, i) => { const [d, by] = info[k]; return '<li class="' + (d ? 'done' : i === at + 1 ? 'next' : '') + (k === 'Final' ? ' final' : '') + '"><i>' + (d ? icon(I.check, 2.4) : '') + '</i><span>' + k + '</span><small>' + (d ? day(d) : k === 'Returned' && c.final ? 'Skipped' : '—') + (by ? '<br>' + E(by) : '') + '</small></li>'; }).join('') + '</ol>' +
+  return '<ol class="cda-steps">' + CDA_STEPS.map((k, i) => { const [d, by] = info[k]; return '<li class="' + (d ? 'done' : i === at + 1 ? 'next' : '') + (k === 'Final' ? ' final' : '') + '"><i>' + (d ? icon(I.check, 2.4) : '') + '</i><span>' + ({Downloaded: 'Downloaded', Returned: 'Partially signed', Final: 'Fully signed'}[k] || k) + '</span><small>' + (d ? day(d) : k === 'Returned' && c.final ? 'Skipped' : '—') + (by ? '<br>' + E(by) : '') + '</small></li>'; }).join('') + '</ol>' +
     (c.final?.note ? '<p class="small-note">' + E(c.final.note) + '</p>' : '') + (noFile ? '' : c.returned?.doc ? '<div class="files"><span class="file-chip">' + i15(I.file) + '<span>' + E(doc(c.returned.doc).name) + '</span><small>Documents › CDAs</small></span></div>' : c.returned?.file ? '<div class="files"><span class="file-chip">' + i15(I.file) + '<span>' + E(c.returned.file) + '</span><small>Documents › CDAs</small></span></div>' : ''); };
 // One way to add: an organisation (with an optional first contact) or a person (in an organisation, or an individual).
 function addInvestorDrawer(tab, oid) {
@@ -484,7 +495,7 @@ function audienceBlock() {
     if (a.mode !== 'room') return '';
     const s = openShare(a.id, c.id); if (s) return '<small class="aud-note">Already has access until ' + day(s.ends) + ' · skipped</small>';
     const rm = room(a.id), st = rm.cda && roomWaits(rm) ? cdaStatus(cdaFor(c)) : null;
-    return rm.cda && roomWaits(rm) ? '<small class="aud-note">' + (st === 'Final' ? 'CDA final · sees everything' : st ? 'CDA ' + st.toLowerCase() + ' · not final yet' : 'Gets the CDA to sign') + '</small>' : '';
+    return rm.cda && roomWaits(rm) ? '<small class="aud-note">' + (st === 'Final' ? 'CDA fully signed · sees everything' : st ? 'CDA ' + CDA_LABEL[st].toLowerCase() + ' · not fully signed yet' : 'Gets the CDA to sign') + '</small>' : '';
   };
   const list = people.map(c => '<label class="aud-person"><input type="checkbox" data-aud-exclude="' + c.id + '"' + (a.excluded.includes(c.id) ? '' : ' checked') + '><span>' + E(nameOf(c)) + '<small>' + (c.org ? E(orgName(c)) + ' · ' : '') + E(c.email) + '</small></span>' + note(c) + '</label>').join('');
   const n = count();
@@ -654,7 +665,7 @@ function renderDocuments() {
     '<button type="button" class="text-link add-folder" data-new-folder>＋ New folder</button></nav>';
   const cur = folderOf(f);
   return title('Documents', '<button type="button" class="primary" data-upload-docs>' + i15(I.upload) + ' Upload</button>', 'Your library. Data rooms and updates show documents from here, so a new version reaches every room at once.') +
-    '<div class="docs-grid">' + nav + '<div>' + (cur?.system ? '<div class="banner info"><span>Signed CDAs land here when a contact uploads one, or when you upload one while marking a CDA final.</span></div>' : '') +
+    '<div class="docs-grid">' + nav + '<div>' + (cur?.system ? '<div class="banner info"><span>Signed CDAs land here when a contact uploads one, or when you upload one while marking a CDA fully signed.</span></div>' : '') +
     (cur && !cur.system ? '<div class="docs-bar folder-head">' + i15(I.folder) + '<h2>' + (isEditor() ? inlineText('data-inline="lib-folder|' + cur.id + '"', cur.name, 'Folder name', 120) : E(cur.name)) + '</h2>' + (isEditor() ? '<button type="button" class="icon-btn folder-del" data-delete-folder="' + cur.id + '" aria-label="Delete folder ' + E(cur.name) + '" title="Delete folder">' + i15(I.trash) + '</button>' : '') + '</div>' : f === 'none' ? '<div class="docs-bar folder-head">' + i15(I.file) + '<h2>Not in a folder</h2></div>' : '') +
     list(DCOLS, [sortHead('documents', 'name', 'Document'), sortHead('documents', 'used', 'Used in'), sortHead('documents', 'version', 'Version'), sortHead('documents', 'updated', 'Updated'), ''], docs.map(d => { const u = usedIn(d.id);
       return row(DCOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button><small class="row-sub">' + (f === 'all' && folderOf(d.folder) ? E(folderOf(d.folder).name) + ' · ' : '') + E(d.type) + ' · ' + ver(d).size + '</small>' + offlineTag(d) + '</div></div>',
@@ -725,19 +736,20 @@ function roomCdaSection(r) {
 function roomDocs(r) {
   const ICOLS = 'grid-template-columns: minmax(260px, 2.4fr) ' + (r.cda ? '180px ' : '') + '120px 110px 84px;';
   const groups = roomGroups(r).filter(([f, is]) => f.id || is.length);
-  return roomCdaSection(r) + groups.map(([f, is]) => { const w = is.filter(i => i.wait).length;
+  // Room actions sit at the upper right, beside the first folder's All / None (as a row of their own in an empty room).
+  const tools = isEditor() ? '<span class="room-tools"><button type="button" data-add-docs="' + r.id + '">＋ Add documents</button><button type="button" data-room-folder-new="' + r.id + '">' + i15(I.folder) + ' New folder</button></span>' : '';
+  return roomCdaSection(r) + (groups.length ? '' : '<div class="room-tools-row">' + tools + '</div>') + groups.map(([f, is], gi) => { const w = is.filter(i => i.wait).length;
     const name = f.id ? (isEditor() ? inlineText('data-inline="room-folder|' + r.id + '|' + f.id + '"', f.name, 'Folder name', 120) : E(f.name)) : '<span>' + E(f.name) + '</span>';
     return '<div class="group-h room-folder">' + i15(I.folder) + '<h3>' + name + '</h3><small class="muted">' + is.length + '</small>' +
       (f.id && isEditor() ? '<button type="button" class="icon-btn folder-del" data-room-folder-delete="' + r.id + '|' + f.id + '" aria-label="Delete folder ' + E(f.name) + '" title="Delete folder">' + i15(I.trash) + '</button>' : '') +
-      (r.cda && is.length ? '<span class="group-acts"><small class="muted">' + w + ' of ' + is.length + ' only after CDA signature ·</small>' + link('All', 'data-wait-folder="' + r.id + '|' + f.id + '|1" aria-label="Every document in ' + E(f.name) + ' only after CDA signature"') + link('None', 'data-wait-folder="' + r.id + '|' + f.id + '|0" aria-label="No document in ' + E(f.name) + ' waits for CDA signature"') + '</span>' : '') + '</div>' +
+      (r.cda && is.length ? '<span class="group-acts"><small class="muted">' + w + ' of ' + is.length + ' only after CDA signature ·</small>' + link('All', 'data-wait-folder="' + r.id + '|' + f.id + '|1" aria-label="Every document in ' + E(f.name) + ' only after CDA signature"') + link('None', 'data-wait-folder="' + r.id + '|' + f.id + '|0" aria-label="No document in ' + E(f.name) + ' waits for CDA signature"') + '</span>' : '') + (gi === 0 ? tools : '') + '</div>' +
     (is.length ? list(ICOLS, [sortHead('roomdocs', 'name', 'Document'), ...(r.cda ? [sortHead('roomdocs', 'wait', 'After CDA signature')] : []), sortHead('roomdocs', 'download', 'Download'), sortHead('roomdocs', 'version', 'Version'), ''], sortRows('roomdocs', is, RD_KEYS).map(i => { const d = doc(i.doc);
       return row(ICOLS, ['<div class="doc-cell">' + docIcon(d) + '<div><button type="button" class="item-link" data-doc="' + d.id + '">' + E(d.name) + '</button><small class="row-sub">' + E(d.type) + ' · ' + ver(d).size + '</small>' + offlineTag(d) + '</div></div>',
         ...(r.cda ? [sw('data-item-wait="' + r.id + '|' + d.id + '"', i.wait, '<span class="sr">Only available after CDA signature</span>')] : []), sw('data-item-download="' + r.id + '|' + d.id + '"', i.download, '<span class="sr">Download</span>'),
         'v' + ver(d).n + (ver(d).at > r.notifiedAt && d.versions.length > 1 ? ' ' + tag('New', 'info') : ''),
         '<div class="row-icons"><button type="button" class="icon-btn" data-item-move="' + r.id + '|' + d.id + '" aria-label="Move ' + E(d.name) + ' to another folder" title="Move to folder">' + i15(I.folder) + '</button><button type="button" class="icon-btn" data-item-remove="' + r.id + '|' + d.id + '" aria-label="Remove ' + E(d.name) + ' from the room" title="Remove from room">' + i15(I.x) + '</button></div>']); }), 680)
       : '<p class="folder-empty">Empty. Move documents here with ' + i15(I.folder) + ' on a row.</p>'); }).join('') +
-    '<p class="small-note">Download off means view only, in the browser. Files that can’t be viewed online must stay downloadable. Room folders are this room’s own: renaming one here does not change your library.</p>' +
-    '<div class="btn-row"><button type="button" data-add-docs="' + r.id + '">＋ Add documents</button><button type="button" data-room-folder-new="' + r.id + '">' + i15(I.folder) + ' New folder</button></div>';
+    '<p class="small-note">Download off means view only, in the browser. Files that can’t be viewed online must stay downloadable. Room folders are this room’s own: renaming one here does not change your library.</p>';
 }
 function addDocsDrawer(rid) {
   const r = room(rid), has = new Set(r.items.map(i => i.doc));
@@ -756,7 +768,7 @@ function roomPeople(r) {
     const acts = AX.isOpenAccess(a) ? link('Extend', 'data-extend="' + s.id + '"') + (a === 'Invited' || a === 'CDA pending' ? link('Remind', 'data-remind="' + s.id + '"') : '') + link('Revoke', 'data-revoke="' + s.id + '"') : a === 'Closed' ? '' : link('Share again', 'data-extend="' + s.id + '"');
     return row(PCOLS, [whoLink(c) + '<small class="row-sub">' + (s.colleagueOf ? 'Added by ' + E(nameOf(contact(D.shares.find(x => x.id === s.colleagueOf).contact))) : 'Shared by ' + E(s.by)) + ' · ' + day(s.from) + '</small>',
       '<span class="access-chip" style="--s:' + AX.ACCESS_COLOR[a] + '"><i></i>' + E(a) + '</span><small class="row-sub">' + (s.revoked ? 'Revoked ' + day(s.revoked) : r.closed ? 'Room closed' : (a === 'Ended' ? 'Ended ' : 'Until ') + day(s.ends)) + '</small>',
-      r.cda ? (cda ? cdaTag(cdaStatus(cda)) : tag('Not sent')) + (cda && cda.returned && !cda.final ? '<br>' + link('Confirm', 'data-cda-final="' + key + '"') : !cda?.final ? '<br>' + link('Mark final', 'data-cda-final="' + key + '"') : '') : when(s.from),
+      r.cda ? (cda ? cdaTag(cdaStatus(cda)) : tag('Not sent')) + (cda && cda.returned && !cda.final ? '<br>' + link('Mark fully signed', 'data-cda-final="' + key + '"') : !cda?.final ? '<br>' + link('Mark fully signed', 'data-cda-final="' + key + '"') : '') : when(s.from),
       s.opened ? plural(s.visits, 'visit') + '<small class="row-sub">Last ' + when(s.last) + '</small>' : '<span class="muted">Not opened</span>', s.opened ? mins(secondsOf(s)) + '<small class="row-sub">' + plural(downloadsOf(s).length, 'download') + '</small>' : '—', '<div class="row-acts">' + acts + '</div>']); }), 980) +
     '<p class="small-note">Everyone gets a heads-up email 3 days and 1 day before their access ends. ' + (r.closed ? '' : link('Close the room for everyone', 'data-close-room="' + r.id + '"')) + '</p>';
 }
@@ -880,7 +892,7 @@ function cdaFinalDrawer(key) {
   S.cdaWaiting = 0;
   const waiting = D.shares.filter(s => isOpen(s) && (o ? contact(s.contact).org === key : s.contact === key) && accessOf(s) === 'CDA pending');
   const file = rec.returned ? (rec.returned.doc && doc(rec.returned.doc) ? doc(rec.returned.doc).name : rec.returned.file || 'Signed copy') : null;
-  drawer('Confirm the CDA · ' + E(name), cdaSteps(rec, true) + (file ? '<h3 class="sub-h">Signed copy</h3><div class="files"><span class="file-chip">' + i15(I.file) + '<span>' + E(file) + '</span><small>uploaded by ' + E(rec.returned.by) + ' · ' + day(rec.returned.date) + '</small></span></div><small class="muted field-hint">Saved to Documents › CDAs when you confirm.</small>'
+  drawer('CDA fully signed · ' + E(name), cdaSteps(rec, true) + (file ? '<h3 class="sub-h">Signed copy</h3><div class="files"><span class="file-chip">' + i15(I.file) + '<span>' + E(file) + '</span><small>uploaded by ' + E(rec.returned.by) + ' · ' + day(rec.returned.date) + '</small></span></div><small class="muted field-hint">Saved to Documents › CDAs when you confirm.</small>'
     : '<div class="banner info"><span>No signed copy uploaded. You can still mark it final, for example when it was signed outside the app.</span></div><label class="file-btn">' + i15(I.upload) + ' Upload the signed copy <small class="muted">(optional)</small><input type="file" id="cda-file" hidden></label>') +
     '<label class="field">Note <small class="muted">(optional, kept in the log)</small><input id="cda-note" placeholder="e.g. Signed outside the app on 2 Dec"></label>' +
     (waiting.length && !(o || c).example ? '<label class="toggle outcome-opt"><input type="checkbox" id="cda-email" checked> Email ' + E(waiting.map(s => contact(s.contact).first).join(', ')) + ' that ' + E([...new Set(waiting.map(s => room(s.room).name))].join(' and ')) + ' is fully open</label>' + previewLink('roomCdaFinal') : '') +
@@ -1188,6 +1200,19 @@ const uploadOne = async (file, folderName) => {
   return (await C.write('document.save', {name: file.name.replace(/\.[^.]+$/, '') || file.name, folder, file: up.id})).id;
 };
 
+// Editing a CDA from the Investors table: its status, then (optionally) the document it names. Nothing is emailed.
+function cdaPopover(b, spec) {
+  if (!isEditor()) return notify('Read-only workspace access', true);
+  const [t, id] = spec.split('|'), key = t === 'o' ? {org: id} : {contact: id}, input = t === 'o' ? {organisation: id} : {contact: id};
+  const c = cdaRecord(key), cur = !c ? 'none' : c.final ? 'full' : c.returned ? 'partial' : 'sent', who = t === 'o' ? org(id).name : nameOf(contact(id));
+  menuPopover(b, 'CDA for ' + who, [['none', 'No CDA', null, cur === 'none'], ['sent', 'Sent', null, cur === 'sent'], ['partial', 'Partially signed', null, cur === 'partial'], ['full', 'Fully signed', null, cur === 'full'], ['doc', 'Choose the CDA document…', I.file]], v => {
+    if (v !== 'doc') return run(null, 'cda.set', {...input, status: v}, out => 'CDA for ' + who + ': ' + {none: 'none', sent: 'sent', partial: 'partially signed', full: 'fully signed'}[v] + (out?.opened ? '. Documents waiting for it are open to ' + who + '.' : '.'));
+    const cur_ = c?.doc, looks = d => /cda|nda|confidential/i.test(d.name) || folderOf(d.folder)?.system === 'cdas';
+    const docs = [...D.documents.filter(looks), ...D.documents.filter(d => !looks(d))].slice(0, 40);
+    menuPopover(b, 'CDA document for ' + who, [...docs.map(d => [d.id, d.name, I.file, d.id === cur_]), ['', 'No document', null, !cur_]], v2 => run(null, 'cda.set', {...input, document: v2 || null}, v2 ? 'CDA document set.' : 'CDA document removed.'));
+  });
+}
+
 /* ---------- Clicks ---------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('button, a[data-handoff], [data-folder]'); if (!b || b.closest('#popover') || b.closest('#ask') || !D) return;
@@ -1222,6 +1247,7 @@ async function onClick(b, d) {
   if (d.layout) return go({layout: d.layout});
   if (d.fReset != null) return go({f: {q: '', status: '', segment: '', type: '', owner: ''}});
   if (d.statusPick) { const [k, id] = d.statusPick.split('|'); return statusPopover(b, k, [id]); }
+  if (d.cdaEdit) return cdaPopover(b, d.cdaEdit);
   if (d.segCell) { const [k, id] = d.segCell.split('|'); return segPopover(b, k, id); }
   if (d.sort) { const [tb, k] = d.sort.split('|'), cur = S.sort[tb]; S.sort[tb] = [k, cur && cur[0] === k ? -cur[1] : 1]; return render(); }
   if (d.bulk) {
@@ -1272,7 +1298,7 @@ async function onClick(b, d) {
       const up = file ? await C.upload(file, {workspace: D.workspace}) : null;
       await W('cda.final', {...(isOrg ? {organisation: key} : {contact: key}), note: $('#cda-note').value.trim(), email, ...(up ? {file: up.id} : {})});
       closeDrawer(); render(); refreshPanel();
-    }, 'CDA final. ' + (email ? 'They are told the room is fully open.' : 'Everything is open to them.'));
+    }, 'CDA fully signed. ' + (email ? 'They are told the room is fully open.' : 'Everything is open to them.'));
   }
   // Updates
   if (d.ufState != null) return go({uf: {...S.uf, state: d.ufState}});

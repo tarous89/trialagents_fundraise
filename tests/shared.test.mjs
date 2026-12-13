@@ -73,7 +73,7 @@ test('activity: latest event, attention and engagement from the records', async 
   const kinds = att.map(x => x.kind)
   assert.ok(kinds.includes('question') && kinds.includes('cda') && kinds.includes('access') && kinds.includes('step') && kinds.includes('update'))
   assert.equal(att.filter(x => x.kind === 'question').length, 2)
-  assert.deepEqual(att.find(x => x.kind === 'cda').action, ['Confirm CDA', 'cda-final', 'o2'])
+  assert.deepEqual(att.find(x => x.kind === 'cda').action, ['Mark fully signed', 'cda-final', 'o2'])
   assert.ok(att.some(x => x.kind === 'step' && x.org === 'o2' && /overdue/.test(x.what)))
   const eng = AC.engagement(D)
   assert.equal(eng[0].k, 'o1')

@@ -130,6 +130,8 @@ test('tickets: forged, expired or for someone else are refused; a stamped PDF ho
   // Someone else's ticket, a forged one, an expired one.
   await assert.rejects(serve(W.db, W.storages, KEY, dl.ticket, {who: ['v:ravi@hb-tickets.example']}), e => e.status === 403)
   await assert.rejects(serve(W.db, W.storages, KEY, dl.ticket.replace(/.$/, c => c === 'A' ? 'B' : 'A'), {}), e => e.status === 403)
+  // Every one-character change of the signature's last character is refused (its unused bits included).
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef') if (c !== dl.ticket.at(-1)) await assert.rejects(serve(W.db, W.storages, KEY, dl.ticket.slice(0, -1) + c, {}), e => e.status === 403)
   await assert.rejects(serve(W.db, W.storages, 'another key', dl.ticket, {}), e => e.status === 403)
   await assert.rejects(serve(W.db, W.storages, KEY, dl.ticket, {now: Date.now() + 11 * 60 * 1000}), e => e.status === 410)
   const [body] = dl.ticket.split('.'), forged = JSON.parse(Buffer.from(body, 'base64url')); forged.f = X.deck

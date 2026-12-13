@@ -252,3 +252,4 @@ UPDATE fundraise.room_item i SET folder=d.folder_id::text FROM fundraise.documen
  WHERE d.workspace_id=i.workspace_id AND d.id=i.document_id AND r.workspace_id=i.workspace_id AND r.id=i.room_id AND r.folders IS NULL AND i.folder IS NULL AND d.folder_id IS NOT NULL;
 UPDATE fundraise.room r SET folders=coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id::text,'name',f.name) ORDER BY f.position,f.name) FROM fundraise.folder f
  WHERE f.workspace_id=r.workspace_id AND EXISTS (SELECT 1 FROM fundraise.room_item i WHERE i.workspace_id=r.workspace_id AND i.room_id=r.id AND i.folder=f.id::text)),'[]'::jsonb) WHERE r.folders IS NULL;
+ALTER TABLE fundraise.cda ADD COLUMN IF NOT EXISTS document uuid;
