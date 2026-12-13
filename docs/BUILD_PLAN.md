@@ -458,3 +458,12 @@ Asked after the first look at the live app:
 ### Part B pull requests · 13 Dec 2026 · open, not merged
 - Intel [#419](https://github.com/tarous89/intel_agent_app/pull/419), staged from `cd7225d`; `intel_mcp` [#171](https://github.com/tarous89/intel_mcp/pull/171). Merge order: Intel, then `intel_mcp`.
 - Checks are listed in `docs/RELEASE.md` › Checks run before the pull requests.
+
+### Part B release · 13 Dec 2026 · merged and deployed
+- With the user's go-ahead: Intel #419 merged (`6da05ec`) after its eight checks passed; once Intel served the Fundraise discovery document, `intel_mcp` #171 merged (`da0471e`).
+- Live checks from the build environment:
+  - `mcp.trialagents.com/fundraise/claude` and `/chatgpt` answer 401 naming their discovery documents, which are served;
+  - Feasibility's, Outsource's and Intel's MCP paths still answer 401;
+  - ChatGPT's OAuth shims answer (302, 400);
+  - the ChatGPT panel is served.
+- Still to do by hand: the public pages on `fundraise.trialagents.com` (not reachable from the build environment), the real-account tests in RELEASE.md, then the directory submissions.

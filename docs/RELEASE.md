@@ -5,7 +5,9 @@ Fundraise runs inside the Intel web service on Render, as Outsource, Pipeline, C
 | Part | What | Pull requests | State |
 | --- | --- | --- | --- |
 | A | The web app on `fundraise.trialagents.com` | Intel [#417](https://github.com/tarous89/intel_agent_app/pull/417) (and the review changes, [#418](https://github.com/tarous89/intel_agent_app/pull/418)) | Merged and deployed |
-| B | The assistants: MCP server for Claude and ChatGPT, their panels, OAuth wiring, the `mcp.trialagents.com` paths, public pages, plugins | Intel [#419](https://github.com/tarous89/intel_agent_app/pull/419) (branch `claude/fundraise-assistants-1797184280`) · `intel_mcp` [#171](https://github.com/tarous89/intel_mcp/pull/171) (branch `claude/fundraise-ingress-1797184399`) | Open, not merged |
+| B | The assistants: MCP server for Claude and ChatGPT, their panels, OAuth wiring, the `mcp.trialagents.com` paths, public pages, plugins | Intel [#419](https://github.com/tarous89/intel_agent_app/pull/419) (branch `claude/fundraise-assistants-1797184280`) · `intel_mcp` [#171](https://github.com/tarous89/intel_mcp/pull/171) (branch `claude/fundraise-ingress-1797184399`) | Merged and deployed on 13 Dec 2026 (`6da05ec`, then `da0471e`) |
+
+After the deploy, from the build environment: both endpoints on `mcp.trialagents.com` answer 401 with their discovery documents; Feasibility's, Outsource's and Intel's paths still answer; ChatGPT's OAuth shims answer on `intel.trialagents.com`. The website and public pages on `fundraise.trialagents.com`, and the real-account tests below, are still to run by hand.
 
 Nothing is submitted to the Claude or ChatGPT directories by the build: submitting is the user's step, after the real-host tests below.
 
