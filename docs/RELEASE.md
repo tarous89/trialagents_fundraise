@@ -9,7 +9,7 @@ Part A is the web app. The assistants (MCP server, panels, OAuth wiring, the `mc
 - the *Open in Claude* and *Open in ChatGPT* buttons open the assistant with a prompt;
 - Settings › Assistants says the connection is coming soon.
 
-**Pull request:** https://github.com/tarous89/intel_agent_app/pull/417 (branch `claude/fundraise-production-1797173669`). It is open and not merged.
+**Pull request:** https://github.com/tarous89/intel_agent_app/pull/417 (branch `claude/fundraise-production-1797173669`), merged on 13 Dec 2026 as `86ff2a1`.
 
 ## What is where
 

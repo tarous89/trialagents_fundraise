@@ -307,3 +307,6 @@ The user confirmed the removal of the contact's *Access ended* email and asked f
   - Some edits extend lines Feasibility's `edits.mjs` wrote (listed in `INTEL-EDITS.md`), so Feasibility's next staging needs its finds updated.
   - Documents › *Used in* chips now end in an ellipsis inside their column (seen in the Intel screenshot).
   - The worker does not log Postgres notices.
+
+### Release · 13 Dec 2026 · merged
+- Intel pull request #417 merged by the user's go-ahead (merge commit `86ff2a1`). Before merging, the only failing check was `presentation` (Workspace redesign gates): the Python report-export memory assertion, which already failed the same way on #416 and the Feasibility pull requests and does not measure the Fundraise thread.
